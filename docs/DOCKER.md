@@ -42,7 +42,7 @@ See [Choose the chat provider](AI.md) for Ark, OpenAI, Gemini, DeepSeek, local O
 | Image or video contents at the same path | Refresh the browser |
 | Application code or dependencies | `docker compose up -d --build --wait` |
 
-After changing the port, open the new address, for example [http://127.0.0.1:8080/](http://127.0.0.1:8080/). The internal port stays at 3000. Each startup validates the data and rebuilds the browser files and search index.
+After changing the port, open the new address, for example [http://127.0.0.1:8080/](http://127.0.0.1:8080/). The internal port stays at 3000. The image build compiles TypeScript and bundles the view scripts with Vite. Each startup validates mounted records and regenerates HTML, browser data and the search index.
 
 ## Check or stop the service
 

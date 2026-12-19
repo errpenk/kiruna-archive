@@ -1,18 +1,28 @@
-FROM node:24-bookworm-slim
-
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
-ENV NODE_ENV=production
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --no-audit --no-fund
-
+RUN npm ci --no-audit --no-fund
+COPY tsconfig.json vite.config.mjs ./
 COPY lib/ lib/
 COPY server/ server/
-COPY server.js ./
+COPY src/js/ src/js/
+COPY public/js/ public/js/
+RUN npm run build:code && npm prune --omit=dev --no-audit --no-fund
+
+FROM node:24-bookworm-slim
+WORKDIR /app
+# TypeScript and Vite ran in the build stage. Skip the local CLI's predata hooks.
+ENV NODE_ENV=production npm_config_ignore_scripts=true
+COPY package.json server.js ./
+COPY --from=build /app/node_modules/ node_modules/
+COPY --from=build /app/lib/*.mjs lib/
+COPY --from=build /app/server/*.js server/
 COPY scripts/build-js.mjs scripts/data.mjs scripts/
-COPY src/ src/
-# The startup build writes HTML, browser bundles and the archive index here.
+COPY src/index.html src/
 COPY --chown=node:node public/ public/
+COPY --from=build --chown=node:node /app/public/js/generated/ public/js/generated/
 
 USER node
 EXPOSE 3000
-CMD ["npm", "start"]
+# Mounted records are only available once the container starts.
+CMD ["sh", "-c", "node scripts/build-js.mjs && exec node server.js"]

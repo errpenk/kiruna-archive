@@ -1,36 +1,38 @@
+import type { Chart, Collections, Discourse, Fields, InsideRecord, Keyword, OutsideRecord } from './records.mjs';
 import { readFile, open, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+type Name = keyof Collections;
 export const DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url));
-export const COLLECTIONS = ['inside', 'outside', 'discourse'];
+export const COLLECTIONS = ['inside', 'outside', 'discourse'] as const;
 const CATEGORIES = ['mine', 'urban', 'infra', 'social', 'env'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-function check(condition, message) {
+function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
-function text(value, label) {
+function text(value: unknown, label: string) {
   check(typeof value === 'string' && value.trim().length > 0, `${label} must be a non-empty string.`);
 }
-function number(value, label, min = 0, max = Infinity) {
+function number(value: number, label: string, min = 0, max = Infinity) {
   check(Number.isFinite(value) && value >= min && value <= max, `${label} must be between ${min} and ${max}.`);
 }
-export function dateParts(date) {
+export function dateParts(date: string) {
   check(typeof date === 'string' && /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(date), `Invalid date: ${date}. Use YYYY, YYYY-MM or YYYY-MM-DD.`);
   const [year, month = 1, day = 1] = date.split('-').map(Number);
   const parsed = new Date(Date.UTC(year, month - 1, day));
   check(year >= 1800 && year <= 2199 && parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day, `Invalid calendar date: ${date}.`);
   return {year, month, day, datePrecision: date.length === 10 ? 'day' : date.length === 7 ? 'month' : 'year'};
 }
-function validateStrings(values, label) {
+function validateStrings(values: unknown, label: string) {
   check(Array.isArray(values), `${label} must be an array.`);
   values.forEach((value, index) => text(value, `${label}[${index}]`));
 }
-function validateChart(chart, label) {
+function validateChart(chart: Chart, label: string) {
   check(chart && Array.isArray(chart.labels) && Array.isArray(chart.datasets), `${label} requires labels and datasets.`);
   check(chart.datasets.length > 0, `${label} needs at least one dataset.`);
-  chart.labels.forEach(value => text([].concat(value).join(' '), `${label}.labels`));
+  chart.labels.forEach(value => text([value].flat().join(' '), `${label}.labels`));
   chart.datasets.forEach(dataset => {
     check(Array.isArray(dataset.data) && dataset.data.length === chart.labels.length, `${label}: labels and dataset lengths must match.`);
     dataset.data.forEach(value => {
@@ -39,13 +41,15 @@ function validateChart(chart, label) {
     });
   });
 }
-export function validateCollection(name, collection) {
+export function validateCollection<N extends Name>(name: N, input: unknown): Collections[N];
+export function validateCollection(name: Name, input: unknown) {
   check(COLLECTIONS.includes(name), `Unknown collection: ${name}. Use ${COLLECTIONS.join(', ')}.`);
-  check(collection && typeof collection === 'object' && !Array.isArray(collection), `${name} must be a JSON object.`);
+  check(input && typeof input === 'object' && !Array.isArray(input), `${name} must be a JSON object.`);
   if (name === 'discourse') {
-    for (const key of ['charts', 'keywords', 'words', 'tables']) check(collection[key] && typeof collection[key] === 'object', `discourse.${key} is required.`);
+    const collection = input as Discourse;
+    for (const key of ['charts', 'keywords', 'words', 'tables'] as const) check(collection[key] && typeof collection[key] === 'object', `discourse.${key} is required.`);
     Object.entries(collection.charts).forEach(([id, chart]) => validateChart(chart, id));
-    for(const [id,keys] of [['xp-kw-cloud',['Positive','Negative']],['rr-kw-cloud',['Positive','Negative','Neutral']]]) {
+    for(const [id,keys] of [['xp-kw-cloud',['Positive','Negative']],['rr-kw-cloud',['Positive','Negative','Neutral']]] as const) {
       check(collection.keywords[id] && keys.every(key=>Array.isArray(collection.keywords[id][key])), `${id} must retain its sentiment groups; use empty arrays for empty groups.`);
     }
     const words = [...Object.values(collection.words), ...Object.values(collection.keywords).flatMap(groups => Object.values(groups))];
@@ -53,34 +57,41 @@ export function validateCollection(name, collection) {
       check(Array.isArray(list), 'Keyword lists must be arrays.');
       list.forEach(item => {text(item.word, 'Keyword');check(Number.isSafeInteger(item.count) && item.count >= 0, 'Keyword counts must be non-negative integers.');});
     });
-    for (const [key,label,value] of [['xrTagCounts','topic','count'],['xrViewTag','topic','views'],['rpSubData','subreddit','count']]) {
+    for (const [key,label,value] of [['xrTagCounts','topic','count'],['xrViewTag','topic','views'],['rpSubData','subreddit','count']] as const) {
       check(Array.isArray(collection.tables[key]), `discourse.tables.${key} must be an array.`);
-      collection.tables[key].forEach(row=>{text(row[label], key);number(row[value], key);});
+      for (const row of collection.tables[key]) {
+        const fields: Record<string, string | number> = row;
+        text(fields[label], key);
+        check(typeof fields[value] === 'number', key + ' requires numbers.');
+        number(fields[value], key);
+      }
     }
     check(Array.isArray(collection.tables.xrTagSent), 'discourse.tables.xrTagSent must be an array.');
     check(collection.tables.rrTopicData && typeof collection.tables.rrTopicData === 'object', 'discourse.tables.rrTopicData is required.');
     for (const row of collection.tables.xrTagSent) {
       text(row.topic, 'Reply topic');
-      for (const key of ['total','positive','negative','neutral']) number(row[key], row.topic);
+      for (const key of ['total','positive','negative','neutral'] as const) number(row[key], row.topic);
       check(row.positive+row.negative+row.neutral===row.total, `${row.topic}: sentiment counts must equal total.`);
     }
     for (const [topic, row] of Object.entries(collection.tables.rrTopicData || {})) {
       text(topic, 'Topic');
-      for (const key of ['total','positive','negative','neutral']) number(row[key], `${topic}.${key}`);
+      for (const key of ['total','positive','negative','neutral'] as const) number(row[key], `${topic}.${key}`);
       check(row.positive + row.negative + row.neutral === row.total, `${topic}: positive + negative + neutral must equal total.`);
       number(row.compound, `${topic}.compound`, -1, 1);
     }
     return collection;
   }
+  const collection = input as Collections['inside'] | Collections['outside'];
+  const fields = (input as Collections['outside']).fields;
   check(Array.isArray(collection.records), `${name}.records must be an array.`);
   check(Number.isSafeInteger(collection.nextId) && collection.nextId > 0, `${name}.nextId must be a positive integer.`);
-  const ids = new Set();
+  const ids = new Set<number>();
   const allowed = name === 'inside'
     ? ['id','kind','date','title','description','category','era','featured','latitude','longitude','location','tags','stakeholders','sources','emoji']
     : ['id','date','title','description','actor','field','label','hasImage'];
   if (name === 'outside') {
-    check(collection.fields && Object.keys(collection.fields).length > 0, 'outside.fields is required.');
-    for (const [field, meta] of Object.entries(collection.fields)) {
+    check(fields && Object.keys(fields).length > 0, 'outside.fields is required.');
+    for (const [field, meta] of Object.entries(fields)) {
       text(field, 'Field name');
       check(meta && /^b-[a-z-]+$/.test(meta.cls) && /^#[0-9a-f]{6}$/i.test(meta.color), `Invalid field style: ${field}.`);
     }
@@ -92,42 +103,44 @@ export function validateCollection(name, collection) {
     ids.add(record.id);
     const parsedDate = dateParts(record.date);
     if (name === 'inside') check(parsedDate.year >= 1900, `${record.id}: Inside dates must be 1900 or later.`);
-    for (const key of ['title','description']) text(record[key], `${name} ${record.id}.${key}`);
+    for (const key of ['title','description'] as const) text(record[key], `${name} ${record.id}.${key}`);
     if (name === 'inside') {
-      check(['event','document'].includes(record.kind), `${record.id}: kind must be event or document.`);
-      check(CATEGORIES.includes(record.category), `${record.id}: invalid category.`);
-      check(['industrial','growth','relocation'].includes(record.era), `${record.id}: invalid era.`);
-      number(record.latitude, `${record.id}.latitude`, -90, 90);
-      number(record.longitude, `${record.id}.longitude`, -180, 180);
-      check(typeof record.featured === 'boolean', `${record.id}.featured must be boolean.`);
-      text(record.location, `${record.id}.location`);
-      if(record.emoji !== undefined) check(typeof record.emoji === 'string', `${record.id}.emoji must be a string.`);
-      validateStrings(record.tags, `${record.id}.tags`);
-      validateStrings(record.stakeholders, `${record.id}.stakeholders`);
-      check(Array.isArray(record.sources), `${record.id}.sources must be an array.`);
-      for (const source of record.sources) {
-        text(source.title, `${record.id}.source.title`);
+      const inside = record as InsideRecord;
+      check(['event','document'].includes(inside.kind), `${inside.id}: kind must be event or document.`);
+      check(CATEGORIES.includes(inside.category), `${inside.id}: invalid category.`);
+      check(['industrial','growth','relocation'].includes(inside.era), `${inside.id}: invalid era.`);
+      number(inside.latitude, `${inside.id}.latitude`, -90, 90);
+      number(inside.longitude, `${inside.id}.longitude`, -180, 180);
+      check(typeof inside.featured === 'boolean', `${inside.id}.featured must be boolean.`);
+      text(inside.location, `${inside.id}.location`);
+      if(inside.emoji !== undefined) check(typeof inside.emoji === 'string', `${inside.id}.emoji must be a string.`);
+      validateStrings(inside.tags, `${inside.id}.tags`);
+      validateStrings(inside.stakeholders, `${inside.id}.stakeholders`);
+      check(Array.isArray(inside.sources), `${inside.id}.sources must be an array.`);
+      for (const source of inside.sources) {
+        text(source.title, `${inside.id}.source.title`);
         let url;
-        try {url = new URL(source.url);} catch {throw new Error(`${record.id}: invalid source URL.`);}
-        check(['http:','https:'].includes(url.protocol) && !url.username && !url.password, `${record.id}: sources require public HTTP(S) URLs without credentials.`);
+        try {url = new URL(source.url);} catch {throw new Error(`${inside.id}: invalid source URL.`);}
+        check(['http:','https:'].includes(url.protocol) && !url.username && !url.password, `${inside.id}: sources require public HTTP(S) URLs without credentials.`);
       }
     } else {
-      for (const key of ['actor','field','label']) text(record[key], `${record.id}.${key}`);
-      check(Object.hasOwn(collection.fields, record.field), `${record.id}: unknown field ${record.field}.`);
-      check(typeof record.hasImage === 'boolean', `${record.id}.hasImage must be boolean.`);
+      const outside = record as OutsideRecord;
+      for (const key of ['actor','field','label'] as const) text(outside[key], `${outside.id}.${key}`);
+      check(Object.hasOwn(fields, outside.field), `${outside.id}: unknown field ${outside.field}.`);
+      check(typeof outside.hasImage === 'boolean', `${outside.id}.hasImage must be boolean.`);
     }
   }
   return collection;
 }
-function collectionPath(name, directory) {
+function collectionPath(name: Name, directory: string) {
   check(COLLECTIONS.includes(name), `Unknown collection: ${name}.`);
   return path.join(directory, name + '.json');
 }
-export async function readCollection(name, directory = DATA_DIR) {
+export async function readCollection<N extends Name>(name: N, directory = DATA_DIR) {
   const file = collectionPath(name, directory);
   return validateCollection(name, JSON.parse(await readFile(file, 'utf8')));
 }
-export async function editCollection(name, edit, directory = DATA_DIR) {
+export async function editCollection<N extends Name, T>(name: N, edit: (collection: Collections[N]) => T, directory = DATA_DIR) {
   const file = collectionPath(name, directory);
   const lock = await open(file + '.lock', 'wx').catch(error => {
     if (error.code === 'EEXIST') throw new Error(`${name} is being edited by another command. Retry after it finishes.`);
@@ -146,13 +159,13 @@ export async function editCollection(name, edit, directory = DATA_DIR) {
     await rm(temporary, {force: true});
   }
 }
-async function writeAtomic(temporary, file, data) {
+async function writeAtomic(temporary: string, file: string, data: unknown) {
   const handle = await open(temporary, 'wx');
   try {await handle.writeFile(JSON.stringify(data, null, 2) + '\n');await handle.sync();}
   finally {await handle.close();}
   await rename(temporary, file);
 }
-export function normalizeInside(record) {
+export function normalizeInside(record: InsideRecord) {
   const parts = dateParts(record.date);
   const {latitude: lat, longitude: lng} = record;
   return {id:record.id,kind:record.kind,date:record.date,title:record.title,era:record.era,featured:record.featured,
@@ -162,7 +175,7 @@ export function normalizeInside(record) {
     coords:`${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`,
     sources:record.sources.map(source => ({t:source.title,u:source.url}))};
 }
-export function normalizeOutside(record, fields) {
+export function normalizeOutside(record: OutsideRecord, fields: Fields) {
   const parts = dateParts(record.date);
   const month = parts.datePrecision === 'year' ? 0 : parts.month;
   return {id:record.id,title:record.title,date:record.date,actor:record.actor,field:record.field,label:record.label,
@@ -170,12 +183,12 @@ export function normalizeOutside(record, fields) {
     rawDate:month ? `${MONTHS[month - 1]} ${parts.year}` : String(parts.year),
     sk:parts.year * 100 + month, color:fields[record.field].color};
 }
-function normalizeDiscourse(source) {
-  const wordList=items=>items.map(item=>({w:item.word,c:item.count}));
+function normalizeDiscourse(source: Discourse) {
+  const wordList=(items: Keyword[])=>items.map(item=>({w:item.word,c:item.count}));
   const words=Object.fromEntries(Object.entries(source.words).map(([id,items])=>[id,wordList(items)]));
   const keywords=Object.fromEntries(Object.entries(source.keywords).map(([id,groups])=>[id,
     Object.fromEntries(Object.entries(groups).map(([label,items])=>[label,wordList(items)]))]));
-  for(const [prefix,key] of [['xp','Positive'],['xp','Negative'],['rr','Positive'],['rr','Negative'],['rr','Neutral']]) {
+  for(const [prefix,key] of [['xp','Positive'],['xp','Negative'],['rr','Positive'],['rr','Negative'],['rr','Neutral']] as const) {
     const suffix={Positive:'pos',Negative:'neg',Neutral:'neu'}[key];
     words[`${prefix}-${suffix}-words`]=keywords[`${prefix}-kw-cloud`][key];
   }
@@ -190,7 +203,10 @@ function normalizeDiscourse(source) {
   const data={...source,words,keywords,tables};
   return {...data,charts:discourseCharts(data)};
 }
-export function discourseCharts(data) {
+export function discourseCharts(data: {
+  charts: Discourse['charts'];
+  tables: { xrTagCounts: {t: string; n: number}[]; rrTopicData: Record<string, {compound: number; total: number}> };
+}) {
   const charts = {...data.charts};
   const tags = data.tables.xrTagCounts;
   charts['xr-tag-bar'] = {labels:tags.map(row => row.t), datasets:[{data:tags.map(row => row.n)}], measure:'count'};
@@ -200,14 +216,16 @@ export function discourseCharts(data) {
   return charts;
 }
 export async function loadArchiveData(directory = DATA_DIR) {
-  const [inside, outside, discourse] = await Promise.all(COLLECTIONS.map(name => readCollection(name, directory)));
+  const [inside, outside, discourse] = await Promise.all([
+    readCollection('inside', directory), readCollection('outside', directory), readCollection('discourse', directory)
+  ]);
   const events = inside.records.map(normalizeInside);
   return {inside:{EVENTS:events,RANGE:{start:1900,end:Math.max(2035,...events.map(event=>event.year)),calendarYears:35}}, outside:{DOCS:outside.records.map(record => normalizeOutside(record, outside.fields)),FIELD_META:outside.fields},
     discourse:normalizeDiscourse(discourse)};
 }
 
-export function archiveSummary(data) {
-  const summary = {
+export function archiveSummary(data: Awaited<ReturnType<typeof loadArchiveData>>) {
+  const summary: Record<string, number | string> = {
     insideCount:data.inside.EVENTS.length, outsideCount:data.outside.DOCS.length,
     startYear:data.inside.RANGE.start, endYear:data.inside.RANGE.end,
     yearSpan:data.inside.RANGE.end-data.inside.RANGE.start

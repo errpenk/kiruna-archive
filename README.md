@@ -14,7 +14,7 @@ Open [Kiruna Archive](http://127.0.0.1:3000/). The default setup is local to thi
 
 ## Start locally with Node.js
 
-Requires Node.js 20 or newer.
+Use Node.js 22.12+ or 20.19.x. Install development dependencies for local builds.
 
 ```sh
 npm ci
@@ -23,6 +23,16 @@ npm start
 ```
 
 Open `http://localhost:3000/`. No API key is required. To enable AI answers, copy `.env.example` to `.env` and follow [Choose the chat provider](docs/AI.md). Never commit `.env`.
+
+### Development
+
+Run `npm run dev` for the Express site with Vite watching the six view scripts. After editing a numbered fragment under `src/js/`, wait for the rebuild and refresh the browser. Restart the dev command after changing server code, HTML, JSON or the list of fragments. The default port is 3000. Use `PORT=3001 npm run dev` on macOS or Linux to run alongside Docker.
+
+- `npm run typecheck` checks the TypeScript modules without writing files.
+- `npm run build:code` compiles the AI provider, configuration, archive data and route adapter, then builds the browser scripts with Vite.
+- `npm run build` also validates the archive and generates HTML, data scripts and the search index. The existing `npm run build:js` command still works.
+
+Edit `server/ai.ts`, `server/config.ts`, `lib/archive-data.mts`, `lib/records.d.mts` and `lib/route-state.mts` for the typed modules. TypeScript emits ignored JS files next to their sources so existing runtime imports keep working. The remaining Express handlers and UI fragments use JavaScript. Some fragments span function boundaries, so Vite loads each view in numeric filename order. Keep the existing script URLs and callbacks used by the templates.
 
 ## Maintain data
 
@@ -45,10 +55,10 @@ Use the actual ID printed by `add` when updating or deleting. IDs are permanent 
 | `data/outside.json` | Outside documents and field metadata |
 | `data/discourse.json` | Chart values, keywords, rankings, and topic tables |
 | `src/index.html` | Main page template and authored narrative |
-| `src/js/` | Ordered source fragments for the existing views |
+| `src/js/` | Ordered fragments for six browser entries built with Vite |
 | `public/js/` | Shared browser utilities and independent components |
 | `public/css/` | Existing component and device-specific styles |
-| `lib/` | Data validation/normalization and the server/build route adapter |
+| `lib/` | Typed records, data validation, normalization and route adapter |
 | `server/`, `server.js` | Optional API, retrieval, model answers, and server routes |
 | `scripts/` | Builds and maintenance commands |
 | `tests/` | Data-write safety, route, chat, API, and UI regressions |

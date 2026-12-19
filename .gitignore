@@ -9,3 +9,9 @@ data/*.lock
 data/*.tmp
 public/js/archive-data.js
 public/js/outside-data.js
+
+# Runtime modules emitted by tsc
+/server/ai.js
+/server/config.js
+/lib/archive-data.mjs
+/lib/route-state.mjs

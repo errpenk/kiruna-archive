@@ -28,14 +28,14 @@ The work prioritizes correct shared data and predictable maintenance. It retains
 
 ## Maintenance structure
 
-- `lib/archive-data.mjs` owns validation, date/record normalization, safe writes, derived charts, and computed page statistics.
+- `lib/archive-data.mts` owns validation, date/record normalization, safe writes, derived charts, and computed page statistics.
 - `scripts/data.mjs` provides English help and commands for Inside/Outside CRUD and full-dataset validation.
 - `data/discourse.json` uses named word/count and sentiment fields. Presentation code retains styling; data values live in JSON.
 - `src/index.html` is the main page template. Generated public HTML, scripts, and Pages output are ignored by Git.
 - Browser, server, and Pages build share route rules rather than maintaining three URL patterns.
 - The build checks each generated JavaScript bundle before publication.
 
-No dependency was added. Existing dependencies all have active callers. Production JavaScript was reduced overall; record values were moved into JSON rather than deleted.
+The V3 build uses TypeScript, Node type definitions and Vite as development dependencies. Production JavaScript was reduced overall; record values were moved into JSON rather than deleted.
 
 ## Validation performed
 

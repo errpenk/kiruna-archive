@@ -1,6 +1,13 @@
-import { ArkRuntimeClient } from "@volcengine/ark-runtime";
+import { ArkRuntimeClient, type responses as Ark } from "@volcengine/ark-runtime";
 
-const endpoints = {
+type Provider = "ark" | "openai" | "gemini" | "deepseek" | "ollama" | "compatible" | "disabled";
+interface Prompt {
+  instructions: string;
+  input: string;
+  tools?: Ark.ResponsesTool[];
+}
+
+const endpoints: Record<Provider, string> = {
   ark: "",
   openai: "https://api.openai.com/v1",
   gemini: "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -10,7 +17,7 @@ const endpoints = {
   disabled: ""
 };
 
-function validBaseURL(value) {
+function validBaseURL(value: string) {
   try {
     const url = new URL(value);
     return ["https:", "http:"].includes(url.protocol) &&
@@ -21,8 +28,8 @@ function validBaseURL(value) {
 }
 
 // Only server configuration can select an upstream or supply credentials.
-export function configureAI(env) {
-  const value = name => (env[name] || "").trim();
+export function configureAI(env: NodeJS.ProcessEnv) {
+  const value = (name: string) => (env[name] || "").trim();
   const selected = value("AI_PROVIDER").toLowerCase();
   const provider = selected || (value("ARK_API_KEY") ? "ark" : "disabled");
   const ark = provider === "ark";
@@ -33,7 +40,7 @@ export function configureAI(env) {
     : value("AI_MODEL");
   const key = local || provider === "disabled" ? "" : value(legacy ? "ARK_API_KEY" : "AI_API_KEY");
   const customURL = value(legacy ? "ARK_BASE_URL" : "AI_BASE_URL");
-  const defaultURL = Object.hasOwn(endpoints, provider) ? endpoints[provider] : "";
+  const defaultURL = Object.hasOwn(endpoints, provider) ? endpoints[provider as Provider] : "";
   const baseURL = (customURL || (local && value("OLLAMA_BASE_URL")) || defaultURL).replace(/\/+$/, "");
 
   let problem;
@@ -51,10 +58,10 @@ export function configureAI(env) {
     ? ArkRuntimeClient.withApiKey(key, baseURL ? { baseURL } : {})
     : null;
 
-  async function request({ instructions, input, tools }) {
+  async function request({ instructions, input, tools }: Prompt) {
     if (!enabled) throw new Error("AI is disabled");
     if (client) {
-      const body = { model, instructions, input: [{ role: "user", content: [{ type: "input_text", text: input }] }] };
+      const body: Ark.ResponsesRequest = { model, instructions, input: [{ role: "user", content: [{ type: "input_text", text: input }] }] };
       if (tools) Object.assign(body, { tools, tool_choice: "auto" });
       if (/\b(r1|reason|thinking)\b/i.test(model)) body.reasoning = { effort: "low" };
       return client.createResponses(body);
@@ -74,11 +81,9 @@ export function configureAI(env) {
     const data = await response.json().catch(() => null);
     if (!response.ok || !data || data.error) {
       // Upstream errors can echo keys or private request details.
-      const error = new Error("AI request failed");
-      error.status = response.status;
-      error.searchUnavailable = Boolean(tools && [400, 422].includes(response.status) &&
+      const searchUnavailable = Boolean(tools && [400, 422].includes(response.status) &&
         /web[ _-]?search|tools?\b/i.test(data?.error?.message || data?.error?.param || ""));
-      throw error;
+      throw Object.assign(new Error("AI request failed"), { status: response.status, searchUnavailable });
     }
     if (responses) return data;
     const text = data.choices?.[0]?.message?.content;

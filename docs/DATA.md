@@ -17,7 +17,7 @@ Each Inside/Outside file contains `records` and `nextId`. An ID is permanent: UR
 
 ## Install and inspect
 
-Run commands from the repository root with Node.js 20 or newer:
+Run commands from the repository root with Node.js 22.12+ or 20.19.x:
 
 ```sh
 npm ci

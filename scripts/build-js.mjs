@@ -1,10 +1,7 @@
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { loadArchiveData, archiveSummary } from "../lib/archive-data.mjs";
 import { loadArchiveChunks } from "../server/archive.js";
 
-const sourceRoot = new URL("../src/js/", import.meta.url);
 const output = new URL("../public/js/generated/", import.meta.url);
 await mkdir(output, { recursive: true });
 const data = await loadArchiveData();
@@ -17,18 +14,6 @@ const html = template.replace(/\{\{archive\.(\w+)\}\}/g, (_match, key) => {
 await writeFile(new URL("../public/index.html", import.meta.url), html);
 
 await writeFile(new URL("data.js", output), `window.KirunaArchiveData=${JSON.stringify(data.inside)};\nwindow.KirunaOutsideData=${JSON.stringify(data.outside)};\nwindow.KirunaDiscourseData=${JSON.stringify(data.discourse)};\n`);
-
-
-for (const name of ["archive", "chat", "discourse", "timeline", "outside-map", "gallery"]) {
-  const source = new URL(`${name}/`, sourceRoot);
-  const parts = (await readdir(source)).filter(file => /^\d\d-.*\.js$/.test(file)).sort();
-  if (!parts.length) throw new Error(`No source parts for ${name}`);
-  const code = (await Promise.all(parts.map(file => readFile(new URL(file, source), "utf8")))).join("");
-  const file = new URL(`${name}.js`, output);
-  await writeFile(file, code);
-  const check = spawnSync(process.execPath, ["--check", fileURLToPath(file)], {encoding:"utf8"});
-  if (check.status !== 0) throw new Error(check.stderr || `Invalid JavaScript bundle: ${name}`);
-}
 
 // Either legacy URL must bootstrap current bundles when older HTML is still cached.
 const textUtilities = await readFile(new URL("../public/js/text.js", import.meta.url), "utf8");

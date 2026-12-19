@@ -277,3 +277,6 @@
   setTimeout(initPageObserver,120);
   setTimeout(scheduleDataAside,120);
 }
+
+// The classic archive script calls this entry point when the view opens.
+globalThis.initDiscourse = initDiscourse;
