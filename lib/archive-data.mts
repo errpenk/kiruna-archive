@@ -59,6 +59,14 @@ export function validateCollection(name: Name, input: unknown) {
         const scored = collection.charts[prefix + '-sent-donut'].datasets[0].data.reduce((a,b) => a+b, 0);
         check([total, source, flagged].every(Number.isSafeInteger) && source >= total && total >= scored + flagged,
           prefix + ': source, collected, flagged and scored counts disagree.');
+        const fields = ['Original','Translated','Removed','Unresolved'];
+        if (fields.some(field => prefix + field in counts)) {
+          const values = fields.map(field => counts[prefix + field]);
+          const [original, translated, removed, unresolved] = values;
+          check(values.every(n => Number.isSafeInteger(n) && n >= 0) &&
+            original + translated === scored && scored + flagged + removed + unresolved === total,
+            prefix + ': original, translated and unscored counts disagree.');
+        }
         const split = {xp:'xp-year-bar',xr:'xr-year-line',rp:'rp-cat-sent-bar'}[prefix];
         if (split) {
           const donut = collection.charts[prefix + '-sent-donut'];
@@ -261,7 +269,7 @@ export function archiveSummary(data: Awaited<ReturnType<typeof loadArchiveData>>
       'rpCommunities','rrRelated','rrHigh','rrFlagged']) {
     summary[key] = coverage?.[key]?.toLocaleString('en-US') ?? '—';
   }
-  let total = 0, scored = 0;
+  let total = 0, scored = 0, translated = 0;
   for (const prefix of ['xp','xr','rp','rr']) {
     const chart = data.discourse.charts[prefix + '-sent-donut'];
     const count = chart.datasets[0].data.reduce((sum, value) => sum + value, 0);
@@ -271,11 +279,17 @@ export function archiveSummary(data: Awaited<ReturnType<typeof loadArchiveData>>
     summary[prefix + 'Unscored'] = records - count;
     total += records;
     scored += count;
+    const translations = coverage?.[prefix + 'Translated'] ?? 0;
+    summary[prefix + 'Translated'] = translations.toLocaleString('en-US');
+    translated += translations;
     chart.labels.forEach((label, index) => {
       summary[prefix + label + 'Percent'] = count ? (chart.datasets[0].data[index] / count * 100).toFixed(1) : '0.0';
     });
   }
   summary.discourseScored = scored.toLocaleString('en-US');
+  summary.discourseSample = translated
+    ? `${(scored - translated).toLocaleString('en-US')} texts identified as English and ${translated.toLocaleString('en-US')} machine translations into English`
+    : `${scored.toLocaleString('en-US')} texts identified as English`;
   summary.discourseTotal = total.toLocaleString('en-US');
   return summary;
 }

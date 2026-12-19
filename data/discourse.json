@@ -9,12 +9,28 @@
     "frSource": 53,
     "xpTotal": 153,
     "xpFlagged": 0,
+    "xpRemoved": 0,
+    "xpOriginal": 148,
+    "xpTranslated": 5,
+    "xpUnresolved": 0,
     "xrTotal": 2028,
     "xrFlagged": 322,
+    "xrRemoved": 0,
+    "xrOriginal": 734,
+    "xrTranslated": 801,
+    "xrUnresolved": 171,
     "rpTotal": 119,
     "rpFlagged": 0,
+    "rpRemoved": 0,
+    "rpOriginal": 102,
+    "rpTranslated": 7,
+    "rpUnresolved": 10,
     "rrTotal": 2032,
     "rrFlagged": 10,
+    "rrRemoved": 27,
+    "rrOriginal": 1788,
+    "rrTranslated": 129,
+    "rrUnresolved": 78,
     "xpAuthors": 135,
     "xpLikes": 79,
     "xpAvgLikes": 89.89,
@@ -36,9 +52,9 @@
       "datasets": [
         {
           "data": [
-            54,
-            77,
-            17
+            55,
+            78,
+            20
           ]
         }
       ],
@@ -53,9 +69,9 @@
       "datasets": [
         {
           "data": [
-            101.91,
-            84.24,
-            43.89
+            201.75,
+            89.43,
+            53.97
           ]
         }
       ],
@@ -86,7 +102,7 @@
             1,
             0,
             1,
-            32,
+            33,
             1
           ]
         },
@@ -98,7 +114,7 @@
             4,
             34,
             2,
-            1,
+            2,
             2,
             1,
             27,
@@ -113,10 +129,10 @@
             5,
             4,
             0,
-            0,
+            1,
             1,
             0,
-            4,
+            6,
             1
           ]
         }
@@ -132,9 +148,9 @@
       "datasets": [
         {
           "data": [
-            417,
-            220,
-            97
+            726,
+            581,
+            228
           ]
         }
       ],
@@ -149,9 +165,9 @@
       "datasets": [
         {
           "data": [
-            5.97,
-            105.98,
-            17.1
+            44.74,
+            74.94,
+            28.88
           ]
         }
       ],
@@ -159,7 +175,11 @@
     },
     "xr-year-line": {
       "labels": [
+        "2013",
+        "2014",
         "2016",
+        "2017",
+        "2018",
         "2019",
         "2020",
         "2021",
@@ -174,45 +194,57 @@
         {
           "label": "Positive",
           "data": [
-            7,
-            47,
-            22,
             5,
-            2,
-            84,
-            54,
-            190,
-            4,
-            2
+            1,
+            7,
+            1,
+            12,
+            51,
+            23,
+            7,
+            76,
+            91,
+            95,
+            344,
+            10,
+            3
           ]
         },
         {
           "label": "Neutral",
           "data": [
+            6,
+            2,
             4,
-            18,
+            0,
+            3,
+            19,
             8,
-            10,
-            5,
-            9,
-            8,
-            150,
-            8,
-            0
+            21,
+            42,
+            22,
+            39,
+            395,
+            19,
+            1
           ]
         },
         {
           "label": "Negative",
           "data": [
-            1,
-            18,
-            6,
-            6,
-            1,
+            2,
+            0,
             1,
             0,
-            63,
-            1,
+            0,
+            20,
+            6,
+            10,
+            27,
+            10,
+            9,
+            130,
+            13,
             0
           ]
         }
@@ -229,8 +261,8 @@
         {
           "data": [
             26,
-            62,
-            14
+            66,
+            17
           ]
         }
       ],
@@ -245,8 +277,8 @@
       "datasets": [
         {
           "data": [
-            21.56,
-            43.58,
+            21.36,
+            42.9,
             90.25
           ]
         }
@@ -262,9 +294,9 @@
       "datasets": [
         {
           "data": [
-            866,
-            569,
-            353
+            906,
+            637,
+            374
           ]
         }
       ],
@@ -279,9 +311,9 @@
       "datasets": [
         {
           "data": [
-            19.1,
-            14.79,
-            13.93
+            18.85,
+            14.64,
+            14.42
           ]
         }
       ],
@@ -305,16 +337,16 @@
         {
           "label": "Neutral",
           "data": [
-            38,
-            19,
+            41,
+            20,
             5
           ]
         },
         {
           "label": "Negative",
           "data": [
-            12,
-            2,
+            13,
+            4,
             0
           ]
         }
@@ -344,11 +376,11 @@
       "All": [
         {
           "word": "kiruna",
-          "count": 166
+          "count": 171
         },
         {
           "word": "relocation",
-          "count": 124
+          "count": 125
         },
         {
           "word": "sweden",
@@ -364,15 +396,15 @@
         },
         {
           "word": "church",
-          "count": 58
+          "count": 63
         },
         {
           "word": "city",
-          "count": 52
+          "count": 53
         },
         {
           "word": "mining",
-          "count": 49
+          "count": 51
         },
         {
           "word": "moving",
@@ -383,12 +415,12 @@
           "count": 34
         },
         {
-          "word": "literally",
+          "word": "moved",
           "count": 30
         },
         {
-          "word": "moved",
-          "count": 27
+          "word": "literally",
+          "count": 30
         },
         {
           "word": "mine",
@@ -399,12 +431,12 @@
           "count": 22
         },
         {
-          "word": "being",
+          "word": "world",
           "count": 21
         },
         {
-          "word": "world",
-          "count": 20
+          "word": "being",
+          "count": 21
         },
         {
           "word": "arctic",
@@ -416,6 +448,10 @@
         },
         {
           "word": "miles",
+          "count": 17
+        },
+        {
+          "word": "project",
           "count": 17
         },
         {
@@ -437,16 +473,12 @@
         {
           "word": "autodeskedu",
           "count": 17
-        },
-        {
-          "word": "infl",
-          "count": 17
         }
       ],
       "Positive": [
         {
           "word": "kiruna",
-          "count": 67
+          "count": 68
         },
         {
           "word": "relocation",
@@ -458,7 +490,7 @@
         },
         {
           "word": "church",
-          "count": 34
+          "count": 35
         },
         {
           "word": "city",
@@ -496,7 +528,7 @@
       "Neutral": [
         {
           "word": "kiruna",
-          "count": 77
+          "count": 78
         },
         {
           "word": "relocation",
@@ -535,34 +567,38 @@
           "count": 20
         },
         {
-          "word": "autodesk",
+          "word": "church",
           "count": 20
         },
         {
-          "word": "church",
-          "count": 19
+          "word": "autodesk",
+          "count": 20
         }
       ],
       "Negative": [
         {
           "word": "kiruna",
-          "count": 22
+          "count": 25
         },
         {
           "word": "relocation",
-          "count": 14
+          "count": 15
         },
         {
           "word": "town",
           "count": 13
         },
         {
+          "word": "city",
+          "count": 12
+        },
+        {
           "word": "sweden",
           "count": 11
         },
         {
-          "word": "city",
-          "count": 11
+          "word": "church",
+          "count": 8
         },
         {
           "word": "being",
@@ -570,27 +606,23 @@
         },
         {
           "word": "mining",
-          "count": 6
+          "count": 8
         },
         {
           "word": "world",
+          "count": 7
+        },
+        {
+          "word": "project",
+          "count": 6
+        },
+        {
+          "word": "moved",
           "count": 6
         },
         {
           "word": "mine",
           "count": 6
-        },
-        {
-          "word": "church",
-          "count": 5
-        },
-        {
-          "word": "project",
-          "count": 5
-        },
-        {
-          "word": "along",
-          "count": 5
         }
       ]
     },
@@ -598,372 +630,380 @@
       "All": [
         {
           "word": "church",
-          "count": 51
+          "count": 142
         },
         {
           "word": "kiruna",
-          "count": 45
-        },
-        {
-          "word": "moving",
-          "count": 33
+          "count": 88
         },
         {
           "word": "good",
-          "count": 32
-        },
-        {
-          "word": "thanks",
-          "count": 32
-        },
-        {
-          "word": "thank",
-          "count": 32
-        },
-        {
-          "word": "town",
-          "count": 30
+          "count": 75
         },
         {
           "word": "move",
-          "count": 29
+          "count": 71
+        },
+        {
+          "word": "money",
+          "count": 60
+        },
+        {
+          "word": "city",
+          "count": 57
         },
         {
           "word": "moved",
-          "count": 29
+          "count": 55
         },
         {
-          "word": "wow",
-          "count": 26
-        },
-        {
-          "word": "people",
-          "count": 25
-        },
-        {
-          "word": "home",
-          "count": 25
-        },
-        {
-          "word": "rena",
-          "count": 25
-        },
-        {
-          "word": "best",
-          "count": 24
-        },
-        {
-          "word": "mine",
-          "count": 23
-        },
-        {
-          "word": "safe",
-          "count": 23
-        },
-        {
-          "word": "sweden",
-          "count": 22
-        },
-        {
-          "word": "old",
-          "count": 21
-        },
-        {
-          "word": "see",
-          "count": 19
+          "word": "thank",
+          "count": 52
         },
         {
           "word": "house",
-          "count": 18
+          "count": 51
         },
         {
-          "word": "amazing",
-          "count": 18
+          "word": "moving",
+          "count": 47
         },
         {
-          "word": "being",
-          "count": 17
+          "word": "people",
+          "count": 45
         },
         {
-          "word": "love",
-          "count": 17
+          "word": "thanks",
+          "count": 45
         },
         {
-          "word": "sure",
-          "count": 17
+          "word": "lkab",
+          "count": 42
         },
         {
-          "word": "hope",
-          "count": 17
+          "word": "even",
+          "count": 35
+        },
+        {
+          "word": "mine",
+          "count": 35
+        },
+        {
+          "word": "old",
+          "count": 35
+        },
+        {
+          "word": "going",
+          "count": 35
+        },
+        {
+          "word": "see",
+          "count": 34
+        },
+        {
+          "word": "want",
+          "count": 34
+        },
+        {
+          "word": "most",
+          "count": 34
+        },
+        {
+          "word": "sweden",
+          "count": 33
+        },
+        {
+          "word": "home",
+          "count": 33
+        },
+        {
+          "word": "beautiful",
+          "count": 32
+        },
+        {
+          "word": "building",
+          "count": 32
+        },
+        {
+          "word": "years",
+          "count": 32
         }
       ],
       "Positive": [
         {
           "word": "good",
-          "count": 32
-        },
-        {
-          "word": "thank",
-          "count": 32
-        },
-        {
-          "word": "thanks",
-          "count": 31
-        },
-        {
-          "word": "kiruna",
-          "count": 30
-        },
-        {
-          "word": "wow",
-          "count": 25
-        },
-        {
-          "word": "rena",
-          "count": 25
-        },
-        {
-          "word": "best",
-          "count": 24
+          "count": 70
         },
         {
           "word": "church",
-          "count": 24
+          "count": 64
         },
         {
-          "word": "safe",
-          "count": 23
+          "word": "thank",
+          "count": 52
         },
         {
-          "word": "moving",
-          "count": 18
+          "word": "kiruna",
+          "count": 48
         },
         {
-          "word": "amazing",
-          "count": 18
+          "word": "thanks",
+          "count": 44
         },
         {
           "word": "move",
-          "count": 17
+          "count": 36
+        },
+        {
+          "word": "beautiful",
+          "count": 31
+        },
+        {
+          "word": "great",
+          "count": 29
+        },
+        {
+          "word": "best",
+          "count": 28
+        },
+        {
+          "word": "house",
+          "count": 28
+        },
+        {
+          "word": "want",
+          "count": 27
+        },
+        {
+          "word": "moving",
+          "count": 26
         }
       ],
       "Neutral": [
         {
           "word": "church",
-          "count": 21
-        },
-        {
-          "word": "moved",
-          "count": 13
-        },
-        {
-          "word": "moving",
-          "count": 12
-        },
-        {
-          "word": "kiruna",
-          "count": 12
-        },
-        {
-          "word": "town",
-          "count": 11
+          "count": 48
         },
         {
           "word": "move",
-          "count": 9
+          "count": 24
+        },
+        {
+          "word": "moved",
+          "count": 24
+        },
+        {
+          "word": "kiruna",
+          "count": 23
+        },
+        {
+          "word": "money",
+          "count": 22
         },
         {
           "word": "house",
-          "count": 8
+          "count": 21
         },
         {
-          "word": "dutch",
-          "count": 8
+          "word": "city",
+          "count": 21
         },
         {
-          "word": "company",
-          "count": 8
-        },
-        {
-          "word": "people",
-          "count": 8
+          "word": "going",
+          "count": 20
         },
         {
           "word": "cost",
-          "count": 7
+          "count": 18
         },
         {
-          "word": "sweden",
-          "count": 7
+          "word": "moving",
+          "count": 17
+        },
+        {
+          "word": "lkab",
+          "count": 17
+        },
+        {
+          "word": "building",
+          "count": 16
         }
       ],
       "Negative": [
         {
+          "word": "church",
+          "count": 30
+        },
+        {
+          "word": "kiruna",
+          "count": 17
+        },
+        {
           "word": "people",
-          "count": 9
+          "count": 14
+        },
+        {
+          "word": "money",
+          "count": 14
         },
         {
           "word": "sweden",
-          "count": 7
+          "count": 13
         },
         {
           "word": "mine",
-          "count": 7
+          "count": 13
         },
         {
-          "word": "church",
-          "count": 6
+          "word": "city",
+          "count": 12
         },
         {
-          "word": "home",
-          "count": 5
+          "word": "even",
+          "count": 11
         },
         {
-          "word": "town",
-          "count": 4
+          "word": "move",
+          "count": 11
         },
         {
-          "word": "didn",
-          "count": 4
+          "word": "waste",
+          "count": 10
         },
         {
-          "word": "change",
-          "count": 4
+          "word": "look",
+          "count": 9
         },
         {
-          "word": "leave",
-          "count": 4
-        },
-        {
-          "word": "earth",
-          "count": 4
-        },
-        {
-          "word": "down",
-          "count": 4
-        },
-        {
-          "word": "ruto",
-          "count": 4
+          "word": "moved",
+          "count": 8
         }
       ],
       "Analysis_Worthy": [
         {
-          "word": "best",
-          "count": 9
+          "word": "good",
+          "count": 31
         },
         {
-          "word": "rena",
-          "count": 8
-        },
-        {
-          "word": "come",
-          "count": 7
-        },
-        {
-          "word": "safe",
-          "count": 7
-        },
-        {
-          "word": "sure",
-          "count": 6
-        },
-        {
-          "word": "first",
-          "count": 5
-        },
-        {
-          "word": "people",
-          "count": 5
-        },
-        {
-          "word": "way",
-          "count": 5
-        },
-        {
-          "word": "change",
-          "count": 5
-        },
-        {
-          "word": "please",
-          "count": 5
-        },
-        {
-          "word": "never",
-          "count": 5
-        },
-        {
-          "word": "yes",
-          "count": 4
-        },
-        {
-          "word": "want",
-          "count": 4
-        },
-        {
-          "word": "visit",
-          "count": 4
-        },
-        {
-          "word": "stay",
-          "count": 4
-        },
-        {
-          "word": "even",
-          "count": 4
-        },
-        {
-          "word": "home",
-          "count": 4
-        },
-        {
-          "word": "day",
-          "count": 4
+          "word": "money",
+          "count": 30
         },
         {
           "word": "house",
-          "count": 4
+          "count": 26
         },
         {
-          "word": "back",
-          "count": 4
+          "word": "church",
+          "count": 24
         },
         {
-          "word": "care",
-          "count": 4
+          "word": "going",
+          "count": 22
+        },
+        {
+          "word": "people",
+          "count": 21
+        },
+        {
+          "word": "want",
+          "count": 20
+        },
+        {
+          "word": "city",
+          "count": 20
+        },
+        {
+          "word": "time",
+          "count": 19
+        },
+        {
+          "word": "kiruna",
+          "count": 19
         },
         {
           "word": "years",
-          "count": 4
+          "count": 18
         },
         {
-          "word": "wish",
-          "count": 4
+          "word": "even",
+          "count": 17
+        },
+        {
+          "word": "move",
+          "count": 16
+        },
+        {
+          "word": "thank",
+          "count": 15
+        },
+        {
+          "word": "moved",
+          "count": 14
+        },
+        {
+          "word": "place",
+          "count": 14
+        },
+        {
+          "word": "swedish",
+          "count": 14
         },
         {
           "word": "take",
-          "count": 4
+          "count": 14
         },
         {
-          "word": "different",
-          "count": 3
+          "word": "after",
+          "count": 14
+        },
+        {
+          "word": "lkab",
+          "count": 14
+        },
+        {
+          "word": "first",
+          "count": 13
+        },
+        {
+          "word": "best",
+          "count": 13
+        },
+        {
+          "word": "little",
+          "count": 13
+        },
+        {
+          "word": "well",
+          "count": 13
+        },
+        {
+          "word": "see",
+          "count": 13
         }
       ],
       "Short_Reaction": [
         {
           "word": "good",
-          "count": 27
+          "count": 29
         },
         {
           "word": "nice",
           "count": 12
         },
         {
-          "word": "rena",
+          "word": "great",
           "count": 8
         },
         {
           "word": "home",
+          "count": 8
+        },
+        {
+          "word": "rena",
+          "count": 8
+        },
+        {
+          "word": "thanks",
           "count": 7
         },
         {
@@ -979,11 +1019,15 @@
           "count": 6
         },
         {
+          "word": "happy",
+          "count": 5
+        },
+        {
           "word": "wow",
           "count": 5
         },
         {
-          "word": "happy",
+          "word": "house",
           "count": 4
         },
         {
@@ -991,7 +1035,19 @@
           "count": 4
         },
         {
+          "word": "place",
+          "count": 4
+        },
+        {
           "word": "information",
+          "count": 4
+        },
+        {
+          "word": "know",
+          "count": 4
+        },
+        {
+          "word": "congrats",
           "count": 4
         },
         {
@@ -999,11 +1055,11 @@
           "count": 4
         },
         {
-          "word": "afternoon",
+          "word": "cool",
           "count": 3
         },
         {
-          "word": "place",
+          "word": "afternoon",
           "count": 3
         },
         {
@@ -1011,7 +1067,11 @@
           "count": 3
         },
         {
-          "word": "congrats",
+          "word": "everything",
+          "count": 3
+        },
+        {
+          "word": "think",
           "count": 3
         },
         {
@@ -1021,161 +1081,173 @@
         {
           "word": "congratulations",
           "count": 3
-        },
-        {
-          "word": "take",
-          "count": 3
-        },
-        {
-          "word": "hope",
-          "count": 3
-        },
-        {
-          "word": "proud",
-          "count": 3
-        },
-        {
-          "word": "san",
-          "count": 3
-        },
-        {
-          "word": "journey",
-          "count": 3
-        },
-        {
-          "word": "world",
-          "count": 2
-        },
-        {
-          "word": "looks",
-          "count": 2
         }
       ],
       "Question_Curiosity": [
         {
-          "word": "civilian",
-          "count": 3
-        },
-        {
-          "word": "small",
-          "count": 3
-        },
-        {
-          "word": "people",
-          "count": 3
-        },
-        {
-          "word": "photo",
-          "count": 3
-        },
-        {
-          "word": "kiruna",
-          "count": 2
-        },
-        {
-          "word": "reason",
-          "count": 2
-        },
-        {
-          "word": "real",
-          "count": 2
-        },
-        {
-          "word": "hospitals",
-          "count": 2
-        },
-        {
-          "word": "schools",
-          "count": 2
-        },
-        {
-          "word": "protests",
-          "count": 2
-        },
-        {
-          "word": "long",
-          "count": 2
-        },
-        {
-          "word": "hey",
-          "count": 2
-        },
-        {
-          "word": "house",
-          "count": 2
-        },
-        {
-          "word": "time",
-          "count": 2
-        },
-        {
-          "word": "done",
-          "count": 2
-        },
-        {
-          "word": "make",
-          "count": 2
-        },
-        {
-          "word": "nice",
-          "count": 2
-        },
-        {
-          "word": "buildings",
-          "count": 2
+          "word": "money",
+          "count": 11
         },
         {
           "word": "think",
-          "count": 2
+          "count": 9
         },
         {
-          "word": "being",
-          "count": 2
+          "word": "building",
+          "count": 8
         },
         {
-          "word": "luos",
-          "count": 2
+          "word": "cost",
+          "count": 8
         },
         {
-          "word": "fool",
-          "count": 2
+          "word": "move",
+          "count": 7
         },
         {
-          "word": "tells",
-          "count": 2
+          "word": "house",
+          "count": 6
         },
         {
-          "word": "killed",
-          "count": 2
+          "word": "per",
+          "count": 6
         },
         {
-          "word": "kikuyus",
-          "count": 2
+          "word": "instead",
+          "count": 6
+        },
+        {
+          "word": "kiruna",
+          "count": 5
+        },
+        {
+          "word": "know",
+          "count": 5
+        },
+        {
+          "word": "tax",
+          "count": 5
+        },
+        {
+          "word": "people",
+          "count": 5
+        },
+        {
+          "word": "lkab",
+          "count": 5
+        },
+        {
+          "word": "want",
+          "count": 5
+        },
+        {
+          "word": "look",
+          "count": 4
+        },
+        {
+          "word": "lot",
+          "count": 4
+        },
+        {
+          "word": "good",
+          "count": 4
+        },
+        {
+          "word": "years",
+          "count": 4
+        },
+        {
+          "word": "right",
+          "count": 4
+        },
+        {
+          "word": "done",
+          "count": 4
+        },
+        {
+          "word": "city",
+          "count": 4
+        },
+        {
+          "word": "make",
+          "count": 4
+        },
+        {
+          "word": "many",
+          "count": 4
+        },
+        {
+          "word": "use",
+          "count": 4
+        },
+        {
+          "word": "something",
+          "count": 4
         }
       ],
       "Religious_Discussion": [
         {
           "word": "church",
-          "count": 35
+          "count": 94
         },
         {
-          "word": "moving",
-          "count": 7
+          "word": "move",
+          "count": 12
         },
         {
           "word": "old",
-          "count": 6
+          "count": 11
         },
         {
-          "word": "year",
-          "count": 4
+          "word": "moving",
+          "count": 10
         },
         {
           "word": "kiruna",
-          "count": 4
+          "count": 10
+        },
+        {
+          "word": "moved",
+          "count": 10
+        },
+        {
+          "word": "beautiful",
+          "count": 8
+        },
+        {
+          "word": "build",
+          "count": 7
+        },
+        {
+          "word": "cost",
+          "count": 7
+        },
+        {
+          "word": "year",
+          "count": 6
+        },
+        {
+          "word": "save",
+          "count": 6
+        },
+        {
+          "word": "other",
+          "count": 5
         },
         {
           "word": "sweden",
+          "count": 5
+        },
+        {
+          "word": "being",
+          "count": 5
+        },
+        {
+          "word": "wood",
+          "count": 5
+        },
+        {
+          "word": "god",
           "count": 4
         },
         {
@@ -1183,86 +1255,46 @@
           "count": 4
         },
         {
-          "word": "being",
+          "word": "million",
           "count": 4
         },
         {
-          "word": "god",
-          "count": 3
+          "word": "well",
+          "count": 4
+        },
+        {
+          "word": "people",
+          "count": 4
+        },
+        {
+          "word": "built",
+          "count": 4
+        },
+        {
+          "word": "before",
+          "count": 4
+        },
+        {
+          "word": "want",
+          "count": 4
         },
         {
           "word": "needs",
           "count": 3
         },
         {
-          "word": "save",
-          "count": 3
-        },
-        {
-          "word": "wood",
-          "count": 3
-        },
-        {
-          "word": "relocated",
-          "count": 3
-        },
-        {
-          "word": "marchunofficia",
-          "count": 3
-        },
-        {
-          "word": "other",
-          "count": 2
-        },
-        {
-          "word": "churches",
-          "count": 2
-        },
-        {
-          "word": "entire",
-          "count": 2
-        },
-        {
-          "word": "moved",
-          "count": 2
-        },
-        {
-          "word": "industry",
-          "count": 2
-        },
-        {
           "word": "mining",
-          "count": 2
-        },
-        {
-          "word": "drive",
-          "count": 2
-        },
-        {
-          "word": "religion",
-          "count": 2
-        },
-        {
-          "word": "meme",
-          "count": 2
-        },
-        {
-          "word": "away",
-          "count": 2
-        },
-        {
-          "word": "ancient",
-          "count": 2
+          "count": 3
         }
       ],
       "Comparison": [
         {
-          "word": "thanks",
-          "count": 29
+          "word": "thank",
+          "count": 31
         },
         {
-          "word": "thank",
-          "count": 28
+          "word": "thanks",
+          "count": 30
         },
         {
           "word": "saying",
@@ -1337,6 +1369,10 @@
           "count": 2
         },
         {
+          "word": "two",
+          "count": 2
+        },
+        {
           "word": "think",
           "count": 2
         },
@@ -1351,24 +1387,60 @@
         {
           "word": "supportive",
           "count": 2
-        },
-        {
-          "word": "going",
-          "count": 2
         }
       ],
       "Mining_Mineral": [
         {
           "word": "mine",
-          "count": 8
+          "count": 12
+        },
+        {
+          "word": "mining",
+          "count": 12
+        },
+        {
+          "word": "city",
+          "count": 10
+        },
+        {
+          "word": "center",
+          "count": 10
+        },
+        {
+          "word": "iron",
+          "count": 9
         },
         {
           "word": "before",
           "count": 8
         },
         {
-          "word": "iron",
+          "word": "move",
+          "count": 8
+        },
+        {
+          "word": "even",
           "count": 7
+        },
+        {
+          "word": "end",
+          "count": 7
+        },
+        {
+          "word": "good",
+          "count": 6
+        },
+        {
+          "word": "since",
+          "count": 6
+        },
+        {
+          "word": "expected",
+          "count": 6
+        },
+        {
+          "word": "affects",
+          "count": 6
         },
         {
           "word": "ore",
@@ -1376,101 +1448,65 @@
         },
         {
           "word": "world",
-          "count": 4
+          "count": 5
+        },
+        {
+          "word": "down",
+          "count": 5
+        },
+        {
+          "word": "kiruna",
+          "count": 5
+        },
+        {
+          "word": "which",
+          "count": 5
+        },
+        {
+          "word": "rest",
+          "count": 5
+        },
+        {
+          "word": "future",
+          "count": 5
+        },
+        {
+          "word": "pay",
+          "count": 5
         },
         {
           "word": "moved",
           "count": 4
         },
         {
-          "word": "mining",
+          "word": "buildings",
           "count": 4
         },
         {
-          "word": "down",
+          "word": "work",
           "count": 4
         },
         {
-          "word": "company",
+          "word": "other",
           "count": 4
-        },
-        {
-          "word": "right",
-          "count": 4
-        },
-        {
-          "word": "never",
-          "count": 4
-        },
-        {
-          "word": "moving",
-          "count": 3
-        },
-        {
-          "word": "earth",
-          "count": 3
-        },
-        {
-          "word": "need",
-          "count": 3
-        },
-        {
-          "word": "people",
-          "count": 3
-        },
-        {
-          "word": "kiruna",
-          "count": 3
-        },
-        {
-          "word": "move",
-          "count": 3
-        },
-        {
-          "word": "big",
-          "count": 3
-        },
-        {
-          "word": "rena",
-          "count": 3
-        },
-        {
-          "word": "thank",
-          "count": 3
-        },
-        {
-          "word": "translations",
-          "count": 3
-        },
-        {
-          "word": "love",
-          "count": 3
-        },
-        {
-          "word": "arctic",
-          "count": 2
-        },
-        {
-          "word": "cost",
-          "count": 2
-        },
-        {
-          "word": "billion",
-          "count": 2
         }
       ],
       "Positive_Reaction": [
+        {
+          "word": "amazing",
+          "count": 17
+        },
         {
           "word": "love",
           "count": 13
         },
         {
-          "word": "amazing",
-          "count": 12
+          "word": "beautiful",
+          "count": 11
         },
         {
-          "word": "beautiful",
-          "count": 9
+          "word": "city",
+          "count": 6
         },
         {
           "word": "incredible",
@@ -1481,8 +1517,8 @@
           "count": 4
         },
         {
-          "word": "city",
-          "count": 4
+          "word": "impressive",
+          "count": 3
         },
         {
           "word": "bro",
@@ -1507,10 +1543,6 @@
         {
           "word": "flight",
           "count": 3
-        },
-        {
-          "word": "impressive",
-          "count": 2
         },
         {
           "word": "looks",
@@ -1545,6 +1577,10 @@
           "count": 2
         },
         {
+          "word": "view",
+          "count": 2
+        },
+        {
           "word": "must",
           "count": 2
         },
@@ -1555,16 +1591,12 @@
         {
           "word": "see",
           "count": 2
-        },
-        {
-          "word": "hearing",
-          "count": 2
         }
       ],
       "General_Reaction": [
         {
           "word": "wow",
-          "count": 13
+          "count": 14
         },
         {
           "word": "cool",
@@ -1588,6 +1620,10 @@
         },
         {
           "word": "good",
+          "count": 2
+        },
+        {
+          "word": "foolish",
           "count": 2
         },
         {
@@ -1643,6 +1679,10 @@
           "count": 1
         },
         {
+          "word": "shot",
+          "count": 1
+        },
+        {
           "word": "wowser",
           "count": 1
         },
@@ -1652,10 +1692,6 @@
         },
         {
           "word": "scary",
-          "count": 1
-        },
-        {
-          "word": "great",
           "count": 1
         }
       ],
@@ -1771,11 +1807,15 @@
           "count": 6
         },
         {
+          "word": "away",
+          "count": 5
+        },
+        {
           "word": "life",
           "count": 5
         },
         {
-          "word": "away",
+          "word": "houses",
           "count": 4
         },
         {
@@ -1795,72 +1835,68 @@
           "count": 3
         },
         {
-          "word": "rau",
+          "word": "since",
           "count": 3
         },
         {
-          "word": "good",
+          "word": "settlements",
           "count": 3
         },
         {
-          "word": "proud",
+          "word": "rather",
           "count": 3
         },
         {
-          "word": "best",
+          "word": "waste",
           "count": 3
         },
         {
-          "word": "san",
+          "word": "without",
           "count": 3
         },
         {
-          "word": "often",
-          "count": 2
+          "word": "any",
+          "count": 3
         },
         {
-          "word": "older",
-          "count": 2
+          "word": "order",
+          "count": 3
         },
         {
-          "word": "modern",
-          "count": 2
+          "word": "lkab",
+          "count": 3
         },
         {
-          "word": "homes",
-          "count": 2
+          "word": "commissioned",
+          "count": 3
         },
         {
-          "word": "own",
-          "count": 2
+          "word": "architects",
+          "count": 3
         },
         {
-          "word": "thank",
-          "count": 2
+          "word": "per",
+          "count": 3
         },
         {
-          "word": "far",
-          "count": 2
+          "word": "olof",
+          "count": 3
         },
         {
-          "word": "chan",
-          "count": 2
+          "word": "hallman",
+          "count": 3
         },
         {
-          "word": "know",
-          "count": 2
+          "word": "gustaf",
+          "count": 3
         },
         {
-          "word": "fine",
-          "count": 2
+          "word": "wickman",
+          "count": 3
         },
         {
-          "word": "come",
-          "count": 2
-        },
-        {
-          "word": "hope",
-          "count": 2
+          "word": "design",
+          "count": 3
         }
       ]
     },
@@ -1868,19 +1904,19 @@
       "All": [
         {
           "word": "kiruna",
-          "count": 85
+          "count": 94
         },
         {
           "word": "sweden",
           "count": 71
         },
         {
-          "word": "town",
-          "count": 40
+          "word": "church",
+          "count": 44
         },
         {
-          "word": "church",
-          "count": 38
+          "word": "town",
+          "count": 40
         },
         {
           "word": "city",
@@ -1899,6 +1935,10 @@
           "count": 23
         },
         {
+          "word": "mining",
+          "count": 21
+        },
+        {
           "word": "entire",
           "count": 20
         },
@@ -1907,12 +1947,12 @@
           "count": 20
         },
         {
-          "word": "mining",
-          "count": 18
-        },
-        {
           "word": "northern",
           "count": 17
+        },
+        {
+          "word": "moved",
+          "count": 16
         },
         {
           "word": "due",
@@ -1927,10 +1967,6 @@
           "count": 15
         },
         {
-          "word": "moved",
-          "count": 14
-        },
-        {
           "word": "iron",
           "count": 14
         },
@@ -1943,27 +1979,27 @@
           "count": 13
         },
         {
+          "word": "two",
+          "count": 12
+        },
+        {
+          "word": "old",
+          "count": 12
+        },
+        {
           "word": "expansion",
           "count": 11
         },
         {
-          "word": "two",
+          "word": "move",
           "count": 10
         },
         {
+          "word": "away",
+          "count": 9
+        },
+        {
           "word": "moving",
-          "count": 8
-        },
-        {
-          "word": "ground",
-          "count": 8
-        },
-        {
-          "word": "old",
-          "count": 8
-        },
-        {
-          "word": "relocating",
           "count": 8
         }
       ],
@@ -2020,19 +2056,19 @@
       "Neutral": [
         {
           "word": "kiruna",
-          "count": 52
+          "count": 58
         },
         {
           "word": "sweden",
           "count": 39
         },
         {
-          "word": "town",
-          "count": 24
+          "word": "church",
+          "count": 26
         },
         {
-          "word": "church",
-          "count": 22
+          "word": "town",
+          "count": 24
         },
         {
           "word": "being",
@@ -2070,7 +2106,7 @@
       "Negative": [
         {
           "word": "kiruna",
-          "count": 14
+          "count": 17
         },
         {
           "word": "town",
@@ -2078,7 +2114,7 @@
         },
         {
           "word": "mining",
-          "count": 11
+          "count": 12
         },
         {
           "word": "sweden",
@@ -2087,6 +2123,14 @@
         {
           "word": "ground",
           "count": 8
+        },
+        {
+          "word": "church",
+          "count": 6
+        },
+        {
+          "word": "move",
+          "count": 6
         },
         {
           "word": "mine",
@@ -2101,26 +2145,18 @@
           "count": 5
         },
         {
-          "word": "church",
-          "count": 4
-        },
-        {
           "word": "two",
           "count": 4
         },
         {
           "word": "miles",
           "count": 4
-        },
-        {
-          "word": "operations",
-          "count": 4
         }
       ],
       "Direct": [
         {
           "word": "kiruna",
-          "count": 59
+          "count": 65
         },
         {
           "word": "sweden",
@@ -2132,7 +2168,7 @@
         },
         {
           "word": "church",
-          "count": 31
+          "count": 34
         },
         {
           "word": "city",
@@ -2155,12 +2191,12 @@
           "count": 18
         },
         {
-          "word": "swedish",
-          "count": 16
+          "word": "mining",
+          "count": 17
         },
         {
-          "word": "mining",
-          "count": 15
+          "word": "swedish",
+          "count": 16
         },
         {
           "word": "due",
@@ -2183,6 +2219,10 @@
           "count": 12
         },
         {
+          "word": "two",
+          "count": 12
+        },
+        {
           "word": "relocation",
           "count": 12
         },
@@ -2191,7 +2231,7 @@
           "count": 12
         },
         {
-          "word": "two",
+          "word": "old",
           "count": 10
         },
         {
@@ -2199,7 +2239,7 @@
           "count": 10
         },
         {
-          "word": "old",
+          "word": "away",
           "count": 8
         },
         {
@@ -2207,22 +2247,18 @@
           "count": 8
         },
         {
-          "word": "moves",
+          "word": "move",
           "count": 7
         },
         {
-          "word": "year",
-          "count": 7
-        },
-        {
-          "word": "northern",
+          "word": "world",
           "count": 7
         }
       ],
       "Indirect": [
         {
           "word": "kiruna",
-          "count": 26
+          "count": 29
         },
         {
           "word": "sweden",
@@ -2234,7 +2270,7 @@
         },
         {
           "word": "church",
-          "count": 7
+          "count": 10
         },
         {
           "word": "swedish",
@@ -2245,11 +2281,23 @@
           "count": 4
         },
         {
+          "word": "moved",
+          "count": 4
+        },
+        {
+          "word": "right",
+          "count": 4
+        },
+        {
           "word": "polar",
           "count": 4
         },
         {
           "word": "town",
+          "count": 3
+        },
+        {
+          "word": "mining",
           "count": 3
         },
         {
@@ -2262,6 +2310,10 @@
         },
         {
           "word": "rare",
+          "count": 3
+        },
+        {
+          "word": "move",
           "count": 3
         },
         {
@@ -2285,10 +2337,6 @@
           "count": 2
         },
         {
-          "word": "mining",
-          "count": 2
-        },
-        {
           "word": "ground",
           "count": 2
         },
@@ -2306,18 +2354,6 @@
         },
         {
           "word": "ton",
-          "count": 2
-        },
-        {
-          "word": "moved",
-          "count": 2
-        },
-        {
-          "word": "across",
-          "count": 2
-        },
-        {
-          "word": "right",
           "count": 2
         }
       ],
@@ -2428,153 +2464,153 @@
       "All": [
         {
           "word": "sweden",
-          "count": 175
-        },
-        {
-          "word": "mine",
-          "count": 168
-        },
-        {
-          "word": "people",
-          "count": 161
+          "count": 177
         },
         {
           "word": "city",
-          "count": 150
+          "count": 170
+        },
+        {
+          "word": "mine",
+          "count": 169
+        },
+        {
+          "word": "people",
+          "count": 164
         },
         {
           "word": "kiruna",
-          "count": 149
+          "count": 156
         },
         {
           "word": "town",
-          "count": 145
+          "count": 147
         },
         {
           "word": "winter",
-          "count": 127
+          "count": 131
         },
         {
           "word": "church",
-          "count": 117
+          "count": 124
         },
         {
           "word": "years",
-          "count": 110
-        },
-        {
-          "word": "mining",
-          "count": 106
-        },
-        {
-          "word": "time",
-          "count": 103
-        },
-        {
-          "word": "north",
-          "count": 100
-        },
-        {
-          "word": "lot",
-          "count": 98
-        },
-        {
-          "word": "which",
-          "count": 97
+          "count": 116
         },
         {
           "word": "move",
+          "count": 113
+        },
+        {
+          "word": "mining",
+          "count": 109
+        },
+        {
+          "word": "time",
+          "count": 107
+        },
+        {
+          "word": "which",
+          "count": 104
+        },
+        {
+          "word": "north",
+          "count": 101
+        },
+        {
+          "word": "lot",
+          "count": 100
+        },
+        {
+          "word": "see",
           "count": 97
         },
         {
           "word": "way",
-          "count": 95
-        },
-        {
-          "word": "see",
-          "count": 91
+          "count": 96
         },
         {
           "word": "even",
-          "count": 91
-        },
-        {
-          "word": "most",
-          "count": 90
-        },
-        {
-          "word": "down",
-          "count": 89
-        },
-        {
-          "word": "summer",
-          "count": 89
+          "count": 95
         },
         {
           "word": "think",
+          "count": 94
+        },
+        {
+          "word": "most",
+          "count": 94
+        },
+        {
+          "word": "down",
+          "count": 91
+        },
+        {
+          "word": "moved",
+          "count": 90
+        },
+        {
+          "word": "summer",
+          "count": 90
+        },
+        {
+          "word": "other",
           "count": 88
         },
         {
           "word": "moving",
-          "count": 86
-        },
-        {
-          "word": "other",
-          "count": 84
-        },
-        {
-          "word": "moved",
-          "count": 79
+          "count": 87
         }
       ],
       "Positive": [
         {
           "word": "mine",
-          "count": 94
+          "count": 95
         },
         {
           "word": "people",
-          "count": 86
+          "count": 88
         },
         {
           "word": "sweden",
           "count": 85
         },
         {
+          "word": "kiruna",
+          "count": 83
+        },
+        {
           "word": "winter",
-          "count": 78
+          "count": 81
+        },
+        {
+          "word": "city",
+          "count": 80
         },
         {
           "word": "town",
           "count": 77
         },
         {
-          "word": "kiruna",
-          "count": 76
-        },
-        {
-          "word": "city",
-          "count": 71
-        },
-        {
           "word": "pretty",
-          "count": 71
+          "count": 72
         },
         {
           "word": "most",
-          "count": 68
+          "count": 71
         },
         {
           "word": "which",
-          "count": 66
-        },
-        {
-          "word": "mining",
-          "count": 63
+          "count": 70
         },
         {
           "word": "church",
-          "count": 62
+          "count": 66
+        },
+        {
+          "word": "move",
+          "count": 64
         }
       ],
       "Neutral": [
@@ -2583,24 +2619,28 @@
           "count": 42
         },
         {
+          "word": "city",
+          "count": 40
+        },
+        {
           "word": "church",
-          "count": 37
+          "count": 40
         },
         {
           "word": "kiruna",
           "count": 36
         },
         {
-          "word": "city",
-          "count": 33
-        },
-        {
           "word": "town",
-          "count": 32
+          "count": 34
         },
         {
           "word": "people",
-          "count": 31
+          "count": 32
+        },
+        {
+          "word": "think",
+          "count": 25
         },
         {
           "word": "see",
@@ -2619,26 +2659,22 @@
           "count": 24
         },
         {
-          "word": "think",
-          "count": 23
-        },
-        {
-          "word": "north",
+          "word": "live",
           "count": 23
         }
       ],
       "Negative": [
         {
-          "word": "mine",
+          "word": "sweden",
           "count": 50
         },
         {
-          "word": "sweden",
-          "count": 48
+          "word": "city",
+          "count": 50
         },
         {
-          "word": "city",
-          "count": 46
+          "word": "mine",
+          "count": 50
         },
         {
           "word": "people",
@@ -2649,16 +2685,16 @@
           "count": 37
         },
         {
+          "word": "years",
+          "count": 36
+        },
+        {
           "word": "town",
           "count": 36
         },
         {
           "word": "winter",
-          "count": 34
-        },
-        {
-          "word": "years",
-          "count": 33
+          "count": 35
         },
         {
           "word": "way",
@@ -2666,15 +2702,15 @@
         },
         {
           "word": "north",
+          "count": 30
+        },
+        {
+          "word": "time",
           "count": 29
         },
         {
           "word": "around",
           "count": 28
-        },
-        {
-          "word": "time",
-          "count": 27
         }
       ],
       "Relocation": [
@@ -2782,7 +2818,7 @@
       "Place name (Kiruna) related": [
         {
           "word": "kiruna",
-          "count": 100
+          "count": 107
         },
         {
           "word": "sweden",
@@ -2797,35 +2833,39 @@
           "count": 27
         },
         {
+          "word": "city",
+          "count": 25
+        },
+        {
           "word": "swedish",
-          "count": 23
+          "count": 24
         },
         {
           "word": "around",
-          "count": 20
+          "count": 21
         },
         {
           "word": "people",
-          "count": 18
+          "count": 20
         },
         {
           "word": "northern",
           "count": 18
         },
         {
+          "word": "abisko",
+          "count": 17
+        },
+        {
+          "word": "which",
+          "count": 17
+        },
+        {
           "word": "norway",
           "count": 16
         },
         {
-          "word": "city",
-          "count": 16
-        },
-        {
-          "word": "abisko",
-          "count": 15
-        },
-        {
-          "word": "which",
+          "word": "most",
           "count": 15
         },
         {
@@ -2835,6 +2875,10 @@
         {
           "word": "ice",
           "count": 15
+        },
+        {
+          "word": "move",
+          "count": 14
         },
         {
           "word": "lot",
@@ -2853,10 +2897,6 @@
           "count": 13
         },
         {
-          "word": "most",
-          "count": 13
-        },
-        {
           "word": "train",
           "count": 13
         },
@@ -2865,19 +2905,15 @@
           "count": 12
         },
         {
+          "word": "recommend",
+          "count": 12
+        },
+        {
           "word": "both",
           "count": 12
         },
         {
           "word": "take",
-          "count": 12
-        },
-        {
-          "word": "same",
-          "count": 12
-        },
-        {
-          "word": "finland",
           "count": 12
         }
       ],
@@ -3006,7 +3042,7 @@
         },
         {
           "word": "city",
-          "count": 29
+          "count": 31
         },
         {
           "word": "mines",
@@ -3019,6 +3055,10 @@
         {
           "word": "company",
           "count": 17
+        },
+        {
+          "word": "built",
+          "count": 15
         },
         {
           "word": "being",
@@ -3045,19 +3085,19 @@
           "count": 13
         },
         {
+          "word": "ground",
+          "count": 13
+        },
+        {
+          "word": "lkab",
+          "count": 13
+        },
+        {
           "word": "underground",
           "count": 13
         },
         {
-          "word": "built",
-          "count": 12
-        },
-        {
           "word": "earth",
-          "count": 12
-        },
-        {
-          "word": "ground",
           "count": 12
         },
         {
@@ -3069,19 +3109,15 @@
           "count": 11
         },
         {
+          "word": "move",
+          "count": 11
+        },
+        {
           "word": "due",
           "count": 11
         },
         {
           "word": "lithium",
-          "count": 11
-        },
-        {
-          "word": "minerals",
-          "count": 11
-        },
-        {
-          "word": "most",
           "count": 11
         }
       ],
@@ -3092,7 +3128,7 @@
         },
         {
           "word": "winter",
-          "count": 27
+          "count": 28
         },
         {
           "word": "brine",
@@ -3103,16 +3139,16 @@
           "count": 22
         },
         {
+          "word": "summer",
+          "count": 19
+        },
+        {
           "word": "sweden",
           "count": 19
         },
         {
           "word": "other",
           "count": 19
-        },
-        {
-          "word": "summer",
-          "count": 18
         },
         {
           "word": "used",
@@ -3127,6 +3163,10 @@
           "count": 17
         },
         {
+          "word": "which",
+          "count": 16
+        },
+        {
           "word": "ice",
           "count": 16
         },
@@ -3136,10 +3176,6 @@
         },
         {
           "word": "mosquitos",
-          "count": 15
-        },
-        {
-          "word": "which",
           "count": 15
         },
         {
@@ -3179,11 +3215,11 @@
           "count": 12
         },
         {
-          "word": "still",
+          "word": "even",
           "count": 11
         },
         {
-          "word": "extraction",
+          "word": "experience",
           "count": 11
         }
       ],
@@ -3221,19 +3257,19 @@
           "count": 11
         },
         {
+          "word": "long",
+          "count": 11
+        },
+        {
+          "word": "trip",
+          "count": 10
+        },
+        {
           "word": "tourists",
           "count": 10
         },
         {
-          "word": "trip",
-          "count": 9
-        },
-        {
           "word": "after",
-          "count": 9
-        },
-        {
-          "word": "long",
           "count": 9
         },
         {
@@ -3296,7 +3332,7 @@
         },
         {
           "word": "moose",
-          "count": 14
+          "count": 16
         },
         {
           "word": "meat",
@@ -3347,6 +3383,10 @@
           "count": 4
         },
         {
+          "word": "want",
+          "count": 4
+        },
+        {
           "word": "expensive",
           "count": 4
         },
@@ -3384,10 +3424,6 @@
         },
         {
           "word": "sides",
-          "count": 4
-        },
-        {
-          "word": "roads",
           "count": 4
         }
       ],
@@ -3601,11 +3637,11 @@
     "xp-top-bars": [
       {
         "word": "kiruna",
-        "count": 166
+        "count": 171
       },
       {
         "word": "relocation",
-        "count": 124
+        "count": 125
       },
       {
         "word": "sweden",
@@ -3621,15 +3657,15 @@
       },
       {
         "word": "church",
-        "count": 58
+        "count": 63
       },
       {
         "word": "city",
-        "count": 52
+        "count": 53
       },
       {
         "word": "mining",
-        "count": 49
+        "count": 51
       },
       {
         "word": "moving",
@@ -3640,12 +3676,12 @@
         "count": 34
       },
       {
-        "word": "literally",
+        "word": "moved",
         "count": 30
       },
       {
-        "word": "moved",
-        "count": 27
+        "word": "literally",
+        "count": 30
       },
       {
         "word": "mine",
@@ -3656,12 +3692,12 @@
         "count": 22
       },
       {
-        "word": "being",
+        "word": "world",
         "count": 21
       },
       {
-        "word": "world",
-        "count": 20
+        "word": "being",
+        "count": 21
       },
       {
         "word": "arctic",
@@ -3673,6 +3709,10 @@
       },
       {
         "word": "miles",
+        "count": 17
+      },
+      {
+        "word": "project",
         "count": 17
       },
       {
@@ -3694,230 +3734,226 @@
       {
         "word": "autodeskedu",
         "count": 17
-      },
-      {
-        "word": "infl",
-        "count": 17
       }
     ],
     "xr-top-bars": [
       {
         "word": "church",
-        "count": 51
+        "count": 142
       },
       {
         "word": "kiruna",
-        "count": 45
-      },
-      {
-        "word": "moving",
-        "count": 33
+        "count": 88
       },
       {
         "word": "good",
-        "count": 32
-      },
-      {
-        "word": "thanks",
-        "count": 32
-      },
-      {
-        "word": "thank",
-        "count": 32
-      },
-      {
-        "word": "town",
-        "count": 30
+        "count": 75
       },
       {
         "word": "move",
-        "count": 29
+        "count": 71
+      },
+      {
+        "word": "money",
+        "count": 60
+      },
+      {
+        "word": "city",
+        "count": 57
       },
       {
         "word": "moved",
-        "count": 29
+        "count": 55
       },
       {
-        "word": "wow",
-        "count": 26
-      },
-      {
-        "word": "people",
-        "count": 25
-      },
-      {
-        "word": "home",
-        "count": 25
-      },
-      {
-        "word": "rena",
-        "count": 25
-      },
-      {
-        "word": "best",
-        "count": 24
-      },
-      {
-        "word": "mine",
-        "count": 23
-      },
-      {
-        "word": "safe",
-        "count": 23
-      },
-      {
-        "word": "sweden",
-        "count": 22
-      },
-      {
-        "word": "old",
-        "count": 21
-      },
-      {
-        "word": "see",
-        "count": 19
+        "word": "thank",
+        "count": 52
       },
       {
         "word": "house",
-        "count": 18
+        "count": 51
       },
       {
-        "word": "amazing",
-        "count": 18
+        "word": "moving",
+        "count": 47
       },
       {
-        "word": "being",
-        "count": 17
+        "word": "people",
+        "count": 45
       },
       {
-        "word": "love",
-        "count": 17
+        "word": "thanks",
+        "count": 45
       },
       {
-        "word": "sure",
-        "count": 17
+        "word": "lkab",
+        "count": 42
       },
       {
-        "word": "hope",
-        "count": 17
+        "word": "even",
+        "count": 35
+      },
+      {
+        "word": "mine",
+        "count": 35
+      },
+      {
+        "word": "old",
+        "count": 35
+      },
+      {
+        "word": "going",
+        "count": 35
+      },
+      {
+        "word": "see",
+        "count": 34
+      },
+      {
+        "word": "want",
+        "count": 34
+      },
+      {
+        "word": "most",
+        "count": 34
+      },
+      {
+        "word": "sweden",
+        "count": 33
+      },
+      {
+        "word": "home",
+        "count": 33
+      },
+      {
+        "word": "beautiful",
+        "count": 32
+      },
+      {
+        "word": "building",
+        "count": 32
+      },
+      {
+        "word": "years",
+        "count": 32
       }
     ],
     "xr-pos-words": [
       {
         "word": "good",
-        "count": 32
-      },
-      {
-        "word": "thank",
-        "count": 32
-      },
-      {
-        "word": "thanks",
-        "count": 31
-      },
-      {
-        "word": "kiruna",
-        "count": 30
-      },
-      {
-        "word": "wow",
-        "count": 25
-      },
-      {
-        "word": "rena",
-        "count": 25
-      },
-      {
-        "word": "best",
-        "count": 24
+        "count": 70
       },
       {
         "word": "church",
-        "count": 24
+        "count": 64
       },
       {
-        "word": "safe",
-        "count": 23
+        "word": "thank",
+        "count": 52
       },
       {
-        "word": "moving",
-        "count": 18
+        "word": "kiruna",
+        "count": 48
       },
       {
-        "word": "amazing",
-        "count": 18
+        "word": "thanks",
+        "count": 44
       },
       {
         "word": "move",
-        "count": 17
+        "count": 36
+      },
+      {
+        "word": "beautiful",
+        "count": 31
+      },
+      {
+        "word": "great",
+        "count": 29
+      },
+      {
+        "word": "best",
+        "count": 28
+      },
+      {
+        "word": "house",
+        "count": 28
+      },
+      {
+        "word": "want",
+        "count": 27
+      },
+      {
+        "word": "moving",
+        "count": 26
       }
     ],
     "xr-neg-words": [
       {
+        "word": "church",
+        "count": 30
+      },
+      {
+        "word": "kiruna",
+        "count": 17
+      },
+      {
         "word": "people",
-        "count": 9
+        "count": 14
+      },
+      {
+        "word": "money",
+        "count": 14
       },
       {
         "word": "sweden",
-        "count": 7
+        "count": 13
       },
       {
         "word": "mine",
-        "count": 7
+        "count": 13
       },
       {
-        "word": "church",
-        "count": 6
+        "word": "city",
+        "count": 12
       },
       {
-        "word": "home",
-        "count": 5
+        "word": "even",
+        "count": 11
       },
       {
-        "word": "town",
-        "count": 4
+        "word": "move",
+        "count": 11
       },
       {
-        "word": "didn",
-        "count": 4
+        "word": "waste",
+        "count": 10
       },
       {
-        "word": "change",
-        "count": 4
+        "word": "look",
+        "count": 9
       },
       {
-        "word": "leave",
-        "count": 4
-      },
-      {
-        "word": "earth",
-        "count": 4
-      },
-      {
-        "word": "down",
-        "count": 4
-      },
-      {
-        "word": "ruto",
-        "count": 4
+        "word": "moved",
+        "count": 8
       }
     ],
     "rp-top-bars": [
       {
         "word": "kiruna",
-        "count": 85
+        "count": 94
       },
       {
         "word": "sweden",
         "count": 71
       },
       {
-        "word": "town",
-        "count": 40
+        "word": "church",
+        "count": 44
       },
       {
-        "word": "church",
-        "count": 38
+        "word": "town",
+        "count": 40
       },
       {
         "word": "city",
@@ -3936,6 +3972,10 @@
         "count": 23
       },
       {
+        "word": "mining",
+        "count": 21
+      },
+      {
         "word": "entire",
         "count": 20
       },
@@ -3944,12 +3984,12 @@
         "count": 20
       },
       {
-        "word": "mining",
-        "count": 18
-      },
-      {
         "word": "northern",
         "count": 17
+      },
+      {
+        "word": "moved",
+        "count": 16
       },
       {
         "word": "due",
@@ -3964,10 +4004,6 @@
         "count": 15
       },
       {
-        "word": "moved",
-        "count": 14
-      },
-      {
         "word": "iron",
         "count": 14
       },
@@ -3980,27 +4016,27 @@
         "count": 13
       },
       {
+        "word": "two",
+        "count": 12
+      },
+      {
+        "word": "old",
+        "count": 12
+      },
+      {
         "word": "expansion",
         "count": 11
       },
       {
-        "word": "two",
+        "word": "move",
         "count": 10
       },
       {
+        "word": "away",
+        "count": 9
+      },
+      {
         "word": "moving",
-        "count": 8
-      },
-      {
-        "word": "ground",
-        "count": 8
-      },
-      {
-        "word": "old",
-        "count": 8
-      },
-      {
-        "word": "relocating",
         "count": 8
       }
     ],
@@ -4057,7 +4093,7 @@
     "rp-neg-words": [
       {
         "word": "kiruna",
-        "count": 14
+        "count": 17
       },
       {
         "word": "town",
@@ -4065,7 +4101,7 @@
       },
       {
         "word": "mining",
-        "count": 11
+        "count": 12
       },
       {
         "word": "sweden",
@@ -4074,6 +4110,14 @@
       {
         "word": "ground",
         "count": 8
+      },
+      {
+        "word": "church",
+        "count": 6
+      },
+      {
+        "word": "move",
+        "count": 6
       },
       {
         "word": "mine",
@@ -4088,122 +4132,114 @@
         "count": 5
       },
       {
-        "word": "church",
-        "count": 4
-      },
-      {
         "word": "two",
         "count": 4
       },
       {
         "word": "miles",
         "count": 4
-      },
-      {
-        "word": "operations",
-        "count": 4
       }
     ],
     "rr-top-bars": [
       {
         "word": "sweden",
-        "count": 175
-      },
-      {
-        "word": "mine",
-        "count": 168
-      },
-      {
-        "word": "people",
-        "count": 161
+        "count": 177
       },
       {
         "word": "city",
-        "count": 150
+        "count": 170
+      },
+      {
+        "word": "mine",
+        "count": 169
+      },
+      {
+        "word": "people",
+        "count": 164
       },
       {
         "word": "kiruna",
-        "count": 149
+        "count": 156
       },
       {
         "word": "town",
-        "count": 145
+        "count": 147
       },
       {
         "word": "winter",
-        "count": 127
+        "count": 131
       },
       {
         "word": "church",
-        "count": 117
+        "count": 124
       },
       {
         "word": "years",
-        "count": 110
-      },
-      {
-        "word": "mining",
-        "count": 106
-      },
-      {
-        "word": "time",
-        "count": 103
-      },
-      {
-        "word": "north",
-        "count": 100
-      },
-      {
-        "word": "lot",
-        "count": 98
-      },
-      {
-        "word": "which",
-        "count": 97
+        "count": 116
       },
       {
         "word": "move",
+        "count": 113
+      },
+      {
+        "word": "mining",
+        "count": 109
+      },
+      {
+        "word": "time",
+        "count": 107
+      },
+      {
+        "word": "which",
+        "count": 104
+      },
+      {
+        "word": "north",
+        "count": 101
+      },
+      {
+        "word": "lot",
+        "count": 100
+      },
+      {
+        "word": "see",
         "count": 97
       },
       {
         "word": "way",
-        "count": 95
-      },
-      {
-        "word": "see",
-        "count": 91
+        "count": 96
       },
       {
         "word": "even",
-        "count": 91
-      },
-      {
-        "word": "most",
-        "count": 90
-      },
-      {
-        "word": "down",
-        "count": 89
-      },
-      {
-        "word": "summer",
-        "count": 89
+        "count": 95
       },
       {
         "word": "think",
+        "count": 94
+      },
+      {
+        "word": "most",
+        "count": 94
+      },
+      {
+        "word": "down",
+        "count": 91
+      },
+      {
+        "word": "moved",
+        "count": 90
+      },
+      {
+        "word": "summer",
+        "count": 90
+      },
+      {
+        "word": "other",
         "count": 88
       },
       {
         "word": "moving",
-        "count": 86
-      },
-      {
-        "word": "other",
-        "count": 84
-      },
-      {
-        "word": "moved",
-        "count": 79
+        "count": 87
       }
     ]
   },
@@ -4261,59 +4297,59 @@
     "xrTagSent": [
       {
         "topic": "Analysis_Worthy",
-        "total": 164,
-        "positive": 78,
-        "neutral": 54,
-        "negative": 32
+        "total": 600,
+        "positive": 244,
+        "neutral": 249,
+        "negative": 107
       },
       {
         "topic": "Short_Reaction",
-        "total": 85,
-        "positive": 60,
-        "neutral": 20,
-        "negative": 5
+        "total": 190,
+        "positive": 95,
+        "neutral": 77,
+        "negative": 18
       },
       {
         "topic": "Question_Curiosity",
-        "total": 58,
-        "positive": 15,
-        "neutral": 31,
-        "negative": 12
+        "total": 169,
+        "positive": 48,
+        "neutral": 96,
+        "negative": 25
       },
       {
         "topic": "Religious_Discussion",
-        "total": 42,
-        "positive": 16,
-        "neutral": 20,
-        "negative": 6
+        "total": 99,
+        "positive": 44,
+        "neutral": 35,
+        "negative": 20
       },
       {
         "topic": "Comparison",
-        "total": 78,
-        "positive": 72,
+        "total": 83,
+        "positive": 77,
         "neutral": 3,
         "negative": 3
       },
       {
         "topic": "Mining_Mineral",
-        "total": 45,
-        "positive": 24,
-        "neutral": 17,
-        "negative": 4
+        "total": 78,
+        "positive": 34,
+        "neutral": 36,
+        "negative": 8
       },
       {
         "topic": "Positive_Reaction",
-        "total": 49,
-        "positive": 44,
+        "total": 58,
+        "positive": 53,
         "neutral": 3,
         "negative": 2
       },
       {
         "topic": "General_Reaction",
-        "total": 32,
-        "positive": 29,
+        "total": 35,
+        "positive": 30,
         "neutral": 1,
-        "negative": 2
+        "negative": 4
       },
       {
         "topic": "Engineering_Reaction",
@@ -4324,10 +4360,10 @@
       },
       {
         "topic": "Distance_Location",
-        "total": 20,
-        "positive": 12,
-        "neutral": 4,
-        "negative": 4
+        "total": 28,
+        "positive": 13,
+        "neutral": 6,
+        "negative": 9
       }
     ],
     "xrViewTag": [
@@ -4433,11 +4469,11 @@
       },
       "Place name (Kiruna) related": {
         "records": 215,
-        "total": 200,
-        "positive": 96,
-        "neutral": 56,
+        "total": 211,
+        "positive": 103,
+        "neutral": 60,
         "negative": 48,
-        "compound": 0.163
+        "compound": 0.176
       },
       "Nordic Life/Culture": {
         "records": 157,
@@ -4449,35 +4485,35 @@
       },
       "Mining/Industry": {
         "records": 149,
-        "total": 146,
+        "total": 148,
         "positive": 65,
         "neutral": 42,
-        "negative": 39,
-        "compound": 0.086
+        "negative": 41,
+        "compound": 0.079
       },
       "Climate/Nature": {
         "records": 142,
-        "total": 139,
-        "positive": 74,
-        "neutral": 32,
+        "total": 141,
+        "positive": 75,
+        "neutral": 33,
         "negative": 33,
-        "compound": 0.206
+        "compound": 0.208
       },
       "Tourism/Activities": {
         "records": 78,
-        "total": 75,
-        "positive": 49,
-        "neutral": 12,
-        "negative": 14,
-        "compound": 0.315
+        "total": 78,
+        "positive": 50,
+        "neutral": 13,
+        "negative": 15,
+        "compound": 0.298
       },
       "Sami Culture/Reindeer": {
         "records": 36,
-        "total": 30,
-        "positive": 20,
-        "neutral": 6,
-        "negative": 4,
-        "compound": 0.309
+        "total": 35,
+        "positive": 22,
+        "neutral": 8,
+        "negative": 5,
+        "compound": 0.261
       },
       "Aerospace Related": {
         "records": 29,

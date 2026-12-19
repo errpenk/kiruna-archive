@@ -33,7 +33,8 @@ function buildArchiveEntries($: cheerio.CheerioAPI) {
     const sectionRoot = $(el).closest(
       "#home-hero, #home-stats, #tl-anchor, #home-documents, #src-section, .dc-section[id], .cards-section-outer[id], .stats-wrapper[id], .hero-outer[id], .htl-section-outer[id]"
     );
-    const sectionId = $(el).closest("table[id]").attr("id") || sectionRoot.attr("id") || "";
+    const sectionId = $(el).closest("table[id]").attr("id") || sectionRoot.attr("id") ||
+      ($(el).closest(".dc-hero").find("h1").attr("id") || "");
     const pageLabel = pageLabelMap[pageId] || "Archive";
     if (!text || $(el).closest("#page-gallery").length) return;
 
@@ -88,7 +89,9 @@ function buildDiscourseDataEntries($: cheerio.CheerioAPI, data: Archive["discour
     const collected = id.endsWith("-sent-donut") ? data.coverage?.[id.slice(0, 2) + "Total"] : undefined;
     const basis = collected === undefined ? "" :
       `${collected.toLocaleString("en-US")} records collected, ${chart.datasets[0].data.reduce((a,b) => a+b, 0).toLocaleString("en-US")} scored by VADER. `;
-    add(id, basis + chart.labels.map((label, index) => `${[label].flat().join(" ")}: ` + chart.datasets.map(dataset =>
+    const translated = collected === undefined ? undefined : data.coverage?.[id.slice(0, 2) + "Translated"];
+    const method = translated ? `Scores include ${translated.toLocaleString("en-US")} translations into English. ` : "";
+    add(id, basis + method + chart.labels.map((label, index) => `${[label].flat().join(" ")}: ` + chart.datasets.map(dataset =>
       [dataset.label, dataset.data[index], chart.measure === "count" || chart.measure === "score" ? "" : chart.measure].filter(value => value !== undefined && value !== "").join(" ")
     ).join(", ")).join("; "), {dataKind: "chart", measure: chart.measure});
   }

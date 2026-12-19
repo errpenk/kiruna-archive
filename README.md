@@ -112,7 +112,7 @@ The included `netlify.toml` runs `npm run netlify:prepare` and publishes `public
 
 ### Railway / Express
 
-Deploy the repository with `npm start`. Set `WORKSPACE_ENABLED=false` on public deployments and provide writable local storage for SQLite. Set the optional [AI environment variables](docs/AI.md) to enable model answers. The backend loads the same validated JSON and needs a restart/redeploy after data changes.
+Railway builds with `npm run build` on Node 24 and starts the compiled server with `node server.js`. The health check at `/api/health` includes the Git revision when supplied by Railway. Workspace defaults to off on Railway. Keep it disabled on public deployments and provide writable local storage for SQLite. Set the optional [AI environment variables](docs/AI.md) to enable model answers. The backend loads the same validated JSON and needs a restart/redeploy after data changes.
 
 Chat endpoints include `GET /api/health`, `POST /api/chat`, `POST /api/archive-answer`, and `POST /api/weak-web-search`. Questions must be non-empty strings up to 4,000 characters; invalid inputs and unknown API routes return JSON errors.
 

@@ -35,7 +35,7 @@ function keywordSets(sentiment?: string) {
   }));
 }
 const CMP_MODULES: Record<string,Comparison> = {
-  Sentiment:{desc:'VADER sentiment and engagement for the original texts identified as English after screening',sections:[
+  Sentiment:{desc:'VADER sentiment and engagement across English originals and translations',sections:[
     {label:'Positive sentiment %',rows:sentimentRows('Positive'),max:100},
     {label:'Negative sentiment %',rows:sentimentRows('Negative'),max:100},
     {label:'Average engagement for positive sentiment',rows:datasets.map(dataset=>{

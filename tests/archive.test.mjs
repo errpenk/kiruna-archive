@@ -184,6 +184,11 @@ test("static chat indexes every shared record and retrieves page statistics and 
   }
   const index = createArchiveIndex(entries);
   const serverIndex = await loadArchiveChunks();
+  for (const question of ['VADER 给多少条译文评分？', 'How many records were translated?', 'Quante traduzioni?']) {
+    const [hit] = searchArchiveIndex(question, index);
+    assert.equal(hit?.sectionId, 'digital-discourse-target', question);
+    assert.match(hit.text, /machine translations into English/);
+  }
   for (const question of ['What is Vision 2099?', '搬迁预算是多少？', 'How many negative Reddit replies are there?']) {
     assert.deepEqual(
       Array.from(searchArchiveIndex(question, index), hit => hit.sectionId),
@@ -219,12 +224,12 @@ test("static chat indexes every shared record and retrieves page statistics and 
   for (const question of ['Reddit回复有多少负面情绪？', 'How many negative Reddit replies are there?']) {
     const hits = searchArchiveIndex(question, index);
     assert.equal(hits[0].sectionId, 'rr-sent-donut');
-    assert.match(hits[0].text, /2,032 records collected, 1,788 scored by VADER/);
-    assert.match(hits[0].text, /Negative: 353/);
+    assert.match(hits[0].text, /2,032 records collected, 1,917 scored by VADER/);
+    assert.match(hits[0].text, /Negative: 374/);
     assert.ok(hits.every(hit => !hit.dataset || hit.dataset === 'Reddit replies'));
   }
-  const prose = entries.find(entry => entry.sectionId === 'dc-sec-rreply-sentiment' && entry.text.includes('VADER scored 1,788 replies'));
-  assert.match(prose.text, /and 19\.7% negative/);
+  const prose = entries.find(entry => entry.sectionId === 'dc-sec-rreply-sentiment' && entry.text.includes('VADER scored 1,917 replies'));
+  assert.match(prose.text, /and 19\.5% negative/);
   assert.deepEqual(extractQuestionYears('2023年和2024年的事件'), [2023, 2024]);
   const yearHits = searchArchiveIndex('2023年发生了什么？', index);
   assert.equal(yearHits[0].eventId, 11);
@@ -392,7 +397,7 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
 
     for (const [question, expected] of [
       ['搬迁预算是多少？', /22\.5B kr/],
-      ['How many negative Reddit replies are there?', /Negative: 353/]
+      ['How many negative Reddit replies are there?', /Negative: 374/]
     ]) {
       const localResponse = await fetch(`http://127.0.0.1:${port}/api/chat`, {
         method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({question})

@@ -74,24 +74,31 @@ test('cleaned texts, scored subsets and platform copies stay separate',async()=>
   const data = await loadArchiveData();
   const summary = archiveSummary(data);
   assert.equal(summary.discourseTotal,'4,332');
-  assert.equal(summary.discourseScored,'2,772');
-  for(const [id,source,total,scored] of [['xp',341,153,148],['xr',2029,2028,734],['rp',131,119,102],['rr',2038,2032,1788]]){
+  assert.equal(summary.discourseScored,'3,714');
+  for(const [id,source,total,original,translated] of [['xp',341,153,148,5],['xr',2029,2028,734,801],['rp',131,119,102,7],['rr',2038,2032,1788,129]]){
+    const scored=original+translated;
+    assert.equal(data.discourse.coverage[id+'Original'],original);
+    assert.equal(data.discourse.coverage[id+'Translated'],translated);
     assert.equal(data.discourse.coverage[id+'Source'],source);
     assert.equal(summary[id+'Total'],total);
     assert.equal(summary[id+'Scored'],scored);
+    assert.equal(summary[id+'Translated'],translated.toLocaleString('en-US'));
     assert.equal(summary[id+'Unscored'],total-scored);
   }
   assert.equal(data.discourse.tables.rrTopicData.Relocation.records,252);
   assert.equal(data.discourse.tables.rrTopicData.Relocation.total,245);
   assert.equal(data.discourse.charts['rr-topic-bar'].datasets[0].data.reduce((a,b)=>a+b),1064);
   const collection=await readCollection('discourse');
+  collection.coverage.xrTranslated++;
+  assert.throws(()=>validateCollection('discourse',collection),/counts disagree/);
+  collection.coverage.xrTranslated--;
   collection.coverage.rrTotal=907;
   assert.throws(()=>validateCollection('discourse',collection),/counts disagree/);
 });
 
 test('comparison statistics and generated page summaries use chart data',async()=>{
   const data=await loadArchiveData();const summary=archiveSummary(data);
-  assert.equal(summary.xrPositivePercent, (417/734*100).toFixed(1));
+  assert.equal(summary.xrPositivePercent, (726/1535*100).toFixed(1));
   assert.equal(summary.insideCount,data.inside.EVENTS.length);
   const context={window:{KirunaDiscourseData:data.discourse,addEventListener(){}},
     document:{getElementById:()=>null,querySelectorAll:()=>[],addEventListener(){}},setTimeout(){}};
@@ -102,7 +109,7 @@ test('comparison statistics and generated page summaries use chart data',async()
   assert.ok(html.includes('All '+summary.insideCount+' events'));
   const lead=html.match(/<p class="dc-hero-lead">([^<]+)<\/p>/)?.[1] ?? '';
   assert.ok(lead.includes(summary.discourseTotal) && lead.includes(summary.discourseScored));
-  assert.match(lead,/this study used no translations/i);
+  assert.ok(lead.includes('2,772 texts identified as English and 942 machine translations into English'));
   assert.doesNotMatch(html,/\{\{archive\./);
 });
 

@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 import re
 from statistics import mean
-import sys
+import argparse
+import csv
 
 from openpyxl import load_workbook
 from app import STOP, cell, language, vader
@@ -70,10 +71,47 @@ def read_sources(folder):
     return groups, counts
 
 
+detect_source = lru_cache(maxsize=6000)(language)
+
+
+def screening(row):
+    if row.get("Delete_Recommend") in (1, "Yes"):
+        return "Flagged"
+    if row["text"] in REMOVED:
+        return "Removed"
+    return "Original" if detect_source(row["text"]) == "en" else "Candidate"
+
+
+def candidates(groups):
+    # Translate repeated text once. Aggregation still counts each matching row.
+    return dict.fromkeys(r["text"] for rows in groups.values() for r in rows
+                         if screening(r) == "Candidate")
+
+
+def load_translations(stream, expected):
+    pending = set(expected)
+    accepted = {}
+    for number, row in enumerate(csv.DictReader(stream), 2):
+        source = row["source"]
+        if source not in pending or row["detected_lang"] != detect_source(source):
+            raise ValueError(f"Unmatched or duplicate source at translation row {number}")
+        pending.remove(source)
+        english = cell(row["text_for_vader"])
+        status = row["analysis_status"]
+        if status in {"translated", "provided"}:
+            if not english or source.casefold() == english.casefold() or detect_source(english) != "en":
+                raise ValueError(f"Invalid English output at translation row {number}")
+            accepted[source] = english
+        elif status not in {"unknown_language", "translation_failed", "translation_unverified",
+                            "unsupported_language", "english_required"} or english:
+            raise ValueError(f"Unexpected translation status at row {number}")
+    if pending:
+        raise ValueError(f"Missing results for {len(pending)} distinct inputs")
+    return accepted
+
+
 @lru_cache(maxsize=6000)
 def score(text):
-    if text in REMOVED or language(text) != "en":
-        return None, None
     v = vader.polarity_scores(text)["compound"]
     return ("Positive" if v >= .05 else "Negative" if v <= -.05 else "Neutral"), v
 
@@ -116,14 +154,27 @@ def split_chart(rows, field, labels):
         for s in SENTIMENTS], measure="count")
 
 
-def build(folder):
+def build(folder, translations=None):
     groups, coverage = read_sources(folder)
+    accepted = {}
+    if translations:
+        with translations.open(encoding="utf-8-sig", newline="") as stream:
+            accepted = load_translations(stream, candidates(groups))
     charts, keywords, ranked, tables = {}, {}, {}, {}
     for k, rows in groups.items():
         coverage[k + "Total"] = len(rows)
+        outcomes = Counter()
         for r in rows:
-            r["flag"] = r.get("Delete_Recommend") in (1, "Yes")
-            r["sent"], r["compound"] = (None, None) if r["flag"] else score(r["text"])
+            outcome = screening(r)
+            if outcome == "Candidate":
+                translated = accepted.get(r["text"])
+                outcome = "Translated" if translated else "Unresolved"
+                if translated:
+                    # Both word counts and VADER use the same English input.
+                    r["text"] = translated
+            outcomes[outcome] += 1
+            r["sent"], r["compound"] = (score(r["text"]) if outcome in {"Original", "Translated"}
+                                        else (None, None))
             if k.startswith("x"):
                 date = cell(r.get("Date"))
                 r["year"] = date[:4] if re.match(r"^\d{4}-", date) else "Undated"
@@ -131,7 +182,8 @@ def build(folder):
                 r["tags"] = [t.strip() for t in r["Topic_Tags"].split(",")]
             if k == "rp":
                 r["category"] = CATEGORIES[r["Classification"]]
-        coverage[k + "Flagged"] = sum(r["flag"] for r in rows)
+        for outcome in ("Flagged", "Removed", "Original", "Translated", "Unresolved"):
+            coverage[k + outcome] = outcomes[outcome]
         scored = [r for r in rows if r["sent"]]
         counts = breakdown(scored)
         charts[k + "-sent-donut"] = chart(SENTIMENTS, [counts[s.lower()] for s in SENTIMENTS])
@@ -188,4 +240,17 @@ def build(folder):
 
 
 if __name__ == "__main__":
-    print(json.dumps(build(Path(sys.argv[1])), ensure_ascii=False, indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--export-candidates", type=Path, help="Private CSV for the local translation toolkit")
+    options.add_argument("--translations", type=Path, help="Completed private toolkit CSV")
+    args = parser.parse_args()
+    if args.export_candidates:
+        inputs, _ = read_sources(args.folder)
+        with args.export_candidates.open("x", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(["source"])
+            writer.writerows([text] for text in candidates(inputs))
+    else:
+        print(json.dumps(build(args.folder, args.translations), ensure_ascii=False, indent=2))

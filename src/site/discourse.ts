@@ -82,7 +82,7 @@ function initDiscourse(){
     if(isHero){
       readings=[
         {title:'What counts as a record?',copy:'Each row with a post title or reply text counts once, including repeated text.'},
-        {title:'Reading sentiment',copy:'We excluded flagged records and deletion notices before checking the language of each text. Unscored records still count toward the archive total.'},
+        {title:'Reading sentiment',copy:'We excluded flagged records and deletion notices. Translations counted only when detected as English. Translation can change the tone of a comment.'},
         {title:'Compare the platforms',copy:'X/Twitter and Reddit are separated into posts and replies so their tones can be read independently.'}
       ];
       metadata=[

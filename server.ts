@@ -26,7 +26,7 @@ const data = await loadArchiveData();
 const store = new ArchiveStore(process.env.ARCHIVE_DB || "storage/archive.sqlite", data);
 const routes = routeState("http://archive.local/", data.inside.RANGE);
 const workspaceEnabled = process.env.WORKSPACE_ENABLED === "true" ||
-  (process.env.WORKSPACE_ENABLED === undefined && process.env.NODE_ENV !== "production");
+  (process.env.WORKSPACE_ENABLED === undefined && process.env.NODE_ENV !== "production" && !process.env.RAILWAY_SERVICE_ID);
 const index = (await readFile(INDEX_FILE, "utf8")).replace("<!-- workspace-link -->",
   workspaceEnabled ? '<a href="/workspace" class="nbadge filled workspace-link" aria-label="Research Workspace" title="Research Workspace"><span>Research Workspace</span> →</a>' : "");
 const app = express();
@@ -72,6 +72,7 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     database: "sqlite",
+    revision: process.env.RAILWAY_GIT_COMMIT_SHA || undefined,
     provider: ai.provider,
     model: ai.model,
     aiEnabled: ai.enabled,

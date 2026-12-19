@@ -128,36 +128,52 @@ For example, ID `4` uses `outside-004.jpg`; ID `122` uses `inside-122.jpg`. Reta
 
 The page uses the aggregates in `data/discourse.json`. The current snapshot counts each nonempty title or text once per row in four sheets of `Clean Data.xlsx`. Identical texts can appear on separate rows. Original capture sheets, repeated tabs and rows with flags alone do not add records.
 
-| Cleaned sheet | Field | Platform file | Collected | Scored |
-| --- | --- | ---: | ---: | ---: |
-| X post data | Title/Description (D) | 341 | 153 | 148 |
-| X reply data | Content (C) | 2,029 | 2,028 | 734 |
-| raddit post data | Title (B), after the note and heading | 131 | 119 | 102 |
-| raddit reply data | CONTENT (B) | 2,038 | 2,032 | 1,788 |
-| Total | | 4,539 | 4,332 | 2,772 |
+| Cleaned sheet | Field | Platform file | Collected | English originals | Translations | Scored |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| X post data | Title/Description (D) | 341 | 153 | 148 | 5 | 153 |
+| X reply data | Content (C) | 2,029 | 2,028 | 734 | 801 | 1,535 |
+| raddit post data | Title (B), after the note and heading | 131 | 119 | 102 | 7 | 109 |
+| raddit reply data | CONTENT (B) | 2,038 | 2,032 | 1,788 | 129 | 1,917 |
+| Total | | 4,539 | 4,332 | 2,772 | 942 | 3,714 |
 
 The paired post and reply files for each platform contain the same two data sheets. The importer checks both copies and matches the cleaned texts against the platform rows, preserving multiplicity. Facebook has 77 post records and 58 replies, 53 with text. Its post table contains dates and link labels, and the master workbook lacks a corresponding cleaned Facebook corpus. Facebook stays outside the four panels and their totals.
 
 **Counting and scoring**
 
-The published analysis used original texts only. The [Python toolkit](https://github.com/errpenk/KirunaMediaData_Analysis_Visualization#offline-translation-before-vader) now accepts reviewed English translations or an existing local model. Neither option was used for this dataset. Of 4,332 rows, screening excluded 332 flagged replies and 27 deletion notices. The detector classified 1,192 remaining texts as non-English and could not identify the language of 9. The 2,772 remaining texts form the sample for sentiment and keyword rankings.
+The [Python toolkit](https://github.com/errpenk/KirunaMediaData_Analysis_Visualization/tree/5f31b49f69404184a0ee6d46e4db877d302ce981) prepared the English inputs locally. The model was [M2M100 418M, CTranslate2 int8](https://huggingface.co/jncraton/m2m100_418M-ct2-int8/tree/7c1b2620a4e58dacecbd8bf89cfd6da7eb9eb7b0) with CTranslate2 4.9.4 and SentencePiece 0.2.3. Short, sarcastic and mixed-language posts can be misclassified or change tone in translation. Passing a language check does not establish translation accuracy.
 
-- `coverage` stores the source counts and cleaned counts separately from the VADER charts. The workbook flags 322 X replies and 10 Reddit replies in `Delete_Recommend`. They count toward the cleaned sheet volume. The scoring pass excludes those flags, deletion notices and texts that the seeded language detector does not identify as English. It uses the same VADER thresholds as Workspace. The separate X status field describes a different review step and does not override the delete flag.
+- `coverage` counts all 4,332 rows. Screening removed 322 X replies and 10 Reddit replies flagged in `Delete_Recommend`, then 27 deletion notices. The separate X status field describes a different review step.
+- Seeded language detection found 2,772 English originals, 1,192 candidates in other languages and 9 unknowns. VADER scored 942 additional records whose translations differed from the source and passed English detection. The other 259 candidates, including the unknowns, have no score. Repeated texts were translated once and counted per row.
+- The same English input supplies the VADER compound score and word rankings. Positive scores start at 0.05 and negative scores at −0.05. Scores between those thresholds are neutral.
 - `charts` supplies the three sentiment counts, engagement averages and the splits by year or classification. Sentiment percentages divide by the scored total. Engagement averages exclude missing observations. Undated replies stay in their own group. All Reddit titles contribute to the category breakdown.
 - `keywords` and `words` rank word occurrences within scored texts. The importer skips URLs, handles and stop words. Review aggregate vocabulary before publication.
 - `tables` includes overlapping X tags and the original Reddit classifications. Reddit topic volume uses all 1,064 replies marked related. Within each topic, sentiment totals and average compound scores use only scored replies. Scores describe wording and do not establish support for relocation.
 
 **Rebuild from the seven workbooks**
 
-Place the March files together outside the repository, keeping their original names. From the project root set `SHEETS` to that directory. The private import runs locally with read-only inputs. Only the aggregate JSON goes into the site.
+Keep the seven original workbooks in `$SHEETS` outside the repository. Set `$TOOLKIT` to the Python toolkit checkout and `$MODEL` to an existing local model directory. Use a Python environment with the toolkit dependencies, CTranslate2 and SentencePiece. Only the aggregate JSON belongs in the site. The intermediate CSVs contain private text and should stay on the local machine.
 
 ```sh
+set -eu
+umask 077
+PRIVATE=$(mktemp -d)
 docker compose --profile research build research
-docker compose --profile research run --rm --no-deps -T -v "$SHEETS:/inputs:ro" research python build_discourse.py /inputs > data/discourse.json.tmp &&
-  mv data/discourse.json.tmp data/discourse.json
+import_discourse() {
+  docker compose --profile research run --rm --no-deps -T --user "$(id -u):$(id -g)" \
+    -v "$SHEETS:/inputs:ro" -v "$PRIVATE:/private" research python build_discourse.py /inputs "$@"
+}
+import_discourse --export-candidates /private/source.csv
+python "$TOOLKIT/VADER_sentiment_analysis_script.py" --input "$PRIVATE/source.csv" \
+  --column source --model-dir "$MODEL" --output "$PRIVATE/translated.csv"
+import_discourse --translations /private/translated.csv > data/discourse.json.tmp
+mv data/discourse.json.tmp data/discourse.json
 npm run data:validate
 npm test
+rm "$PRIVATE/source.csv" "$PRIVATE/translated.csv"
+rmdir "$PRIVATE"
 ```
+
+Omit both options to reproduce the original English-only baseline. The importer rejects incomplete or duplicate mappings and checks the language of accepted translations again. The deployed website needs no model files.
 
 When changing the corpus, review the page descriptions in `src/index.html`, the snapshot assertions and the table above against the new workbook. Rebuild the static site or restart the archive service to refresh the page, comparison panel and search index.
 

@@ -22,6 +22,7 @@ const ITALIAN_ALIASES = {
   sposta:'relocation', spostata:'relocation', spostato:'relocation', trasferita:'relocation', trasferito:'relocation',
   chiesa:'church', miniera:'mining', miniere:'mining', patrimonio:'heritage',
   risposte:'reply', commenti:'reply', sentimento:'sentiment', dati:'data',
+  traduzioni:'translation', tradotti:'translation', tradotte:'translation',
   popolazione:'resident', abitanti:'resident', bilancio:'budget', costo:'cost', costa:'cost'
 };
 const ALIASES: Record<string,string> = {
@@ -30,6 +31,7 @@ const ALIASES: Record<string,string> = {
   discource:'discourse', discussion:'discourse', discussions:'discourse',
   dataset:'data', datasets:'data', statistic:'data', statistics:'data', stats:'data', records:'data',
   replies:'reply', replys:'reply', posts:'post', keywords:'keyword',
+  translated:'translation', translations:'translation', scoring:'scored',
   mines:'mining', mine:'mining', move:'relocation', relocation:'relocation', relocated:'relocation', moving:'relocation', moved:'relocation',
   residents:'resident', buildings:'building', likes:'like', years:'year',
   ...ITALIAN_ALIASES
@@ -61,7 +63,8 @@ const TOPICS: [RegExp,string][] = [
   [/评论|評論|回复|回覆/g, 'reply'], [/帖子|贴文|貼文/g, 'post'],
   [/情绪|情緒|情感/g, 'sentiment'], [/负面|負面|消极/g, 'negative'],
   [/正面|积极|積極/g, 'positive'], [/中性|中立/g, 'neutral'],
-  [/关键词|關鍵詞/g, 'keyword'], [/数据|數據|统计|統計/g, 'data'],
+  [/关键词|關鍵詞/g, 'keyword'], [/数据|數據|统计|統計|记录|記錄/g, 'data'],
+  [/翻译|翻譯|译文|譯文/g, 'translation'], [/评分|評分|打分/g, 'scored'],
   [/推特/g, 'twitter'], [/点赞|點讚/g, 'like']
 ];
 
@@ -99,7 +102,7 @@ export function searchArchiveIndex(question: string, index: Chunk[], limit = 6, 
   ]));
   const platforms = ['reddit', 'twitter'].filter(token => query.includes(token));
   const recordTypes = ['post', 'reply'].filter(token => query.includes(token));
-  const discourseIntent = query.some(token => ['reddit','twitter','reply','post','sentiment','keyword','data','discourse','subreddit'].includes(token));
+  const discourseIntent = query.some(token => ['reddit','twitter','reply','post','sentiment','keyword','data','discourse','subreddit','vader','translation'].includes(token));
   const wantsCount = /how many|number of|多少|数量|數量|quanti|quante/i.test(question);
   const wantsDate = /\b(when|date|quando|data in cui)\b|什么时候|何时|哪年|哪天|几月|日期/i.test(question);
   // A budget is context for cost questions, but is not evidence of final spending.
@@ -124,6 +127,8 @@ export function searchArchiveIndex(question: string, index: Chunk[], limit = 6, 
     if (!specific.length && !years.length && entry.sectionId === 'home-hero') score += 24;
     if (entry.heading.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === tokenize(question).join(' ')) score += 20;
     if (years.includes(Number(entry.year))) score += 12;
+    if (entry.sectionId === 'digital-discourse-target' && !platforms.length && !recordTypes.length &&
+        (query.includes('translation') || (wantsCount && query.includes('vader')))) score += 24;
     if (wantsCount && entry.dataKind === 'chart' && entry.measure === 'count') score += 12;
     // When a study and the actual event both match, prefer the completed milestone for dates.
     if (wantsDate && entry.dataKind === 'milestone' && matched.length === query.length) score += 8;
