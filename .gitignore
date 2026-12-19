@@ -11,17 +11,16 @@ public/js/archive-data.js
 public/js/outside-data.js
 
 # Runtime modules emitted by tsc
-/server/ai.js
-/server/config.js
+/server.js
+/server/*.js
 /lib/archive-data.mjs
+/lib/archive-search.mjs
 /lib/route-state.mjs
 
 # Derived styles and small display copies
 /public/previews/
 /public/css/generated/
 
-/server.js
-/server/*.js
 /storage/
 /research/__pycache__/
 /research/.venv/

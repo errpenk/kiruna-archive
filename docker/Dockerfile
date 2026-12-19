@@ -2,11 +2,11 @@ FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY tsconfig.json tsconfig.ui.json vite.config.mjs server.ts ./
+COPY tsconfig.json tsconfig.ui.json tsconfig.site.json vite.config.mjs server.ts ./
 COPY lib/ lib/
 COPY server/ server/
 COPY src/ src/
-COPY public/js/ public/js/
+COPY public/vendor/ public/vendor/
 RUN npm run build:code && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:24-bookworm-slim

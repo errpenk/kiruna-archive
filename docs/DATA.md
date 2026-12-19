@@ -11,7 +11,7 @@ The editable source is JSON in `data/`. Do not edit generated JavaScript or HTML
 | `data/discourse.json` | Discourse chart values, keyword frequencies, rankings, and topic tables |
 | `src/index.html` | Page text and layout; computed statistics use `{{archive.FIELD}}` placeholders |
 | `public/timeline.html`, `public/outside-map.html` | Embedded view markup |
-| `src/js/` | Rendering and interaction code, not editable archive records |
+| `src/site/` | Rendering and interaction code, not editable archive records |
 
 Each Inside/Outside file contains `records` and `nextId`. An ID is permanent: URLs, images, chat citations, and cross-view links use it. Deleting a record must not lower `nextId`. Never renumber records or reuse a deleted ID. The commands below enforce this.
 

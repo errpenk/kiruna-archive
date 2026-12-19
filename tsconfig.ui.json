@@ -9,5 +9,5 @@
     "types": ["vite/client"],
     "noEmit": true
   },
-  "include": ["src/workspace/**/*.ts", "src/workspace/**/*.vue"]
+  "include": ["src/workspace/**/*.ts", "src/workspace/**/*.vue", "src/site/components/**/*.vue"]
 }

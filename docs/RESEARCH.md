@@ -43,7 +43,7 @@ Compose stores SQLite in the project’s `archive-db` named volume. Keep the sam
 | Start or restore Research | `docker compose --profile research up -d --build --wait` |
 | Stop both services | `docker compose --profile research down` |
 
-For a local Git checkout with the previous branch available, stop both services, switch to `trial/v3.1-performance` and run `docker compose up -d --build --wait`. To return, stop that version, switch to `trial/research-platform` and start Research again. For a downloaded ZIP, keep the old folder and start it after stopping this one.
+For a local Git checkout with the previous branch available, stop both services, switch to `trial/research-platform` for the V4 interface and run `docker compose --profile research up -d --build --wait`. To return, stop that version, switch to `trial/vue3-typescript-site` and start Research again. For a downloaded ZIP, keep the old folder and start it after stopping this one.
 
 ## Development without Docker
 

@@ -34,12 +34,7 @@
 <link rel="stylesheet" href="./css/adaptive/final.css">
 </head>
 <body>
-<script>
-(function(){
-  window.__kirunaIsReload=performance.getEntriesByType('navigation')[0]?.type==='reload';
-  if(!window.__kirunaIsReload) document.body.classList.add('kiruna-intro-pending');
-})();
-</script>
+<script src="./js/generated/loading.js"></script>
 <div id="mobile-intro" aria-hidden="true">
   <video id="kiruna-intro-video" muted playsinline preload="auto" src="./videos/kiruna-mobile-intro.mov"></video>
   <div id="mobile-intro-inner">
@@ -63,159 +58,19 @@
     <div id="mobile-intro-progress" aria-hidden="true"><span id="mobile-intro-progress-fill"></span></div>
   </div>
 </div>
-<script type="module">
-import { animate, svg, utils } from './vendor/anime.esm.min.js';
-
-(function(){
-  var body=document.body;
-  var logo=document.getElementById('kiruna-intro-logo');
-  var markPath=document.getElementById('kiruna-mark-path');
-  var title=document.getElementById('kiruna-title');
-  if(!body || !logo || !markPath || !title) return;
-  if(window.__kirunaIsReload) return;
-  var INTRO_TOTAL_MS=1830;
-  var motionQuery=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  var reduceMotion=!!motionQuery?.matches;
-
-  window.__kirunaPrepareIntroLogo=function(){
-    try{utils.remove([logo, markPath, title]);}catch(e){}
-    title.replaceChildren(document.createTextNode('Kiruna Archive'));
-    logo.style.opacity='0';
-    logo.style.transform='translateY(10px) scale(.985)';
-    markPath.style.fillOpacity='0';
-    markPath.style.strokeOpacity='1';
-    markPath.style.strokeWidth='8';
-    title.style.opacity='0';
-    title.style.clipPath='inset(0 100% 0 0)';
-  };
-
-  window.__kirunaIntroUpdateProgress=function(){
-    var fill=document.getElementById('mobile-intro-progress-fill');
-    if(!fill) return;
-    var elapsed=Date.now()-(window.__kirunaIntroEarlyStartedAt||Date.now());
-    var ratio=Math.max(0, Math.min(1, elapsed/INTRO_TOTAL_MS));
-    fill.style.transform='scaleX('+ratio.toFixed(4)+')';
-  };
-
-  window.__kirunaIntroProgressFrame=function(){
-    window.__kirunaIntroUpdateProgress?.();
-    if(!window.__kirunaIntroEarlyDone){
-      window.__kirunaIntroProgressRaf=requestAnimationFrame(window.__kirunaIntroProgressFrame);
-    }
-  };
-
-  window.__kirunaIntroStartProgressLoop=function(){
-    cancelAnimationFrame(window.__kirunaIntroProgressRaf);
-    window.__kirunaIntroProgressRaf=requestAnimationFrame(window.__kirunaIntroProgressFrame);
-  };
-
-  var markDone=function(type){
-    window.__kirunaIntroUpdateProgress?.();
-    window.__kirunaIntroEarlyDone=true;
-    window.__kirunaIntroEarlyDoneType=type;
-    try{
-      window.dispatchEvent(new CustomEvent('kiruna-intro-early-done',{detail:{type:type}}));
-    }catch(e){}
-  };
-
-  window.__kirunaIntroTryPlay=function(){
-    if(window.__kirunaIntroEarlyDone) return;
-    window.__kirunaPrepareIntroLogo?.();
-    document.body.classList.add('kiruna-intro-logo-ready');
-    window.__kirunaIntroStartProgressLoop?.();
-
-    if(reduceMotion){
-      logo.style.opacity='1';
-      logo.style.transform='translateY(0) scale(1)';
-      markPath.style.fillOpacity='1';
-      markPath.style.strokeOpacity='0';
-      title.style.opacity='1';
-      title.style.clipPath='inset(0 0% 0 0)';
-      setTimeout(function(){markDone('reduced-motion');}, 520);
-      return;
-    }
-
-    var drawable;
-    try{
-      drawable=svg.createDrawable(markPath)[0];
-    }catch(e){
-      drawable=null;
-    }
-
-    animate(logo, {
-      opacity:[0,1],
-      translateY:[10,0],
-      scale:[.985,1],
-      duration:520,
-      ease:'outCubic'
-    });
-    if(drawable){
-      animate(drawable, {
-        draw:['0 0','0 1'],
-        duration:1200,
-        ease:'inOutQuad'
-      });
-    }
-    animate(markPath, {
-      fillOpacity:[0,1],
-      duration:700,
-      delay:820,
-      ease:'inOutQuad'
-    });
-    animate(markPath, {
-      strokeOpacity:[1,0],
-      strokeWidth:[8,2],
-      duration:780,
-      delay:1050,
-      ease:'outQuad'
-    });
-    animate(title, {
-      opacity:[0,1],
-      clipPath:['inset(0 100% 0 0)','inset(0 0% 0 0)'],
-      duration:760,
-      delay:1070,
-      ease:'outQuad'
-    });
-    clearTimeout(window.__kirunaIntroDoneTimer);
-    window.__kirunaIntroDoneTimer=setTimeout(function(){markDone('ended');}, INTRO_TOTAL_MS);
-  };
-
-  window.__kirunaPrepareIntroLogo();
-  window.__kirunaIntroEarlyStarted=true;
-  window.__kirunaIntroEarlyStartedAt=Date.now();
-  body.classList.remove('kiruna-intro-pending');
-  body.classList.add('kiruna-intro-active');
-  window.__kirunaIntroTryPlay();
-})();
-</script>
+<script type="module" src="./js/generated/intro.js"></script>
 <div id="shell">
   <div id="nav">
     <div class="logo" id="logo-btn" aria-label="Kiruna Archive">
       <img class="logo-img" src="images/brand/kiruna-archive-logo.png" alt="" aria-hidden="true">
       <span class="logo-text">Kiruna Archive</span>
     </div>
-    <div class="nav-tabs">
-      <div class="ntab on" id="ntab-home">Home</div>
-      <div class="ntab" id="ntab-archive">Map</div>
-      <div class="ntab" id="ntab-timeline2">Time</div>
-      <div class="ntab" id="ntab-gallery">Gallery</div>
-      <div class="ntab" id="ntab-discourse">Discourse</div>
-      <div class="ntab" id="ntab-chat">Chat</div>
-    </div>
+    <div class="nav-tabs"></div>
     <div class="nav-r">
       <div class="nav-search-wrap">
         <input class="nav-search-input" id="nav-search" type="text" placeholder="Search events…" autocomplete="off">
         <span class="nav-search-icon">⌕</span>
-        <template id="search-results-template">
-          <div v-if="!items.length" class="srd-empty">No results for "{{ query }}"</div>
-          <button v-for="item in items" :key="item.key" type="button" class="srd-item" @click="openResult(item)">
-            <span class="srd-dot" :style="{background:item.color}"></span>
-            <span class="srd-copy">
-              <span class="srd-meta"><span class="srd-yr">{{ item.meta }}</span><span class="srd-source">{{ item.sourceLabel }}</span></span>
-              <span class="srd-title">{{ item.title }}</span>
-            </span>
-          </button>
-        </template>
+
         <div class="search-results-dropdown" id="search-dropdown"></div>
       </div>
       <a href="https://kiruna.se/" target="_blank" class="nbadge">kiruna.se <span class="icon-out" aria-hidden="true"></span></a>
@@ -359,9 +214,9 @@ import { animate, svg, utils } from './vendor/anime.esm.min.js';
         </div>
         <button id="map-back-btn" style="position:absolute;top:14px;left:14px;z-index:1001;display:none;align-items:center;gap:6px;" class="map-back-pill"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M8.5 2.5L4 7L8.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="vertical-align:middle">Timeline</span></button>
         <div class="map-ctrl era-panel" id="era-panel">
-          <div class="panel-header" role="button" tabindex="0" aria-controls="era-body" aria-expanded="true" onclick="togglePanel('era')" onkeydown="handlePanelHeaderKeydown(event,'era')">
+          <div class="panel-header" role="button" tabindex="0" aria-controls="era-body" aria-expanded="true">
             <span class="panel-header-label">Filter by Type</span>
-            <button class="panel-chevron-btn" id="era-toggle" onclick="event.stopPropagation();togglePanel('era')" title="Collapse">
+            <button class="panel-chevron-btn" id="era-toggle" title="Collapse">
               <svg width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
@@ -376,9 +231,9 @@ import { animate, svg, utils } from './vendor/anime.esm.min.js';
           </div>
         </div>
         <div class="map-ctrl legend" id="legend-panel">
-          <div class="panel-header" role="button" tabindex="0" aria-controls="legend-body" aria-expanded="true" onclick="togglePanel('legend')" onkeydown="handlePanelHeaderKeydown(event,'legend')">
+          <div class="panel-header" role="button" tabindex="0" aria-controls="legend-body" aria-expanded="true">
             <span class="panel-header-label">Legend</span>
-            <button class="panel-chevron-btn" id="legend-toggle" onclick="event.stopPropagation();togglePanel('legend')" title="Collapse">
+            <button class="panel-chevron-btn" id="legend-toggle" title="Collapse">
               <svg width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
@@ -389,7 +244,7 @@ import { animate, svg, utils } from './vendor/anime.esm.min.js';
             <div class="leg-row"><div class="leg-dot" style="background:#1d8348"></div>Social Culture</div>
             <div class="leg-row"><div class="leg-dot" style="background:#b7950b"></div>Environment</div>
             <div class="leg-divider"></div>
-            <button class="leg-section-toggle is-collapsed" id="legend-area-toggle" type="button" aria-expanded="false" onclick="toggleLegendAreaList()">
+            <button class="leg-section-toggle is-collapsed" id="legend-area-toggle" type="button" aria-expanded="false">
               <span class="leg-section-title">Polygon Layers</span>
               <svg class="leg-section-chevron" width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
@@ -971,56 +826,21 @@ import { animate, svg, utils } from './vendor/anime.esm.min.js';
           <div class="gallery-year-rail-nodes" id="gallery-year-rail-nodes"></div>
         </nav>
         <div class="gallery-scroll" id="gallery-scroll">
-          <template id="gallery-grid-template">
-            <teleport to="#gallery-year-rail-nodes">
-              <div v-for="group in groups" :key="group.year" class="gallery-rail-node"
-                :class="{active:activeYear===group.year}" :data-year="group.year"
-                tabindex="0" role="button" :aria-label="'Jump to '+group.label"
-                @click="jumpYear(group.year)" @keydown.enter.prevent="jumpYear(group.year)"
-                @keydown.space.prevent="jumpYear(group.year)">
-                <div class="gallery-rail-dot"></div>
-                <div class="gallery-rail-year">{{ group.label }}</div>
-              </div>
-            </teleport>
-            <div v-for="group in groups" :key="group.year" class="gallery-year-group" :data-year="group.year">
-              <div class="gallery-year-label">{{ group.label }}</div>
-              <div class="gallery-grid">
-                <div v-for="item in group.items" :key="item.id" class="gallery-tile"
-                  :data-gallery-id="item.id" :data-gallery-title="item.title"
-                  :data-gallery-meta="item.meta" :data-gallery-color="item.color || ''"
-                  :data-gallery-gradient="item.gradient" :data-gallery-img-url="item.imgUrl || ''"
-                  tabindex="0" :aria-label="item.title"
-                  @click="openTile($event)" @keydown.enter.prevent="openTile($event)" @keydown.space.prevent="openTile($event)">
-                  <div class="gallery-tile-bg" :style="{background:item.gradient}">
-                    <img v-if="item.imgUrl" class="gallery-tile-image" :src="item.previewUrl" @error.once="$event.target.src=item.imgUrl" alt="" loading="lazy" decoding="async">
-                  </div>
-                  <div class="gallery-tile-source-dot" :style="{background:item.color}"></div>
-                  <div class="gallery-tile-label">
-                    <div class="gallery-tile-title">{{ item.title }}</div>
-                    <div class="gallery-tile-meta">{{ item.meta }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </template>
+
           <div class="gallery-content" id="gallery-content"></div>
         </div>
       </div>
     </div>
 
     <!-- COMPARE BUTTON + PANEL (Discourse page) -->
-    <button id="rpt-compare-btn" onclick="toggleCompare()">
+    <button id="rpt-compare-btn">
       <span class="cmp-icon">⇄</span>Compare
     </button>
     <div id="rpt-compare-panel">
       <div class="cmp-header">
         <span class="cmp-title">Compare</span>
         <div class="cmp-module-tabs" id="cmp-module-tabs">
-          <button id="cmp-fullscreen-btn" title="Expand fullscreen" onclick="openCmpFullscreen()">
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-              <path d="M1 4.5V1.5h3M9 1.5h3v3M12 8.5v3h-3M4 12H1V9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
+
         </div>
       </div>
       <div class="cmp-body" id="cmp-body">
@@ -1038,11 +858,7 @@ import { animate, svg, utils } from './vendor/anime.esm.min.js';
     <div id="cmp-fs-header">
       <div id="cmp-fs-title">Compare across platforms</div>
       <div id="cmp-fs-tabs">
-        <button id="cmp-fs-close" onclick="closeCmpFullscreen()" title="Close">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-            <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </button>
+
       </div>
     </div>
     <div id="cmp-fs-body"></div>
@@ -1051,28 +867,27 @@ import { animate, svg, utils } from './vendor/anime.esm.min.js';
 
 
 
-<script src="./js/text.js"></script>
+<script src="./js/generated/text.js"></script>
 <script src="./js/generated/data.js"></script>
-<script src="./js/map-geometry.js"></script>
-<script src="./js/routes.js"></script>
-<script src="./vendor/vue.global.prod.js"></script>
-<script src="./js/responsive-collisions.js"></script>
-<script src="./js/generated/archive.js"></script>
-<script src="./js/map-ruler-input.js"></script>
+<script src="./js/generated/map-geometry.js"></script>
+<script src="./js/generated/routes.js"></script>
+<script src="./js/generated/responsive-collisions.js"></script>
+<script type="module" src="./js/generated/archive.js"></script>
+<script defer src="./js/generated/map-ruler-input.js"></script>
 
 
 
-<script src="./js/hero-visualization.js"></script>
+<script defer src="./js/generated/hero-visualization.js"></script>
 
 <!-- Discourse compare panel + interactions -->
-<script src="./js/compare.js"></script>
+<script type="module" src="./js/generated/compare.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="./js/chart-plugin.js"></script>
-<script src="./js/generated/discourse.js"></script>
+<script defer src="./js/generated/chart-plugin.js"></script>
+<script type="module" src="./js/generated/discourse.js"></script>
 <!-- ════════════════════════════════════════
      COMPARE FULLSCREEN JS
 ════════════════════════════════════════ -->
-<script src="./js/compare-fullscreen.js"></script>
+<script type="module" src="./js/generated/compare-fullscreen.js"></script>
 
 <!-- ════════════════════════════════════════
      CHART LIGHTBOX OVERLAY
@@ -1090,7 +905,7 @@ import { animate, svg, utils } from './vendor/anime.esm.min.js';
   </div>
 </div>
 
-<script src="./js/chart-lightbox.js"></script>
+<script defer src="./js/generated/chart-lightbox.js"></script>
 <!-- ── Discourse fixed UI (outside #page-discourse so position:fixed works correctly) ── -->
 <!-- Back-to-top -->
 <button id="dc-btn-top" aria-label="Back to top" title="Back to top">
@@ -1127,7 +942,7 @@ import { animate, svg, utils } from './vendor/anime.esm.min.js';
   </div>
 </div>
 <button id="chat-source-return-btn" type="button" hidden aria-label="Back to chat" title="Back to chat"><span class="chat-source-return-desktop back-geom-symbol icon-return" aria-hidden="true"></span><svg class="chat-source-return-touch" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0" aria-hidden="true"><path d="M8.5 2.5L4 7L8.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<script src="./js/adaptive-ui.js"></script>
+<script defer src="./js/generated/adaptive-ui.js"></script>
 <link rel="stylesheet" href="./css/chat/base.css">
 <link rel="stylesheet" href="./css/chat/fab.css">
 <link rel="stylesheet" href="./css/chat/panel.css">
@@ -1177,127 +992,7 @@ import { animate, svg, utils } from './vendor/anime.esm.min.js';
 <link rel="stylesheet" href="./css/responsive/calendar-final.css">
 <link rel="stylesheet" href="./css/calendar-grid.css">
 
-<script src="./js/generated/gallery.js"></script>
-<script>
-(function(){
-  const INTRO_MIN_MS=320;
-  const INTRO_EXIT_MS=300;
-
-  function isAdaptiveEntryDevice(){
-    return true;
-  }
-
-  function hasSeenIntro(){
-    return window.__kirunaIsReload;
-  }
-
-  function markIntroSeen(){
-  }
-
-  function clearIntroClasses(){
-    document.body.classList.remove('kiruna-intro-pending','kiruna-intro-active','kiruna-intro-exiting','kiruna-intro-revealing','kiruna-intro-logo-ready');
-  }
-
-  function finishIntro(){
-    const body=document.body;
-    if(body.dataset.introFinishing==='1') return;
-    body.dataset.introFinishing='1';
-    window.__kirunaIntroUpdateProgress?.();
-    const fill=document.getElementById('mobile-intro-progress-fill');
-    if(fill) fill.style.transform='scaleX(1)';
-    markIntroSeen();
-    body.classList.remove('kiruna-intro-active','kiruna-intro-pending');
-    body.classList.add('kiruna-intro-exiting');
-    setTimeout(()=>{
-      body.classList.add('kiruna-intro-revealing');
-    }, 120);
-    setTimeout(()=>{
-      body.classList.remove('kiruna-intro-exiting');
-    }, INTRO_EXIT_MS);
-    setTimeout(()=>{
-      body.classList.remove('kiruna-intro-revealing');
-      body.classList.remove('kiruna-intro-logo-ready');
-      delete body.dataset.introFinishing;
-      cancelAnimationFrame(window.__kirunaIntroProgressRaf);
-    }, INTRO_EXIT_MS + 260);
-  }
-
-  function startIntro(){
-    const overlay=document.getElementById('mobile-intro');
-    const logo=document.getElementById('kiruna-intro-logo');
-    const video=document.getElementById('kiruna-intro-video');
-    if(!overlay || !logo || !isAdaptiveEntryDevice() || hasSeenIntro()){
-      clearIntroClasses();
-      return;
-    }
-
-    const body=document.body;
-    const earlyStarted=window.__kirunaIntroEarlyStarted===true;
-    body.classList.remove('kiruna-intro-pending');
-    body.classList.add('kiruna-intro-active');
-    if(!earlyStarted){
-      window.__kirunaPrepareIntroLogo?.();
-    }
-
-    const startedAt=earlyStarted && window.__kirunaIntroEarlyStartedAt ? window.__kirunaIntroEarlyStartedAt : Date.now();
-    const finishAfterMinimum=()=>{
-      const elapsed=Date.now()-startedAt;
-      setTimeout(finishIntro, Math.max(0, INTRO_MIN_MS-elapsed));
-    };
-
-    let fallbackTimer=setTimeout(finishAfterMinimum, 4500);
-    const handleIntroDone=()=>{
-      if(video && !video.error && !body.classList.contains('kiruna-intro-video-failed')) return;
-      clearTimeout(fallbackTimer);
-      finishAfterMinimum();
-    };
-    if(window.__kirunaIntroEarlyDone){
-      handleIntroDone();
-    }else{
-      window.addEventListener('kiruna-intro-early-done',handleIntroDone,{once:true});
-    }
-
-    if(video){
-      const finishVideo=()=>{
-        clearTimeout(fallbackTimer);
-        finishAfterMinimum();
-      };
-      const failVideo=()=>{
-        body.classList.add('kiruna-intro-video-failed');
-        if(window.__kirunaIntroEarlyDone) handleIntroDone();
-      };
-      video.addEventListener('ended',finishVideo,{once:true});
-      video.addEventListener('error',failVideo,{once:true});
-      if(video.ended) finishVideo();
-      else if(video.error) failVideo();
-      else video.play().catch(failVideo);
-    }
-
-    if(!earlyStarted){
-      window.__kirunaIntroTryPlay?.();
-    }
-  }
-
-  function scheduleIntroAttempt(attempt){
-    setTimeout(()=>{
-      if(hasSeenIntro()){
-        clearIntroClasses();
-        return;
-      }
-      if(isAdaptiveEntryDevice() || attempt>=6){
-        startIntro();
-        return;
-      }
-      scheduleIntroAttempt(attempt+1);
-    }, attempt===0 ? 80 : 180);
-  }
-
-  if(document.readyState==='loading'){
-    document.addEventListener('DOMContentLoaded',()=>scheduleIntroAttempt(0),{once:true});
-  }else{
-    scheduleIntroAttempt(0);
-  }
-})();
-</script>
+<script type="module" src="./js/generated/gallery.js"></script>
+<script defer src="./js/generated/startup.js"></script>
 </body>
 </html>

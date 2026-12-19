@@ -1,9 +1,9 @@
+import { section } from './view-source.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
-const canvas = await readFile(new URL('../src/js/timeline/02-canvas.js', import.meta.url), 'utf8');
+const canvas = await section('timeline','02-canvas');
 
 test('overview lanes leave a gutter and never force overlapping text into a full lane', () => {
   const ui = {};

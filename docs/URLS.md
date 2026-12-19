@@ -1,6 +1,6 @@
 # URL conventions
 
-`public/js/routes.js` owns parsing and formatting. Server redirects and the GitHub Pages build reuse those rules through `lib/route-state.mjs`. Build links from route state, rather than concatenating an event ID into a new URL pattern.
+`src/site/support/routes.ts` owns parsing and formatting. Server redirects and the GitHub Pages build reuse those rules through `lib/route-state.mts`. Build links from route state, rather than concatenating an event ID into a new URL pattern.
 
 ## Canonical routes
 

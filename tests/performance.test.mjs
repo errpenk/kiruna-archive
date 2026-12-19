@@ -1,3 +1,4 @@
+import { section } from './view-source.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { copyFile, mkdir, mkdtemp, readFile, rm, stat, utimes } from 'node:fs/promises';
@@ -17,9 +18,10 @@ test('hidden frames have no initial navigation and lightbox retains the original
     assert.doesNotMatch(tag, /\ssrc=/);
     assert.match(tag, /data-(?:base-)?src="\.\/.+\.html"/);
   }
-  assert.match(page, /:data-gallery-img-url="item.imgUrl/);
-  assert.match(page, /:src="item.previewUrl"/);
-  assert.doesNotMatch(await read('src/js/timeline/02-canvas.js'), /archiveImageBackground/);
+  const gallery = await read('src/site/components/GalleryGrid.vue');
+  assert.match(gallery, /:data-gallery-img-url="item.imgUrl/);
+  assert.match(gallery, /:src="item.previewUrl"/);
+  assert.doesNotMatch(await section('timeline','02-canvas'), /archiveImageBackground/);
 });
 
 test('the compiled page preserves CSS in source order across scripts and named sheets', async () => {

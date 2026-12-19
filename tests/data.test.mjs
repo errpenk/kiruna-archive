@@ -1,3 +1,4 @@
+import { section } from './view-source.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cp, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
@@ -6,7 +7,6 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import vm from 'node:vm';
-import * as cheerio from 'cheerio';
 import { DATA_DIR, dateParts, readCollection, validateCollection, loadArchiveData, archiveSummary } from '../lib/archive-data.mjs';
 import { routeState } from '../lib/route-state.mjs';
 import { buildModelInput, generateArchiveHitAnswer } from '../server/answer.js';
@@ -76,7 +76,7 @@ test('comparison statistics and generated page summaries use chart data',async()
   assert.equal(summary.insideCount,data.inside.EVENTS.length);
   const context={window:{KirunaDiscourseData:data.discourse,addEventListener(){}},
     document:{getElementById:()=>null,querySelectorAll:()=>[],addEventListener(){}},setTimeout(){}};
-  vm.runInNewContext(await readFile(new URL('../public/js/compare.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(await section('support/compare','datasets'),context);
   const row=context.window.CMP_MODULES.Sentiment.sections[0].rows.find(item=>item.name==='X Replies');
   assert.equal(row.val,'19.0%');
   const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
@@ -116,21 +116,6 @@ test('archive-only answer generation preserves source locators and missing-resul
   assert.match(result.answer,/Local archive description/);
   const missing=generateArchiveHitAnswer('Unknown',[]);
   assert.equal(missing.mode,'archive-missing');
-});
-
-test('editable map text is escaped at title, description, tag, stakeholder and related-topic sinks',async()=>{
-  const context={window:{},ARCHIVE_RANGE:{start:1900,end:2035},CL:{urban:'Urban Planning'}};
-  vm.runInNewContext(await readFile(new URL('../public/js/text.js',import.meta.url),'utf8'),context);
-  vm.runInNewContext(await readFile(new URL('../src/js/archive/04-map-preview.js',import.meta.url),'utf8'),context);
-  const value='<img src=x onerror="window.injected=true"> & "quoted"';
-  context.relatedMapEvents=()=>[{event:{id:9,year:2012,title:value},topic:value}];
-  const html=context.buildMapPopupHtml({id:8,year:2004,cat:'urban',title:value,desc:value,loc:value,coords:'67°N',tags:[value],stakeholders:[value]},[]);
-  const $=cheerio.load(html);
-  assert.equal($('img').length,0);
-  assert.equal($('.popup-title').text(),value);
-  assert.equal($('.popup-expand-tag').text(),value);
-  assert.equal($('.popup-stakeholder-pill').text(),value);
-  assert.equal($('.popup-related-link small').text(),value+' →');
 });
 
 test('each legacy data URL supplies globals required when cached HTML loads current bundles',async()=>{

@@ -1,6 +1,6 @@
-import type { Source } from "../public/js/archive-search.js";
+import type { Source } from "../lib/archive-search.mjs";
 import { BLOCKED_WEB_DOMAINS } from "./config.js";
-import { tokenize } from "../public/js/archive-search.js";
+import { tokenize } from "../lib/archive-search.mjs";
 const KIRUNA_CONTEXT_TOKENS = new Set([
   "kiruna",
   "kirunavaara",

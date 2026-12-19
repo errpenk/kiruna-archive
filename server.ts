@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { ArchiveStore } from "./server/database.js";
 import { workspace } from "./server/workspace.js";
-import type { Source } from "./public/js/archive-search.js";
+import type { Source } from "./lib/archive-search.mjs";
 import { loadArchiveData } from "./lib/archive-data.mjs";
 import { routeState } from "./lib/route-state.mjs";
 import express from "express";

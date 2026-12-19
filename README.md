@@ -36,13 +36,15 @@ Open `http://localhost:3000/`. No API key is required. To enable AI answers, cop
 
 ### Development
 
-Run `npm run dev` for the Express site with Vite watching the six view scripts and the Vue workspace. After editing a numbered fragment under `src/js/`, wait for the rebuild and refresh the browser. Restart the dev command after changing server code, HTML, JSON or the list of fragments. The default port is 3000. Use `PORT=3001 npm run dev` on macOS or Linux to run alongside Docker.
+Run `npm run dev` for the Express site with Vite watching the Vue components and TypeScript views. Refresh after a rebuild. Restart the dev command after changing server code, HTML, JSON or the list of entries. The default port is 3000. Use `PORT=3001 npm run dev` on macOS or Linux to run alongside Docker.
 
 - `npm run typecheck` checks the TypeScript modules without writing files.
 - `npm run build:code` compiles the server, checks Vue components and builds the browser scripts with Vite.
 - `npm run build` also validates the archive and generates HTML, data scripts and the search index. The existing `npm run build:js` command still works.
 
-Edit `server.ts`, `server/*.ts`, `lib/*.mts` and `src/workspace/` for the typed modules. TypeScript emits ignored JS files next to their sources so existing runtime imports keep working. The original UI fragments and shared browser search still use JavaScript. Some fragments span function boundaries, so Vite loads each view in numeric filename order. Keep the existing script URLs and callbacks used by the templates.
+The archive and research workspace use Vue 3 single-file components and TypeScript. Vite builds the six archive entries, shared Vue runtime and support modules. Existing HTML keeps the static text available to the chat index. Leaflet, Chart.js and the canvas controllers handle drawing, gestures and layout. The workspace and Vue components use strict checking. The site controllers also reject implicit any types, with strict null checks relaxed for the existing DOM lookups. The Node build emits JavaScript next to the server and library sources.
+
+The embedded Time and Outside documents load their own entry modules. Keep their IDs and cross-frame callbacks in sync with `src/site/browser.d.ts`. Scripts that set up global data, early page loading and routing must run in document order. Publish the HTML and all generated assets together. Serve over HTTP so that browsers can load the ES modules.
 
 ### Loading and previews
 
@@ -71,8 +73,10 @@ Use the actual ID printed by `add` when updating or deleting. IDs are permanent 
 | `data/outside.json` | Outside documents and field metadata |
 | `data/discourse.json` | Chart values, keywords, rankings, and topic tables |
 | `src/index.html` | Main page template and authored narrative |
-| `src/js/` | Ordered fragments for six browser entries built with Vite |
-| `public/js/` | Shared browser utilities and independent components |
+| `src/site/*.ts` | Map and home navigation, Time, Outside, Discourse, Gallery and Chat controllers |
+| `src/site/components/` | Vue components for navigation, search, popups, gallery, chat, filters and comparisons |
+| `src/site/support/` | Typed routing, gestures, intro, charts and responsive layout |
+| `public/js/generated/` | Build output including data, view entries and shared runtime chunks |
 | `public/css/` | Existing component and device-specific styles |
 | `lib/` | Typed records, data validation, normalization and route adapter |
 | `server/`, `server.ts` | TypeScript API, SQLite storage, retrieval, chat and worker integration |
@@ -85,7 +89,7 @@ Use the actual ID printed by `add` when updating or deleting. IDs are permanent 
 
 ## Chat behavior
 
-Chat searches page text/statistics, all Inside/Outside records, and Discourse chart/table data. Browser and server share the search and excerpt logic in `public/js/archive-search.js`. Source cards locate and highlight the matching event, document, section, or chart.
+Chat searches page text/statistics, all Inside/Outside records, and Discourse chart/table data. Browser and server share the search and excerpt logic in `lib/archive-search.mts`. Source cards locate and highlight the matching event, document, section, or chart.
 
 Queries support keywords, years, common word forms, and limited Chinese/Italian topic mappings. With a configured same-origin API, the browser sends the question and recent conversation to the server. The server retrieves relevant records and includes them in the model request. Supported Ark and OpenAI models can also search the web. Replies retain links to the matching archive records. The legacy `/api/archive-answer` endpoint still returns excerpts only.
 

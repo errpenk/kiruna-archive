@@ -1,9 +1,9 @@
+import { section } from './view-source.mjs';
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { configureAI } from "../server/ai.js";
 
@@ -36,7 +36,7 @@ test("provider defaults use the expected API roots without any network calls", a
 });
 
 test("browser recognizes keyless AI and honors explicit disabled mode", async () => {
-  const js = await readFile(new URL("../src/js/chat/04-answers.js", import.meta.url), "utf8");
+  const js = await section('chat','04-answers');
   for (const aiEnabled of [true, false]) {
     const context = {
       URL, AbortController, setTimeout, clearTimeout, navigator: { onLine: true },

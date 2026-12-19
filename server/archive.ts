@@ -1,5 +1,5 @@
 import type { AnyNode, Element } from "domhandler";
-import type { Entry, Chunk, Source } from "../public/js/archive-search.js";
+import type { Entry, Chunk, Source } from "../lib/archive-search.mjs";
 type Archive = Awaited<ReturnType<typeof loadArchiveData>>;
 import * as cheerio from "cheerio";
 import fs from "node:fs/promises";
@@ -8,7 +8,7 @@ import {
   INDEX_FILE, TIMELINE_FILE, MAX_ARCHIVE_HITS
 } from "./config.js";
 import { normalizeWhitespace } from "./shared.js";
-import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, isLocatableArchiveSource } from "../public/js/archive-search.js";
+import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, isLocatableArchiveSource } from "../lib/archive-search.mjs";
 
 let archiveChunks: Chunk[] = [];
 function buildArchiveEntries($: cheerio.CheerioAPI) {

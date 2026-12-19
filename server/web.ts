@@ -1,5 +1,5 @@
 interface WebResult { title: string; url: string; domain: string; snippet: string; seendate?: string }
-import { extractQuestionYears } from "../public/js/archive-search.js";
+import { extractQuestionYears } from "../lib/archive-search.mjs";
 import * as cheerio from "cheerio";
 import { MAX_WEAK_WEB_SOURCES } from "./config.js";
 import {

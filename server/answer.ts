@@ -1,4 +1,4 @@
-import type { Entry, Source } from "../public/js/archive-search.js";
+import type { Entry, Source } from "../lib/archive-search.mjs";
 interface Turn { role: "user" | "assistant"; text: string }
 interface Answer {
   answer: string; sources: Source[]; mode: string; used_ai: boolean;
@@ -17,7 +17,7 @@ interface ModelResponse {
   output?: {type?: string; role?: string; action?: {sources?: Citation[]};
     content?: {text?: string; annotations?: Citation[]}[]; blocks?: {text?: string}[]}[];
 }
-import { archiveSourceFromHit, archiveExcerpts, localizeForQuestion } from "../public/js/archive-search.js";
+import { archiveSourceFromHit, archiveExcerpts, localizeForQuestion } from "../lib/archive-search.mjs";
 import { ai, MAX_HISTORY_TURNS, MAX_SOURCE_CARDS } from "./config.js";
 import {
   normalizeWhitespace, safeDomain, isBlockedWebDomain, uniqueBy, getSourceTargetKey, needsFreshWebContext

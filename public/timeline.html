@@ -44,10 +44,7 @@
         </div>
               </div>
       <!-- Parent tabs: Inside Map / Outside Map -->
-      <div class="map-tabs" id="map-tabs">
-        <button class="map-tab on" id="map-tab-inside" data-view="inside">Inside Map</button>
-        <button class="map-tab" id="map-tab-outside" data-view="outside">Outside Map</button>
-      </div>
+      <div class="map-tabs" id="map-tabs"></div>
     </div>
     <div class="hdr-r">
       <span>VIEWING <span class="val" id="view-range">1900–2035</span></span>
@@ -149,15 +146,15 @@
 </div>
 
 
-<script src="./js/text.js"></script>
+<script src="./js/generated/text.js"></script>
 <script src="./js/generated/data.js"></script>
 
 <div id="outside-frame-wrap">
   <iframe id="outside-frame" data-src="./outside-map.html" title="Outside Map"></iframe>
 </div>
 
-<script src="./js/timeline-outside-frame.js"></script>
-<script src="./js/generated/timeline.js"></script>
+<script src="./js/generated/timeline-outside-frame.js"></script>
+<script type="module" src="./js/generated/timeline.js"></script>
 
 </body>
 </html>

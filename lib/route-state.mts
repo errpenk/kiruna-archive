@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
-const source = await readFile(new URL('../public/js/routes.js', import.meta.url), 'utf8');
+const source = await readFile(new URL('../public/js/generated/routes.js', import.meta.url), 'utf8');
 
 // Reuse the browser's canonical route rules without initializing any UI.
 interface RouteAdapter {

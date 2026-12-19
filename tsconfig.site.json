@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.ui.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "strictNullChecks": false,
+    "types": [
+      "vite/client",
+      "leaflet",
+      "node"
+    ],
+    "allowUmdGlobalAccess": true
+  },
+  "include": [
+    "src/site/**/*.ts",
+    "src/site/**/*.vue"
+  ]
+}

@@ -1,3 +1,4 @@
+import { section, discourseController } from './view-source.mjs';
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import net from "node:net";
@@ -9,7 +10,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { loadArchiveChunks } from "../server/archive.js";
-import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveExcerpts, localizeForQuestion, extractQuestionYears, selectArchiveExcerpt, isLocatableArchiveSource } from "../public/js/archive-search.js";
+import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveExcerpts, localizeForQuestion, extractQuestionYears, selectArchiveExcerpt, isLocatableArchiveSource } from "../lib/archive-search.mjs";
 
 test("chat uses AI with archive links, falls back to local excerpts on failure and asks before opening Google", async()=>{
   let healthChecks=0;
@@ -23,8 +24,8 @@ test("chat uses AI with archive links, falls back to local excerpts on failure a
     clearChatActiveTurn(){},markChatThinking(){},startLoadingTimer(){},stopLoadingTimer(){},
     markChatResponseReady(){},scrollThreadToBottom(){},buildRequestHistory:()=>[]
   };
-  for(const file of ['02-search-tokens.js','03-local-search.js','04-answers.js','10-rendering.js']){
-    vm.runInNewContext(await readFile(new URL('../src/js/chat/'+file,import.meta.url),'utf8'),context);
+  for(const file of ['02-search-tokens','03-local-search','04-answers','10-rendering']){
+    vm.runInNewContext(await section('chat', file),context);
   }
   context.renderChatViews=()=>{};
   context.searchLocalArchive=question=>question==='budget'?[source]:question==='no locator'?[{...source,locator:null}]:[];
@@ -85,7 +86,7 @@ test("a failed health check does not disable AI for later turns", async()=>{
       return {ok:true,json:async()=>({hasArkKey:true,hasArkModel:true})};
     }
   };
-  vm.runInNewContext(await readFile(new URL('../src/js/chat/04-answers.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(await section('chat','04-answers'),context);
   assert.equal(await context.hasLiveChatApi(),false);
   assert.equal(await context.hasLiveChatApi(),true);
   assert.equal(await context.hasLiveChatApi(),true);
@@ -104,8 +105,8 @@ test("external engine search opens only after consent and keeps the original que
     markChatResponseReady(){},saveTurns(){},scrollThreadToBottom(){},buildRequestHistory:()=>[],
     hasLiveChatApi:async()=>{apiChecks++;return false;}
   };
-  for(const file of ['02-search-tokens.js','03-local-search.js','10-rendering.js']){
-    vm.runInNewContext(await readFile(new URL('../src/js/chat/'+file,import.meta.url),'utf8'),context);
+  for(const file of ['02-search-tokens','03-local-search','10-rendering']){
+    vm.runInNewContext(await section('chat', file),context);
   }
   context.renderChatViews=()=>{};
   context.searchLocalArchive=()=>[];
@@ -227,7 +228,7 @@ test("static chat indexes every shared record and retrieves page statistics and 
   assert.equal(searchArchiveIndex('Kiruna 明天的天气怎么样？', index).length, 0);
   assert.equal(searchArchiveIndex('Kiruna附近有哪些餐厅？', index).length, 0);
   assert.equal(searchArchiveIndex('什么是基律纳？', index)[0].sectionId,'home-hero');
-  const sharedCode = await readFile(new URL('../public/js/archive-search.js', import.meta.url), 'utf8');
+  const sharedCode = await readFile(new URL('../lib/archive-search.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(sharedCode, /\(\?<[=!]/);
   assert.equal(selectArchiveExcerpt('budget', 'Unrelated introduction. '.repeat(30) + 'The relocation budget is 22.5B kr.'), 'The relocation budget is 22.5B kr.');
 });
@@ -253,7 +254,7 @@ test("Netlify builds support both static-only chat and the optional API proxy", 
 
 test("module URLs round-trip and reject unsupported route values", async()=>{
   const context={URL,URLSearchParams,window:{addEventListener(){}},document:{addEventListener(){}}};
-  vm.runInNewContext(await readFile(new URL('../public/js/routes.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(await readFile(new URL('../public/js/generated/routes.js',import.meta.url),'utf8'),context);
   const {parse,format}=context.window.KirunaRoutes;
   for(const path of [
     '/', '/map', '/map/event/42?view=calendar&type=urban&details=1',
@@ -270,7 +271,7 @@ test("module URLs round-trip and reject unsupported route values", async()=>{
   assert.equal(format(parse(new URL('/time/outside/overview?year=1966','https://archive.test'))),'/time/outside/overview?year=1966');
   assert.equal(format(parse(new URL('/discourse','https://archive.test'))),'/discourse/x/posts');
   const pagesContext={URL,URLSearchParams,window:{addEventListener(){}},document:{baseURI:'https://errpenk.github.io/KirunaArchive_ChatBot/',addEventListener(){}}};
-  vm.runInNewContext(await readFile(new URL('../public/js/routes.js',import.meta.url),'utf8'),pagesContext);
+  vm.runInNewContext(await readFile(new URL('../public/js/generated/routes.js',import.meta.url),'utf8'),pagesContext);
   for(const path of ['/KirunaArchive_ChatBot/','/KirunaArchive_ChatBot/map/event/42?details=1','/KirunaArchive_ChatBot/discourse/reddit/replies?compare=keywords']){
     assert.equal(pagesContext.window.KirunaRoutes.format(pagesContext.window.KirunaRoutes.parse(new URL(path,'https://errpenk.github.io'))),path);
   }
@@ -456,7 +457,7 @@ test("tablet chat releases keyboard height even while the textarea stays focused
       activeElement:{}
     }
   };
-  vm.runInNewContext(await readFile(new URL('../src/js/chat/07-widget-layout.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(await section('chat','07-widget-layout'),context);
   context.syncPageChatViewport();
   assert.equal(properties.get('--chat-page-visible-height'),'420px');
   // The old container size must not cap the expanding viewport during dismissal.
@@ -493,7 +494,7 @@ test("tablet charts stay drawn when scroll observers report an exit", async()=>{
       update(){calls.push('update');}
     }
   };
-  vm.runInNewContext(await readFile(new URL('../src/js/discourse/03-chart-helpers.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(await section('discourse','03-chart-helpers'),context);
   const chart=context.mkChart('chart',{type:'bar'});
   assert.equal(chart.options.animation,false);
   observers[0]([{isIntersecting:true}]);
@@ -505,9 +506,9 @@ test("discourse entrypoint avoids regex syntax unsupported by older iPad Safari"
   const code=await readFile(new URL('../public/js/generated/discourse.js',import.meta.url),'utf8');
   // Unsupported regex literals abort parsing even inside functions that never run on tablets.
   assert.doesNotMatch(code,/\(\?<[=!]/);
-  const context={};
-  vm.runInNewContext(code,context);
-  assert.equal(typeof context.initDiscourse,'function');
+  const context={window:{}};
+  vm.runInNewContext(await discourseController(),context);
+  assert.equal(typeof context.window.initDiscourse,'function');
 });
 
 test("discourse keeps Chart.js animation fields needed by color interpolation", async () => {
@@ -517,8 +518,8 @@ test("discourse keeps Chart.js animation fields needed by color interpolation", 
     Chart: {defaults: {font: {}, animation}, overrides: {pie: {}, doughnut: {}}},
     document: {getElementById() {throw new Error('stop after chart configuration');}}
   };
-  vm.runInNewContext(await readFile(new URL('../public/js/generated/discourse.js', import.meta.url), 'utf8'), context);
-  assert.throws(() => context.initDiscourse(), /stop after chart configuration/);
+  vm.runInNewContext(await discourseController(), context);
+  assert.throws(() => context.window.initDiscourse(), /stop after chart configuration/);
   assert.ok(Object.hasOwn(context.Chart.defaults.animation, 'type'));
   assert.ok(Object.hasOwn(context.Chart.defaults.animation, 'fn'));
   assert.equal(context.Chart.defaults.animation.duration, 820);
@@ -530,7 +531,7 @@ test("chat source rail omits the archive heading and keeps source links", async(
     els:{pageSourceRail:rail},state:{turns:[]},MAX_SOURCE_CARDS:3,
     sourceIsExternalResource:()=>false,escapeHtml:value=>value
   };
-  vm.runInNewContext(await readFile(new URL('../src/js/chat/08-turn-rails.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(await section('chat','08-turn-rails'),context);
   context.renderPageSourceRail();
   assert.doesNotMatch(rail.innerHTML,/IN THE ARCHIVE|chat-source-rail-heading/);
   context.state.turns=[{id:'answer-1',role:'assistant',sources:[{title:'Vision 2099'}]}];
@@ -557,7 +558,7 @@ test("question rail synchronization preserves a smooth jump and still follows ma
     els:{pageRail:rail},state:{turns:[{id:'q1',role:'user',text:'Question'}]},
     escapeHtml:value=>value
   };
-  vm.runInNewContext(await readFile(new URL('../src/js/chat/08-turn-rails.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(await section('chat','08-turn-rails'),context);
   context.attachRail(rail,thread);
   assert.equal(rail.scrollTop,1000);
   // The animation advances before the mirrored rail scroll event is delivered.
@@ -571,7 +572,7 @@ test("question rail synchronization preserves a smooth jump and still follows ma
 
 test("the previous question remains reachable above the active marker during long answers", async()=>{
   const context={clamp:(value,min,max)=>Math.max(min,Math.min(max,value))};
-  vm.runInNewContext(await readFile(new URL('../src/js/chat/08-turn-rails.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(await section('chat','08-turn-rails'),context);
   const marker=(center,active=false)=>({center,btn:{classList:{contains:()=>active}}});
   const first=marker(10,true);
   context.pinQuestionPair([first],0,300);

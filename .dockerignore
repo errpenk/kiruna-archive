@@ -7,6 +7,7 @@
 !scripts/
 !src/
 !public/
+!public/vendor/
 public/images/
 public/videos/
 public/_redirects
@@ -18,13 +19,13 @@ public/js/outside-data.js
 **/.env*
 !tsconfig.json
 !vite.config.mjs
-server/ai.js
-server/config.js
 lib/archive-data.mjs
 lib/route-state.mjs
 public/previews/
 public/css/generated/
 !server.ts
 !tsconfig.ui.json
+!tsconfig.site.json
 !workspace.html
 server/*.js
+lib/archive-search.mjs
