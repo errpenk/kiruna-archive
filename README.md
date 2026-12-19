@@ -7,10 +7,12 @@ A geographic archive with Map, Time, Gallery, Discourse, and Chat views. Chat ca
 | Edition | Start | Includes |
 | --- | --- | --- |
 | Lite | Build with `npm ci && npm run build` and serve `public/` with static routing | Archive views and local search from generated JSON data |
-| Standard | `docker compose up -d --build --wait` | Node.js, SQLite catalogue, saved studies and optional AI chat |
+| Standard | `docker compose up -d --build --wait` | Node.js, SQLite catalogue and optional AI chat |
 | Research | `docker compose --profile research up -d --build --wait` | Standard plus local Python analysis for CSV and Excel |
 
-Open the [research workspace](http://127.0.0.1:3000/workspace) in either Docker edition. [Research guide](docs/RESEARCH.md) covers examples, limits, storage, privacy and rollback.
+Open the [research workspace](http://127.0.0.1:3000/workspace) in either Docker edition. [Research guide](docs/RESEARCH.md) covers file limits, privacy and setup without Docker. Download results as JSON and CSV before leaving the page. The workspace does not save reports.
+
+For [local analysis without Docker](docs/RESEARCH.md#run-without-docker), install the Python requirements in `research/.venv` and run `npm run start:research`.
 
 ## Start with Docker Compose
 
@@ -104,15 +106,15 @@ See [URL conventions](docs/URLS.md) for canonical paths, stable IDs, base paths,
 
 ### GitHub Pages
 
-Push reviewed source changes, then run **Publish GitHub Pages** from GitHub Actions. The workflow installs locked dependencies, runs tests, and builds `dist/` with direct-entry pages for supported routes. Generated assets do not need to be committed.
+Push reviewed source changes, then run **Publish GitHub Pages** from GitHub Actions. The workflow installs locked dependencies, runs tests, and builds `dist/` with direct-entry pages for supported routes. Generated assets do not need to be committed. The Pages workflow links to the Railway workspace. Forks can set the repository variable `WORKSPACE_ORIGIN` to their own HTTPS origin to add this entry.
 
 ### Netlify
 
-The included `netlify.toml` runs `npm run netlify:prepare` and publishes `public/`. Static archive chat works without environment variables. To enable the optional backend proxy, set `NETLIFY_RAILWAY_API_ORIGIN` to the public API origin, such as `https://your-api.up.railway.app`.
+The included `netlify.toml` runs `npm run netlify:prepare` and publishes `public/`. Static archive chat works without environment variables. To enable the optional backend proxy and link to the hosted workspace, set `NETLIFY_RAILWAY_API_ORIGIN` to the public API origin, such as `https://your-api.up.railway.app`.
 
 ### Railway / Express
 
-Railway builds with `npm run build` on Node 24 and starts the compiled server with `node server.js`. The health check at `/api/health` includes the Git revision when supplied by Railway. Workspace defaults to off on Railway. Keep it disabled on public deployments and provide writable local storage for SQLite. Set the optional [AI environment variables](docs/AI.md) to enable model answers. The backend loads the same validated JSON and needs a restart/redeploy after data changes.
+Railway uses `docker/railway.Dockerfile` and starts Node 24 with a private Python worker. The health check at `/api/health` includes the Git revision when supplied by Railway. Set `WORKSPACE_ENABLED=false` to disable the workspace. Provide writable local storage for the SQLite catalogue. Set the optional [AI environment variables](docs/AI.md) to enable model answers. The backend loads the same validated JSON and needs a restart/redeploy after data changes.
 
 Chat endpoints include `GET /api/health`, `POST /api/chat`, `POST /api/archive-answer`, and `POST /api/weak-web-search`. Questions must be non-empty strings up to 4,000 characters; invalid inputs and unknown API routes return JSON errors.
 

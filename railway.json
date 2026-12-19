@@ -1,9 +1,10 @@
 {
   "build": {
-    "buildCommand": "npm run build"
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "docker/railway.Dockerfile"
   },
   "deploy": {
-    "startCommand": "node server.js",
+    "startCommand": "node scripts/start-research.mjs",
     "healthcheckPath": "/api/health",
     "healthcheckTimeout": 120
   }

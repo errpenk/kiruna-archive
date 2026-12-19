@@ -1,6 +1,6 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { loadArchiveData } from '../lib/archive-data.mjs';
-import { routeState } from '../lib/route-state.mjs';
+import { routeState, withWorkspace } from '../lib/route-state.mjs';
 
 const output = new URL('../dist/', import.meta.url);
 const repository = process.env.GITHUB_REPOSITORY?.split('/')[1];
@@ -10,9 +10,16 @@ const data = await loadArchiveData();
 const routes = routeState('https://archive.test' + basePath, data.inside.RANGE);
 const template = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
 if (!template.includes('<base href="/">')) throw new Error('The main template must retain <base href="/"> for portable deployments.');
-const html = template.replace('<base href="/">', `<base href="${basePath}">`);
+const origin = process.env.WORKSPACE_ORIGIN || undefined;
+const html = withWorkspace(template,origin).replace('<base href="/">', `<base href="${basePath}">`);
 await rm(output, {recursive:true,force:true});
 await cp(new URL('../public/', import.meta.url), output, {recursive:true});
+if (origin) {
+  const directory = new URL('workspace/', output);
+  await mkdir(directory, {recursive:true});
+  await writeFile(new URL('index.html', directory),
+    `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${origin}/workspace"><title>Research Workspace</title><a href="${origin}/workspace">Open Research Workspace</a>`);
+}
 const states = ['home','archive','gallery','discourse','chat'].map(page => ({page}));
 for (const view of ['overview','year','calendar']) {
   if (view === 'calendar') {

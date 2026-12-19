@@ -7,7 +7,7 @@ export function workspace(store: ArchiveStore, worker: string) {
   api.use((req,res,next) => {
     res.set('Cache-Control', 'no-store');
     if (req.method !== 'GET' && req.get('X-Kiruna-Workspace') !== '1') {
-      return res.status(403).json({error: 'Use the local workspace to submit changes.'});
+      return res.status(403).json({error: 'Use the workspace to submit changes.'});
     }
     next();
   });
@@ -27,13 +27,6 @@ export function workspace(store: ArchiveStore, worker: string) {
     res.json(store.catalog({q: q.trim(), source, from: +from, to: +to, page: +page}));
   });
 
-  api.get('/studies', (_req,res) => res.json(store.history()));
-  api.delete('/studies/:id', (req,res) => {
-    if (!/^\d{1,15}$/.test(req.params.id) || !store.remove(Number(req.params.id))) {
-      return res.status(404).json({error: 'Study not found.'});
-    }
-    res.json({ok:true});
-  });
   api.get('/status', async (_req,res) => {
     let research = false;
     if (endpoint) {
@@ -47,10 +40,17 @@ export function workspace(store: ArchiveStore, worker: string) {
 
   let busy = false;
   api.post('/analyze', express.raw({type:'application/octet-stream', limit:'2mb', inflate:false}), async (req,res) => {
-    const {fmt,column='',title=''} = req.query;
-    if (!endpoint) return res.status(503).json({error:'Start the research profile to analyze files.'});
+    const {fmt} = req.query;
+    // Keep column names out of public access logs. Older clients may send a
+    // column in the query string. A legacy title can never trigger a save.
+    let column = req.query.column ?? '';
+    try {
+      const encoded = req.get('X-Kiruna-Column');
+      if (encoded !== undefined) column = decodeURIComponent(encoded);
+    } catch { return res.status(400).json({error:'Invalid text column.'}); }
+    if (!endpoint) return res.status(503).json({error:'Analysis is offline.'});
     if ((fmt !== 'csv' && fmt !== 'xlsx') || typeof column !== 'string' || column.length > 160 ||
-        typeof title !== 'string' || title.length > 100 || !Buffer.isBuffer(req.body) || !req.body.length) {
+        !Buffer.isBuffer(req.body) || !req.body.length) {
       return res.status(400).json({error:'Upload a CSV or XLSX file up to 2 MiB.'});
     }
     if (busy) return res.status(429).json({error:'Another file is being analyzed. Try again shortly.'});
@@ -62,7 +62,6 @@ export function workspace(store: ArchiveStore, worker: string) {
       });
       const result = await response.json();
       if (!response.ok) return res.status(422).json({error: typeof result.detail === 'string' ? result.detail : 'Check the file and column.'});
-      if (column && title.trim() && result.summary) result.id = store.save(title.trim(),result.summary);
       res.json(result);
     } catch (error) {
       console.error('Analysis unavailable', error instanceof Error ? error.name : 'unknown');

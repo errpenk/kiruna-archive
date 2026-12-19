@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onUnmounted, ref } from "vue";
 import { ArrowUpRight, Download, RotateCcw } from "@lucide/vue";
 import { download, request, type Result } from "./api";
 import Report from "./Report.vue";
@@ -12,8 +12,7 @@ const file = ref<File>();
 const headers = ref<string[]>([]);
 const total = ref(0);
 const column = ref("");
-const save = ref(false);
-const title = ref("");
+let pending: AbortController | undefined;
 const busy = ref(false);
 const error = ref("");
 const result = ref<Result>();
@@ -30,10 +29,12 @@ function demo() {
   ].join("\n");
   inspect(new File([csv], "example.csv", {type:"text/csv"}));
 }
-function upload<T>(file:File, fields:Record<string,string>) {
+function upload<T>(file:File, column?:string) {
   const fmt = file.name.split(".").pop()!.toLowerCase();
-  return request<T>("analyze?" + new URLSearchParams({fmt,...fields}), {
-    method:"POST", headers:{"Content-Type":"application/octet-stream"}, body:file
+  pending = new AbortController();
+  return request<T>("analyze?fmt=" + fmt, {
+    method:"POST", signal:pending.signal, body:file,
+    headers:{"Content-Type":"application/octet-stream", "X-Kiruna-Column": encodeURIComponent(column || "")}
   });
 }
 function resetAnalysis() {
@@ -42,12 +43,17 @@ function resetAnalysis() {
   result.value = undefined;
   file.value = undefined;
   headers.value = [];
-  save.value = false;
-  title.value = "";
+  pending?.abort();
+  pending = undefined;
+  busy.value = false;
   column.value = "";
   total.value = 0;
   preview.value = 10;
 }
+// A browser may keep a page alive in its back/forward cache.
+window.addEventListener("pagehide", resetAnalysis);
+onUnmounted(() => window.removeEventListener("pagehide", resetAnalysis));
+
 async function inspect(selected?:File) {
   if (!selected || busy.value) return;
   resetAnalysis();
@@ -57,13 +63,13 @@ async function inspect(selected?:File) {
   }
   busy.value = true;
   try {
-    const data = await upload<{headers:string[]; textColumns?:string[]; total:number}>(selected, {});
+    const data = await upload<{headers:string[]; textColumns?:string[]; total:number}>(selected);
     headers.value = data.textColumns ?? data.headers;
     total.value = data.total;
     column.value = headers.value.find(h => /^(text|content|description|body|post|comment|正文|内容)$/i.test(h)) || headers.value[0];
     file.value = selected;
-  } catch (e) { error.value = String(e); }
-  finally { busy.value = false; }
+  } catch (e) { if (pending) error.value = String(e); }
+  finally { pending = undefined; busy.value = false; }
 }
 async function run() {
   if (!file.value || busy.value) return;
@@ -72,12 +78,9 @@ async function run() {
   result.value = undefined;
   preview.value = 10;
   try {
-    const fields: Record<string,string> = {column:column.value};
-    if (save.value) fields.title = title.value.trim();
-    result.value = await upload<Result>(file.value, fields);
-    save.value = false;
-  } catch (e) { error.value = String(e); }
-  finally { busy.value = false; }
+    result.value = await upload<Result>(file.value, column.value);
+  } catch (e) { if (pending) error.value = String(e); }
+  finally { pending = undefined; busy.value = false; }
 }
 function exportRows() {
   if (!result.value) return;
@@ -93,9 +96,8 @@ function exportRows() {
   <section>
     <div v-if="!online" class="empty">
       <template v-if="online === false">
-        <h2>Start the analysis service</h2>
-        <p>Run this command in the project folder, then check again.</p>
-        <code>docker compose --profile research up -d --build</code>
+        <h2>Analysis offline</h2>
+        <p>Text analysis is currently unavailable. Try again in a moment.</p>
         <button @click="$emit('retry')">Check again</button>
       </template>
       <p v-else>Connecting to the analysis service…</p>
@@ -105,6 +107,7 @@ function exportRows() {
       <h2>{{ file ? file.name + ' · ' + total + ' rows' : 'Drop CSV / XLSX HERE' }}</h2>
       <p v-if="!file">Include one text column with a name of your choice. Put each post or comment on its own row.</p>
       <p>Up to 2 MiB and 2,000 rows.</p>
+      <p class="privacy">The server processes your file in memory. It does not save your file or results.</p>
       <input hidden ref="input" type="file" accept=".csv,.xlsx" @change="inspect(input?.files?.[0])">
       <div class="drop-actions">
         <button :disabled="busy" @click="input?.click()">{{ file ? 'Change file' : 'Choose file' }}</button>
@@ -122,9 +125,7 @@ function exportRows() {
         <label class="grow">Text column
           <select v-model="column" :disabled="busy" @change="result = undefined"><option v-for="name in headers" :key="name">{{ name }}</option></select>
         </label>
-        <label class="check"><input type="checkbox" v-model="save" :disabled="busy"> Save summary</label>
-        <label v-if="save" class="grow">Study title<input v-model="title" required maxlength="100" :disabled="busy"></label>
-        <button class="primary" :disabled="busy || (save && !title.trim())">Run analysis</button>
+        <button class="primary" :disabled="busy">Run analysis</button>
       </form>
       <p v-if="headers.includes('text_for_vader')" class="note">
         To include translations from the Python toolkit, select <strong>text_for_vader</strong>. Workspace checks the language of this column again.
@@ -132,7 +133,7 @@ function exportRows() {
       <p v-if="busy" role="status">Processing spreadsheet…</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <template v-if="result">
-        <p v-if="result.id" role="status">Summary saved in Saved studies.</p>
+        <p class="note download-reminder" role="status"><strong>Results are temporary.</strong> Download the summary (JSON) and row scores (CSV) before leaving, resetting or running another analysis.</p>
         <Report :summary="result.summary"/>
         <div class="line">
           <h2>Row scores</h2>

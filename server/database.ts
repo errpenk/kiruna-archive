@@ -8,8 +8,7 @@ export type Collection = 'inside' | 'outside';
 export interface Query { q: string; source: Collection | ''; from: number; to: number; page: number }
 const PAGE_SIZE = 12;
 
-// The catalogue is a replaceable projection of validated records. Saved research
-// has its own lifecycle and is never part of a catalogue refresh.
+// Only rebuild the archive catalogue. Leave legacy study tables untouched.
 export class ArchiveStore {
   readonly db: DatabaseSync;
 
@@ -26,10 +25,6 @@ export class ArchiveStore {
         PRIMARY KEY(source,id)
       ) STRICT;
       CREATE INDEX IF NOT EXISTS records_year ON archive_records(year,source,id);
-      CREATE TABLE IF NOT EXISTS saved_studies (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, created TEXT NOT NULL,
-        summary TEXT NOT NULL CHECK(json_valid(summary))
-      ) STRICT;
     `);
     const insert = this.db.prepare('INSERT INTO archive_records VALUES (?,?,?,?,?,?,?,?,?)');
     this.db.exec('BEGIN IMMEDIATE');
@@ -68,20 +63,5 @@ export class ArchiveStore {
     const rows = this.db.prepare(`SELECT source,id,year,title,category,description FROM archive_records
       WHERE ${conditions} ORDER BY year,source,id LIMIT ? OFFSET ?`).all(...params, PAGE_SIZE, (page-1)*PAGE_SIZE);
     return { total: Number(count?.n), page, pageSize: PAGE_SIZE, rows };
-  }
-
-  save(title: string, summary: unknown) {
-    const result = this.db.prepare('INSERT INTO saved_studies(title,created,summary) VALUES (?,?,?)')
-      .run(title, new Date().toISOString(), JSON.stringify(summary));
-    return Number(result.lastInsertRowid);
-  }
-
-  history() {
-    return this.db.prepare('SELECT id,title,created,summary FROM saved_studies ORDER BY id DESC')
-      .all().map(row => ({...row, summary: JSON.parse(String(row.summary))}));
-  }
-
-  remove(id: number) {
-    return this.db.prepare('DELETE FROM saved_studies WHERE id=?').run(id).changes > 0;
   }
 }

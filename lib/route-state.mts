@@ -20,3 +20,16 @@ export function routeState(baseUrl: string, range: { start: number; end: number;
   if (!context.window.KirunaRoutes) throw new Error("Route initialization failed.");
   return context.window.KirunaRoutes;
 }
+
+// A static archive can link to a separately hosted workspace. File uploads
+// only happen after the visitor opens that site and selects a spreadsheet.
+export function withWorkspace(html: string, origin?: string): string {
+  let link = '';
+  if (origin !== undefined) {
+    if (origin && (!/^https?:\/\//.test(origin) || new URL(origin).origin !== origin)) {
+      throw new Error('Workspace origin must be an HTTP(S) origin without a path.');
+    }
+    link = `<a href="${origin}/workspace" class="nbadge filled workspace-link" aria-label="Research Workspace" title="Research Workspace"><span>Research Workspace</span> →</a>`;
+  }
+  return html.replace('<!-- workspace-link -->', link);
+}

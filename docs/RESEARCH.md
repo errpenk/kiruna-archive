@@ -12,10 +12,9 @@ Open [Research Workspace](http://127.0.0.1:3000/workspace) from the home page. I
 
 1. In **Catalogue**, filter by collection, keywords and year. Open a record to see it on the map or timeline. Search matches a consecutive string anywhere in the indexed fields, ignoring case.
 2. In **Text analysis**, try the five synthetic rows with **Try example data**. Alternatively choose a CSV or XLSX file. The server inspects the headings and row count first.
-3. Select a text column. To keep aggregate results, tick **Save summary** and give the study a title before running it. Each saved run creates a new entry.
-4. Choose **Run analysis**. Download row scores as CSV before changing the file, running again or leaving the page. Download summary counts as JSON. Row 1 is the header. Each CSV record counts once, including quoted multiline records.
-5. **Reset analysis** clears the selected file, options and current results. Saved summaries remain available.
-6. **Saved studies** lets you reopen, export and delete summaries. It works even when the analysis service is stopped.
+3. Select a text column and choose **Run analysis**. The report stays in the current page while you switch between Catalogue and Text analysis.
+4. Download the summary as **JSON** and row scores as **CSV** before changing the file or column, running again, resetting, refreshing or leaving. The header counts as row 1. Each CSV record counts once, including quoted multiline records.
+5. **Reset analysis** clears the selected file and results. The site has no study history.
 
 ## Files and methods
 
@@ -29,38 +28,25 @@ Open [Research Workspace](http://127.0.0.1:3000/workspace) from the home page. I
 
 ## Data flow and privacy
 
-The Vue 3 workspace talks to the TypeScript API under `/api/workspace`. The API sends the file to the FastAPI container twice, once for inspection and once for analysis. The worker has no published host port and only joins the internal analysis network. No AI key is required. Chat provider settings are separate.
+The browser sends the spreadsheet to the workspace server once for inspection and again for analysis. The TypeScript API passes the bytes to the private Python worker. Neither service saves the file or report to disk. The browser keeps the report in page memory and the API sends `Cache-Control: no-store`. Downloaded files remain on your device. Frequent words may contain names or other sensitive material.
 
-Uploads and per-row scores stay in memory during processing. A saved study contains its title, creation time, counts and frequent words. Those words may include personal names or other sensitive material. Use non-sensitive titles and column names because they appear in request URLs. The service has no user accounts. Anyone with workspace access can see and delete all saved studies. Use this on a trusted computer. For a public archive set `WORKSPACE_ENABLED=false`, or restrict access to both `/workspace` and `/api/workspace/*` with authentication. Production Node defaults to disabled. The local Compose configuration explicitly enables the workspace by default.
+The hosted workspace processes data on its server. For confidential data, use a local installation. No AI provider is involved. Keep the worker private, disable request body logging on any proxies and use HTTPS for public access. Set `WORKSPACE_ENABLED=false` to disable the page and API.
 
-The archive still reads validated JSON from `data/`. Startup replaces the SQLite catalogue in a transaction and builds the chat index from that snapshot. Saved studies use a separate table. Edit the JSON and restart the archive to refresh records. The workspace never edits the original archive or the Discourse charts.
+SQLite holds the archive catalogue. Upgrading leaves any old saved studies in their existing database, inaccessible to the new API. Export any old summaries you need before upgrading. Keep the original Compose volume if you need to access those records with an earlier version. The workspace never edits the archive data or Discourse charts.
 
-## Storage and switching versions
+## Run without Docker
 
-Compose stores SQLite in the project’s `archive-db` named volume. Keep the same Compose project name when upgrading. A different project folder may select another volume. Ordinary shutdown preserves the volume. **Avoid `down -v` if you want to keep studies.** Export important summaries before changing installations.
-
-| Action | Command |
-| --- | --- |
-| Start Standard from a fresh checkout | `docker compose up -d --build --wait` |
-| Turn off analysis while keeping the site running | `docker compose --profile research stop research` |
-| Start or restore Research | `docker compose --profile research up -d --build --wait` |
-| Stop both services | `docker compose --profile research down` |
-
-For a local Git checkout with the previous branch available, stop both services, switch to `trial/research-platform` for the V4 interface and run `docker compose --profile research up -d --build --wait`. To return, stop that version, switch to `trial/vue3-typescript-site` and start Research again. For a downloaded ZIP, keep the old folder and start it after stopping this one.
-
-## Development without Docker
-
-Use Node.js 24 and Python 3.12. Run `npm ci` in the repository root. Start a Python virtual environment from the same directory.
+Install Node.js 24 and Python 3.12. Run the following in the repository root.
 
 ```sh
+npm ci
 python3.12 -m venv research/.venv
-. research/.venv/bin/activate
-pip install -r research/requirements.txt
-cd research
-python -m unittest -v
-uvicorn app:app --host 127.0.0.1 --port 8000 --no-access-log
+research/.venv/bin/python -m pip install -r research/requirements.txt
+npm run start:research
 ```
 
-In another terminal at the repository root, run `RESEARCH_URL=http://127.0.0.1:8000 npm start`. These commands use a POSIX shell. Standalone Node stores the database in `storage/archive.sqlite` by default. Change `ARCHIVE_DB` to choose another writable path outside the web root. Omit `RESEARCH_URL` for Standard mode.
+On Windows use `py -3.12` to create the environment and `research\.venv\Scripts\python.exe` to install dependencies. Open [Workspace](http://127.0.0.1:3000/workspace). This launcher binds both services to the local computer. Set `PORT` or `RESEARCH_PORT` to change the default ports of 3000 and 8000.
 
-Run `npm test` for the Node and browser logic tests. With the Research container running, run `docker compose --profile research exec -T research python -m unittest -v` for the analysis tests.
+To run just Node, use `npm start`. Set `RESEARCH_URL` to an existing private Python worker to enable text analysis. Without a worker only Catalogue is available. The default catalogue file is `storage/archive.sqlite`.
+
+Run `npm test` for the Node tests. To check a running installation use `node scripts/check-workspace.mjs http://127.0.0.1:3000`. Run the analysis tests with `docker compose --profile research exec -T research python -m unittest -v` or use the virtual environment from the research directory.

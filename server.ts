@@ -4,7 +4,7 @@ import { ArchiveStore } from "./server/database.js";
 import { workspace } from "./server/workspace.js";
 import type { Source } from "./lib/archive-search.mjs";
 import { loadArchiveData } from "./lib/archive-data.mjs";
-import { routeState } from "./lib/route-state.mjs";
+import { routeState, withWorkspace } from "./lib/route-state.mjs";
 import express from "express";
 import compression from "compression";
 import { ensurePreview } from "./lib/previews.mjs";
@@ -25,10 +25,8 @@ import {
 const data = await loadArchiveData();
 const store = new ArchiveStore(process.env.ARCHIVE_DB || "storage/archive.sqlite", data);
 const routes = routeState("http://archive.local/", data.inside.RANGE);
-const workspaceEnabled = process.env.WORKSPACE_ENABLED === "true" ||
-  (process.env.WORKSPACE_ENABLED === undefined && process.env.NODE_ENV !== "production" && !process.env.RAILWAY_SERVICE_ID);
-const index = (await readFile(INDEX_FILE, "utf8")).replace("<!-- workspace-link -->",
-  workspaceEnabled ? '<a href="/workspace" class="nbadge filled workspace-link" aria-label="Research Workspace" title="Research Workspace"><span>Research Workspace</span> →</a>' : "");
+const workspaceEnabled = process.env.WORKSPACE_ENABLED !== "false";
+const index = withWorkspace(await readFile(INDEX_FILE, "utf8"), workspaceEnabled ? "" : undefined);
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 app.use('/api', (req, res, next) => {
@@ -63,7 +61,7 @@ app.use(compression({ filter: (req, res) =>
 }));
 if (workspaceEnabled) {
   const page = fileURLToPath(new URL("./workspace.html", import.meta.url));
-  app.get("/workspace", (_req, res) => res.sendFile(page));
+  app.get("/workspace", (_req, res) => res.set("Cache-Control", "no-store").sendFile(page));
   app.use("/api/workspace", workspace(store, process.env.RESEARCH_URL || ""));
 }
 app.use(express.static(PUBLIC_DIR, { index: false }));
@@ -202,6 +200,6 @@ app.use((error: {type?: string}, _req: express.Request, res: express.Response, _
 
 await initializeArchiveChunks(store.snapshot(data));
 
-app.listen(PORT, () => {
+app.listen({port:PORT, host:process.env.ARCHIVE_BIND_HOST}, () => {
   console.log(`Kiruna chat server running on http://localhost:${PORT}`);
 });

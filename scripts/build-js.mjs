@@ -29,7 +29,10 @@ const html = page.replace(/\{\{archive\.(\w+)\}\}/g, (_match, key) => {
   return typeof value === "number" && /^(xp|xr|rp|rr)(Total|Scored|Unscored)$/.test(key)
     ? value.toLocaleString("en-US") : String(value);
 });
-await writeFile(new URL("../public/index.html", import.meta.url), html);
+const origin = process.env.NETLIFY_RAILWAY_API_ORIGIN?.trim().replace(/\/+$/, "");
+const netlify = process.env.NETLIFY && origin;
+const index = netlify ? (await import("../lib/route-state.mjs")).withWorkspace(html, origin) : html;
+await writeFile(new URL("../public/index.html", import.meta.url), index);
 
 await writeFile(new URL("data.js", output), `window.KirunaArchiveData=${JSON.stringify(data.inside)};\nwindow.KirunaOutsideData=${JSON.stringify(data.outside)};\nwindow.KirunaDiscourseData=${JSON.stringify(data.discourse)};\n`);
 

@@ -13,7 +13,7 @@
 body,h2,h3,p { margin: 0 }
 a { color: inherit; text-decoration: none }
 button,input,select { color: inherit; font: inherit; font-size:var(--text-action); letter-spacing:-.01em; border: 1px solid #ccc; background: white; border-radius: 6px; height: 42px; padding: 0 14px }
-select,input:not([type=checkbox]):not([hidden]) { width: 100%; margin-top: 6px; min-width: 0; display: block }
+select,input:not([hidden]) { width: 100%; margin-top: 6px; min-width: 0; display: block }
 button { cursor: pointer; white-space: nowrap; font-weight: 500 }
 button:hover:not(:disabled) { border-color: #1d1d1f }
 button:disabled { opacity: .48; cursor: default }
@@ -28,7 +28,7 @@ header .line { height:52px }
 header img,header picture { display:block }
 @media(max-width:600px){ header img { width:28px } }
 .back,.count,.pager,.status,.note,.empty p,.drop p,article p { color: var(--quiet); font-size:var(--text-small) }
-.danger,[role=alert] { color: var(--accent) }
+[role=alert] { color: var(--accent) }
 .back,.method { display:inline-flex; align-items:center; gap:6px; transition:color .2s ease }
 .method { margin-top:16px; font-size:var(--text-nav); color:var(--quiet); text-decoration:underline; text-underline-offset:4px; text-decoration-color:#c5c5ca; transition:color .2s ease,text-decoration-color .2s ease }
 .back svg,.method svg,.entry>svg { transition:transform .2s ease,color .2s ease }
@@ -79,14 +79,13 @@ small { font-size:var(--text-small); line-height:1.4; color:var(--quiet); text-t
 .drop h2,.empty h2 { margin:10px 0 }
 .drop-actions { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:20px; flex-wrap:wrap }
 .empty button { margin:20px 8px 0 }
-code { font:inherit; display:block; margin-top:16px; color:var(--accent) }
 .actions { display:flex; gap:14px; align-items:end; flex-wrap:wrap; margin:24px 0 }
 .grow { flex: 1 1 210px }
-.check { display:flex; align-items:center; gap:6px; min-height:42px }
-input[type=checkbox] { width:16px; height:16px; accent-color:#1d1d1f; margin:0 }
 .note,[role=alert] { margin:16px 0 }
 .note { font-size:var(--text-nav); text-wrap:pretty }
-.report { margin:36px 0 42px }
+.drop .privacy { margin-top:10px; color:var(--accent) }
+.download-reminder { color:var(--accent); line-height:1.55 }
+.report { margin:18px 0 42px }
 .charts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr)); gap:28px 36px; margin-top:24px }
 h3 { margin-bottom:12px; font-size:var(--text-card-title); font-weight:600 }
 .bar { display:grid; grid-template-columns: minmax(0,1fr) 42% 48px; align-items:center; gap:8px; font-size:var(--text-nav); margin:6px 0; overflow-wrap:anywhere }
@@ -121,7 +120,7 @@ th { position:sticky; top:0; background:#f2f2f2; font-weight:500 }
   .filters { grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) auto; gap:10px 8px }
   .filters label:first-child { grid-column:1/3 }
   .filters .search { grid-column:3; grid-row:1 }
-  select,input:not([type=checkbox]):not([hidden]) { font-size:16px; padding-inline:9px }
+  select,input:not([hidden]) { font-size:16px; padding-inline:9px }
   section { padding-top:20px }
   .entry { grid-template-columns:76px minmax(0,1fr); padding:14px 0 }
   .entry>svg { display:none }

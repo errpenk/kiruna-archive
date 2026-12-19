@@ -8,16 +8,15 @@ export interface Summary {
   topics: Counts;
   keywords: Counts;
 }
-export interface Study { id: number; title: string; created: string; summary: Summary }
 export interface Result {
   summary: Summary;
   rows: Record<string, string | number | null>[];
-  id?: number;
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch("/api/workspace/" + path, {
     ...init,
+    cache: "no-store",
     headers: {"X-Kiruna-Workspace": "1", ...init?.headers}
   });
   const result = await response.json();

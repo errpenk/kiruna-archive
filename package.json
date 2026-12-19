@@ -13,6 +13,7 @@
     "build": "npm run build:js",
     "prestart": "npm run build:js",
     "start": "node server.js",
+    "start:research": "npm run build:js && node scripts/start-research.mjs",
     "predev": "npm run build:js",
     "dev": "node scripts/dev.mjs",
     "pretest": "npm run build:js",
