@@ -126,6 +126,9 @@ function exportRows() {
         <label v-if="save" class="grow">Study title<input v-model="title" required maxlength="100" :disabled="busy"></label>
         <button class="primary" :disabled="busy || (save && !title.trim())">Run analysis</button>
       </form>
+      <p v-if="headers.includes('text_for_vader')" class="note">
+        To include translations from the Python toolkit, select <strong>text_for_vader</strong>. Workspace checks the language of this column again.
+      </p>
       <p v-if="busy" role="status">Processing spreadsheet…</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <template v-if="result">

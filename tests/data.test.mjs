@@ -100,6 +100,9 @@ test('comparison statistics and generated page summaries use chart data',async()
   assert.equal(row.val,summary.xrPositivePercent+'%');
   const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
   assert.ok(html.includes('All '+summary.insideCount+' events'));
+  const lead=html.match(/<p class="dc-hero-lead">([^<]+)<\/p>/)?.[1] ?? '';
+  assert.ok(lead.includes(summary.discourseTotal) && lead.includes(summary.discourseScored));
+  assert.match(lead,/this study used no translations/i);
   assert.doesNotMatch(html,/\{\{archive\./);
 });
 

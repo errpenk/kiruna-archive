@@ -26,7 +26,7 @@ const groups = computed(() => {
         <Download :size="17" aria-hidden="true"/>JSON
       </button>
     </div>
-    <p class="note">VADER scores only text detected as English. Short texts may be misidentified. Relevance and topics use keyword lists. A row can match several topics. Word counts include repeated words.</p>
+    <p class="note">Workspace checks the selected column for English before scoring it with VADER. Short texts may be misidentified. Relevance and topics use keyword lists. A row can match several topics. Word counts include repeated words.</p>
     <div class="charts">
       <article v-for="g in groups" :key="g.label">
         <h3>{{ g.label }}</h3>

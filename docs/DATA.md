@@ -140,6 +140,8 @@ The paired post and reply files for each platform contain the same two data shee
 
 **Counting and scoring**
 
+The published analysis used original texts only. The [Python toolkit](https://github.com/errpenk/KirunaMediaData_Analysis_Visualization#offline-translation-before-vader) now accepts reviewed English translations or an existing local model. Neither option was used for this dataset. Of 4,332 rows, screening excluded 332 flagged replies and 27 deletion notices. The detector classified 1,192 remaining texts as non-English and could not identify the language of 9. The 2,772 remaining texts form the sample for sentiment and keyword rankings.
+
 - `coverage` stores the source counts and cleaned counts separately from the VADER charts. The workbook flags 322 X replies and 10 Reddit replies in `Delete_Recommend`. They count toward the cleaned sheet volume. The scoring pass excludes those flags, deletion notices and texts that the seeded language detector does not identify as English. It uses the same VADER thresholds as Workspace. The separate X status field describes a different review step and does not override the delete flag.
 - `charts` supplies the three sentiment counts, engagement averages and the splits by year or classification. Sentiment percentages divide by the scored total. Engagement averages exclude missing observations. Undated replies stay in their own group. All Reddit titles contribute to the category breakdown.
 - `keywords` and `words` rank word occurrences within scored texts. The importer skips URLs, handles and stop words. Review aggregate vocabulary before publication.
