@@ -48,8 +48,8 @@ const CMP_MODULES: Record<string,Comparison> = {
   ]},
   Keywords:{desc:'Top shared keywords across all four datasets',sections:[
     {label:'Most frequent words — all platforms',type:'pills',sets:keywordSets()},
-    {label:'Positive keywords across platforms',type:'pills',sets:keywordSets('pos')},
-    {label:'Negative keywords across platforms',type:'pills',sets:keywordSets('neg')}
+    {label:'Positive keywords across platforms',type:'pills',tone:'pos',sets:keywordSets('pos')},
+    {label:'Negative keywords across platforms',type:'pills',tone:'neg',sets:keywordSets('neg')}
   ]}
 };
 

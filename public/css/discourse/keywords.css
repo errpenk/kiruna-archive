@@ -230,3 +230,10 @@
   transform:translateY(20px);
   transition:opacity .55s cubic-bezier(.22,1,.36,1),transform .55s cubic-bezier(.22,1,.36,1);
 }
+
+.has-phrasing .dc-chart-desc{text-align:center;}
+.has-phrasing .dc-wf-bubble-word,.has-phrasing .dc-wf-label{
+  white-space:normal;overflow-wrap:anywhere;line-height:1.2;
+}
+.has-phrasing .dc-wf-bubble-word{min-width:100px;}
+.has-phrasing .dc-wf-label{width:min(42%,140px);}

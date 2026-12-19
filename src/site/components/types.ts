@@ -44,7 +44,7 @@ export interface ChatTurn {
 export interface Comparison {
   desc: string;
   sections: Array<{
-    label: string; type?: string; max?: number;
+    label: string; type?: string; max?: number; tone?: import('../discourse/keyword-phrasing').KeywordTone;
     rows?: Array<{name: string; val: string; color: string; n: number; noBar?: boolean}>;
     sets?: Array<{name: string; color: string; words: Array<{w: string; c: number}>}>;
   }>;

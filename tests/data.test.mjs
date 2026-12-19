@@ -158,3 +158,30 @@ test('each legacy data URL supplies globals required when cached HTML loads curr
     assert.ok(context.window.KirunaDiscourseData.charts['rr-sent-donut']);
   }
 });
+
+test('sentiment keyword views distinguish shared words and preserve source frequencies', async()=>{
+  const {transpile, ModuleKind, ScriptTarget} = await import('typescript');
+  const source = await readFile(new URL('../src/site/discourse/keyword-phrasing.ts',import.meta.url),'utf8');
+  const js = transpile(source, {target:ScriptTarget.ES2022, module:ModuleKind.ESNext});
+  const {keywordPhrase} = await import('data:text/javascript,' + encodeURIComponent(js));
+  assert.equal(keywordPhrase('move','pos'), 'Fresh start');
+  assert.equal(keywordPhrase('move','neg'), 'Displacement');
+  assert.equal(keywordPhrase('unlisted','pos'), 'unlisted');
+  const {discourse} = await loadArchiveData();
+  const context = {window:{KirunaDiscourseData:discourse}};
+  vm.runInNewContext(await section('support/compare','datasets'),context);
+  const [all,pos,neg] = context.window.CMP_MODULES.Keywords.sections;
+  assert.equal(all.tone, undefined);
+  assert.equal(pos.tone, 'pos');
+  assert.equal(neg.tone, 'neg');
+  for(const [index,id] of ['xp','xr','rp','rr'].entries()){
+    const cloud = discourse.keywords[id+'-kw-cloud'];
+    const labels = (words,tone) => words.map(({w})=>keywordPhrase(w,tone));
+    for(const [section,words] of [[pos,cloud.Positive],[neg,cloud.Negative]]){
+      assert.deepEqual(section.sets[index].words, words.slice(0,6));
+      assert.deepEqual(discourse.words[id+'-'+section.tone+'-words'], words);
+    }
+    const positive = new Set(labels(cloud.Positive,pos.tone));
+    assert.deepEqual(labels(cloud.Negative,neg.tone).filter(label=>positive.has(label)),[]);
+  }
+});

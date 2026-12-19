@@ -2,6 +2,7 @@ import { requiredElement } from '../core/dom';
 import Chart from 'chart.js/auto';
 import { h, render } from 'vue';
 import KeywordPills from '../components/KeywordPills.vue';
+import { keywordPhrase, phraseNote, type KeywordTone } from './keyword-phrasing';
 import './chart-plugin';
 import './chart-lightbox';
 
@@ -217,13 +218,19 @@ export function renderCharts() {
       if(!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) return;
       const contentSize = Math.max(maxX - minX, maxY - minY);
       if(!Number.isFinite(contentSize) || contentSize <= 0) return;
+      // Fit longer phrases inside the card, including on narrow screens.
+      if(svg.hasAttribute('data-phrasing')){
+        const side = Math.max(340, contentSize + 12);
+        svg.setAttribute('viewBox', [(minX+maxX-side)/2,(minY+maxY-side)/2,side,side].join(' '));
+        return;
+      }
       const scale = Math.max(0.96, Math.min(1.16, 332 / contentSize));
       svg.style.transformOrigin = '50% 50%';
       svg.style.transform = Math.abs(scale - 1) > 0.02 ? `scale(${scale.toFixed(3)})` : 'none';
     }catch(e){}
   }
 
-  function radialSpoke(containerId: string, items: {w:string;c:number}[], color: string){
+  function radialSpoke(containerId: string, items: {w:string;c:number}[], color: string, tone?: KeywordTone){
     const el = document.getElementById(containerId);
     if(!el) return;
     const data = items.slice(0, 12);
@@ -235,7 +242,7 @@ export function renderCharts() {
 
     /* Fixed dimensions — identical for every spoke chart */
     const W = 420, H = 420, cx = 210, cy = 210;
-    const innerR = 36, maxR = 158;
+    const innerR = 36, minR = tone ? 68 : innerR, maxR = tone ? 126 : 158;
     const DOT_R   = 6.5;
     const BADGE_R = 11;
 
@@ -246,7 +253,7 @@ export function renderCharts() {
     sorted.forEach((item, i)=>{
       const ang = (i/n)*Math.PI*2 - Math.PI/2;
       const t   = item.c / max;
-      const r   = innerR + t*(maxR - innerR);
+      const r   = minR + t*(maxR - minR);
       const x2  = cx + Math.cos(ang)*r;
       const y2  = cy + Math.sin(ang)*r;
       const lR  = r + DOT_R + 16;
@@ -255,7 +262,7 @@ export function renderCharts() {
       const anchor = Math.cos(ang) > 0.15 ? 'start' : Math.cos(ang) < -0.15 ? 'end' : 'middle';
       const sw  = (0.8 + t*2.2).toFixed(1);
       const op  = (0.32 + t*0.68).toFixed(2);
-      const bR  = innerR + t*(maxR-innerR)*0.52;
+      const bR  = innerR + (r-innerR)*0.52;
       const bx  = cx + Math.cos(ang)*bR;
       const by  = cy + Math.sin(ang)*bR;
       // Stagger delay per spoke (ms → s)
@@ -284,17 +291,23 @@ export function renderCharts() {
         class="spoke-badge" data-delay="${(+delay+100).toFixed(0)}" data-op="${Math.min(1,+op+0.2).toFixed(2)}">${item.c}</text>`;
 
       // Label text — fades in last
-      labels += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}"
-        font-size="12" font-family="var(--font-text)"
+      const label = tone ? keywordPhrase(item.w, tone) : item.w;
+      labels += `<g><title>${window.KirunaText.escape(item.w)} · ${item.c}</title><text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}"
+        font-size="${tone ? 14 : 12}" font-family="var(--font-text)"
         text-anchor="${anchor}" dominant-baseline="middle"
         fill="#5a6270" opacity="0"
-        class="spoke-label" data-delay="${(+delay+180).toFixed(0)}" data-op="${Math.min(1,+op+0.15).toFixed(2)}">${window.KirunaText.escape(item.w)}</text>`;
+        class="spoke-label" data-delay="${(+delay+180).toFixed(0)}" data-op="${tone ? '1' : Math.min(1,+op+0.15).toFixed(2)}">${window.KirunaText.escape(label)}</text></g>`;
     });
 
     const ring = `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="none" stroke="${color}" stroke-width="1" stroke-opacity="0.18" stroke-dasharray="3 3"/>`;
     el.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="overflow:visible;display:block">${ring}${spokes}${labels}</svg>`;
     const svg = el.querySelector('svg');
     if(!svg) return;
+    if(tone){
+      svg.dataset.phrasing = '';
+      const desc = el.parentElement?.querySelector('.dc-chart-desc');
+      if(desc) desc.textContent = phraseNote;
+    }
 
     requestAnimationFrame(()=>{
       normalizeInlineSpokeScale(svg);
@@ -305,6 +318,7 @@ export function renderCharts() {
     const animateSpoke=()=>{
       if(_spokeAnimated) return;
       _spokeAnimated = true;
+      if(tone) normalizeInlineSpokeScale(svg);
       // Spoke lines — draw from center
       svg.querySelectorAll<HTMLElement>('.spoke-line').forEach(line=>{
         const delay = Number(line.dataset.delay);
@@ -347,6 +361,9 @@ export function renderCharts() {
     const col = accentColor || '#1c1c1e';
 
     const render=(key: string)=>{
+      const tone = key === 'Positive' ? 'pos' : key === 'Negative' ? 'neg' : undefined;
+      const label = (word: string)=>window.KirunaText.escape(tone ? keywordPhrase(word, tone) : word);
+      wrap.classList.toggle('has-phrasing', !!tone);
       const words = (kwData[key] || []).slice(0, 22);
       if(!words.length){ wrap.innerHTML=''; return; }
       const max = Math.max(1,...words.map(item=>item.c));
@@ -354,7 +371,8 @@ export function renderCharts() {
       const rest = words.slice(6);
 
       /* ── Top-6 bubbles — start invisible, pop in on scroll ── */
-      let html = '<div class="dc-wf-bubbles">';
+      let html = tone ? `<div class="dc-chart-desc">${phraseNote}</div>` : '';
+      html += '<div class="dc-wf-bubbles">';
       top.forEach((item, bi)=>{
         const t = item.c / max;
         const sz = Math.round(56 + t * 62);   /* smaller range: 56–118px so 6 fit in one row */
@@ -367,7 +385,7 @@ export function renderCharts() {
           <div class="dc-wf-bubble" style="width:${sz}px;height:${sz}px;background:${col};opacity:${alpha};">
             <span class="dc-wf-bubble-count" style="font-size:${fs}px;">${item.c}</span>
           </div>
-          <span class="dc-wf-bubble-word" style="max-width:${wordW}px;font-size:var(--text-small);">${window.KirunaText.escape(item.w)}</span>
+          <span class="dc-wf-bubble-word" style="max-width:${wordW}px;font-size:var(--text-small);">${label(item.w)}</span>
         </div>`;
       });
       html += '</div>';
@@ -384,7 +402,7 @@ export function renderCharts() {
           html += `<div class="dc-wf-row" title="${window.KirunaText.escape(item.w)}: ${item.c}"
             style="opacity:0;transform:translateX(-6px);transition:opacity .3s ease ${(top.length*60)+ri*20}ms,transform .3s cubic-bezier(.22,1,.36,1) ${(top.length*60)+ri*20}ms"
             data-row-delay="${(top.length*60)+ri*20}">
-            <div class="dc-wf-label">${window.KirunaText.escape(item.w)}</div>
+            <div class="dc-wf-label">${label(item.w)}</div>
             <div class="dc-wf-track">
               <div class="dc-wf-fill" style="width:0%;background:${col};opacity:${alpha};transition:width .55s cubic-bezier(.22,1,.36,1) ${(top.length*60)+80+ri*20}ms;" data-w="${pct}"></div>
             </div>
@@ -476,8 +494,8 @@ export function renderCharts() {
   });
   const xpKw=D.keywords['xp-kw-cloud'];
   kwCloud('xp-kw-cloud','xp-kw-tabs',xpKw,'All',cBrand);
-  radialSpoke('xp-pos-words',D.keywords['xp-kw-cloud']['Positive'],cPos);
-  radialSpoke('xp-neg-words',D.keywords['xp-kw-cloud']['Negative'],cNeg);
+  radialSpoke('xp-pos-words',D.keywords['xp-kw-cloud']['Positive'],cPos,'pos');
+  radialSpoke('xp-neg-words',D.keywords['xp-kw-cloud']['Negative'],cNeg,'neg');
   stackedPills('xp-top-bars',D.words['xp-top-bars'],cBrand);
 
   /* ════════════════
@@ -585,8 +603,8 @@ export function renderCharts() {
   }
   const xrKw=D.keywords['xr-kw-cloud'];
   kwCloud('xr-kw-cloud','xr-kw-tabs',xrKw,Object.keys(xrKw)[0],cBrand);
-  radialSpoke('xr-pos-words',D.words['xr-pos-words'],cPos);
-  radialSpoke('xr-neg-words',D.words['xr-neg-words'],cNeg);
+  radialSpoke('xr-pos-words',D.words['xr-pos-words'],cPos,'pos');
+  radialSpoke('xr-neg-words',D.words['xr-neg-words'],cNeg,'neg');
   stackedPills('xr-top-bars',D.words['xr-top-bars'],cBrand);
 
   /* ════════════════
@@ -647,8 +665,8 @@ export function renderCharts() {
   }
   const rpKw=D.keywords['rp-kw-cloud'];
   kwCloud('rp-kw-cloud','rp-kw-tabs',rpKw,'All',cReddit);
-  radialSpoke('rp-pos-words',D.words['rp-pos-words'],cPos);
-  radialSpoke('rp-neg-words',D.words['rp-neg-words'],cNeg);
+  radialSpoke('rp-pos-words',D.words['rp-pos-words'],cPos,'pos');
+  radialSpoke('rp-neg-words',D.words['rp-neg-words'],cNeg,'neg');
   stackedPills('rp-top-bars',D.words['rp-top-bars'],cReddit);
 
   /* ════════════════
@@ -711,8 +729,8 @@ export function renderCharts() {
   });
   const rrKw=D.keywords['rr-kw-cloud'];
   kwCloud('rr-kw-cloud','rr-kw-tabs',rrKw,Object.keys(rrKw)[0],cReddit);
-  radialSpoke('rr-pos-words',rrKw['Positive'],cPos);
-  radialSpoke('rr-neg-words',rrKw['Negative'],cNeg);
+  radialSpoke('rr-pos-words',rrKw['Positive'],cPos,'pos');
+  radialSpoke('rr-neg-words',rrKw['Negative'],cNeg,'neg');
   radialSpoke('rr-neu-words',rrKw['Neutral'],cNeu);
   stackedPills('rr-top-bars',D.words['rr-top-bars'],cReddit);
 
