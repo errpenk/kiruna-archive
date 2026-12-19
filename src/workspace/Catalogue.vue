@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { ArrowUpRight, ChevronLeft, ChevronRight, RotateCcw } from "@lucide/vue";
+import { ArrowUpRight, ChevronLeft, ChevronRight, RotateCcw, Search } from "@lucide/vue";
 import { request } from "./api";
 
 interface RecordItem {
@@ -58,7 +58,9 @@ search();
       <button class="icon reset" type="button" aria-label="Reset filters" title="Reset filters" @click="apply(true)">
         <RotateCcw :size="18" aria-hidden="true"/>
       </button>
-      <button class="primary" type="submit">Search</button>
+      <button class="icon search" type="submit" aria-label="Search" title="Search">
+        <Search :size="18" aria-hidden="true"/>
+      </button>
     </form>
     <p class="count" aria-live="polite">{{ records ? records.total + (records.total === 1 ? ' record' : ' records') : error ? '' : 'Searching…' }}</p>
     <p v-if="error" role="alert">{{ error }}</p>

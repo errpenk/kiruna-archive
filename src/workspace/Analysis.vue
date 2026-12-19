@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { ArrowUpRight } from "@lucide/vue";
+import { ArrowUpRight, Download } from "@lucide/vue";
 import { download, request, type Result } from "./api";
 import Report from "./Report.vue";
 
@@ -117,8 +117,12 @@ function exportRows() {
       <template v-if="result">
         <p v-if="result.id" role="status">Summary saved in Saved studies.</p>
         <Report :summary="result.summary"/>
-        <div class="line"><h2>Row scores</h2><button @click="exportRows">Download CSV</button></div>
-        <p class="note">Row numbers count the header as row 1. Download these scores before leaving. Saved studies contain totals only.</p>
+        <div class="line">
+          <h2>Row scores</h2>
+          <button class="download" aria-label="Download CSV" title="Download CSV" @click="exportRows">
+            <Download :size="17" aria-hidden="true"/>CSV
+          </button>
+        </div>
         <div class="scroll"><table>
           <thead><tr><th>Row</th><th>Language</th><th>Sentiment</th><th>Compound</th><th>Relevance</th><th>Topics</th></tr></thead>
           <tbody><tr v-for="row in result.rows.slice(0,preview)" :key="String(row.row)">
