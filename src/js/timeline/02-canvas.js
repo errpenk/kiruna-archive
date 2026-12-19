@@ -37,7 +37,7 @@ function buildCanvas(){
       <div class="dtl-connector"></div>
       <div class="dtl-dot${ev.featured ? ' featured' : ''}" style="background:${CC[ev.cat]}"></div>
       <div class="dtl-card">
-        <div class="dtl-card-img" style="${archiveImageBackground('inside', ev.id)}"></div>
+        <div class="dtl-card-img" style="animation:none"></div>
         <div class="dtl-card-body">
           <div class="dtl-card-yr">${ev.year} · ${CL[ev.cat]}</div>
           <div class="dtl-card-title">${window.KirunaText.escape(ev.title)}</div>

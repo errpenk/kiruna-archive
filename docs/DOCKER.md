@@ -44,6 +44,10 @@ See [Choose the chat provider](AI.md) for Ark, OpenAI, Gemini, DeepSeek, local O
 
 After changing the port, open the new address, for example [http://127.0.0.1:8080/](http://127.0.0.1:8080/). The internal port stays at 3000. The image build compiles TypeScript and bundles the view scripts with Vite. Each startup validates mounted records and regenerates HTML, browser data and the search index.
 
+### Image previews
+
+The first request for a gallery thumbnail creates a WebP copy up to 512 pixels on its longest side. Originals stay in the mounted image folder. Previews are cached inside the container and refreshed when the original file modification time changes. If you replace an image with a file that has the same timestamp, update its modification time and reload the page.
+
 ## Check or stop the service
 
 Run `docker compose ps` to check health and `docker compose logs --tail=50 archive` to inspect startup errors. If startup fails after a data edit, run `docker compose run --rm --no-deps archive npm run data:validate`, correct the reported files and run the start command again.

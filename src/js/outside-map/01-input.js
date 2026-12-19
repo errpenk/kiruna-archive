@@ -11,7 +11,7 @@
 
     function outsideImageBackground(docIdx) {
       const id = String(docIdx).padStart(3, '0');
-      return 'background-image:url(images/outside/outside-' + id + '.jpg),linear-gradient(90deg,var(--g5) 0%,var(--g4) 45%,var(--g5) 100%);background-size:cover,cover;background-position:center,center;animation:none;';
+      return 'background-image:url(previews/outside-' + id + '.webp),linear-gradient(90deg,var(--g5) 0%,var(--g4) 45%,var(--g5) 100%);background-size:cover,cover;background-position:center,center;animation:none;';
     }
 
     const allDocs = [...DOCS].sort((a,b) => a.sk - b.sk);

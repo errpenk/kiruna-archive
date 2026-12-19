@@ -289,7 +289,6 @@ function buildTimeline2Src(view='overview', year=null){
   const params=new URLSearchParams();
   if(view) params.set('view', view);
   if(Number.isFinite(year)) params.set('year', String(Math.round(year)));
-  params.set('nonce', String(Date.now()));
   return `${baseSrc}?${params.toString()}`;
 }
 
@@ -327,7 +326,7 @@ function resetTimeline2OverviewState(){
       return;
     }
   }catch(e){}
-  frame.src=buildTimeline2Src('overview', null);
+  if(!frame.hasAttribute('src')) frame.src=buildTimeline2Src('overview', null);
 }
 
 function ensureTimeline2FrameLoaded(view='overview', year=null){
@@ -344,7 +343,7 @@ function ensureTimeline2FrameLoaded(view='overview', year=null){
   frame.src=buildTimeline2Src(lastView, Number.isFinite(targetYear) ? targetYear : null);
 }
 
-function openTimeline2View(view='overview', year=null, originPage=null, eventId=null){
+async function openTimeline2View(view='overview', year=null, originPage=null, eventId=null){
   const frame=document.getElementById('timeline2-frame');
   const targetView=view||'overview';
   const targetYear=Number.isFinite(year)?Math.round(year):null;
@@ -379,9 +378,12 @@ function openTimeline2View(view='overview', year=null, originPage=null, eventId=
   ensureTimeline2FrameLoaded(targetView, targetYear);
   showPage('timeline2', timelineOrigin);
   window.KirunaRoutes.update('timeline2',{source:'inside',view:targetView,year:targetYear,event:eventId});
-  if(applyState()) return;
-  setTimeout(applyState, 80);
-  setTimeout(applyState, 220);
+  if(!frame.contentWindow?.applyExternalViewState){
+    await new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));
+  }
+  if(activePage!=='timeline2') return;
+  applyState();
+  return frame.contentWindow;
 }
 window.openTimeline2View=openTimeline2View;
 

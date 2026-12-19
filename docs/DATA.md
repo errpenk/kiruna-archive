@@ -115,6 +115,8 @@ This removes that record from future builds. It does not delete its image or Git
 
 ## Images
 
+Maintain original JPGs only. Run `npm run build:js` after replacing images for a static deployment. The build prepares WebP previews from the current archive and removes previews for deleted records. The full-screen viewer uses the originals.
+
 Use the record ID, padded to at least three digits:
 
 - Inside: `public/images/inside/inside-<ID>.jpg`

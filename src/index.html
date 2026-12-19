@@ -428,7 +428,7 @@ import { animate, svg, utils } from './vendor/anime.esm.min.js';
     <div class="page off" id="page-timeline2">
       <button class="tl2-back-floating map-back-pill" id="timeline2-back-btn" type="button"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M8.5 2.5L4 7L8.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="vertical-align:middle">Back</span></button>
       <div class="tl2-frame-wrap">
-        <iframe class="tl2-frame" id="timeline2-frame" data-base-src="./timeline.html" src="./timeline.html" title="timeline2"></iframe>
+        <iframe class="tl2-frame" id="timeline2-frame" data-base-src="./timeline.html" title="timeline2"></iframe>
       </div>
     </div>
 
@@ -991,7 +991,7 @@ import { animate, svg, utils } from './vendor/anime.esm.min.js';
                   tabindex="0" :aria-label="item.title"
                   @click="openTile($event)" @keydown.enter.prevent="openTile($event)" @keydown.space.prevent="openTile($event)">
                   <div class="gallery-tile-bg" :style="{background:item.gradient}">
-                    <img v-if="item.imgUrl" class="gallery-tile-image" :src="item.imgUrl" alt="" loading="lazy" decoding="async">
+                    <img v-if="item.imgUrl" class="gallery-tile-image" :src="item.previewUrl" @error.once="$event.target.src=item.imgUrl" alt="" loading="lazy" decoding="async">
                   </div>
                   <div class="gallery-tile-source-dot" :style="{background:item.color}"></div>
                   <div class="gallery-tile-label">

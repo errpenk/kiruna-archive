@@ -77,7 +77,11 @@
     const years=Object.keys(byYear).sort((a,b)=>+a-+b);
     galleryVm.groups=years.map(year=>({
       year,label:year==='0'?'Undated':year,
-      items:byYear[year].map((item,i)=>({...item,gradient:tileGradient(i+byYear[year].length)}))
+      items:byYear[year].map((item,i)=>({
+        ...item,
+        previewUrl:item.imgUrl.replace(/^images\/(?:inside|outside)\/((?:inside|outside)-\d+)\.jpg$/, 'previews/$1.webp'),
+        gradient:tileGradient(i+byYear[year].length)
+      }))
     }));
     bindGalleryRail();
     return Vue.nextTick();

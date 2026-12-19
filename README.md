@@ -34,6 +34,12 @@ Run `npm run dev` for the Express site with Vite watching the six view scripts. 
 
 Edit `server/ai.ts`, `server/config.ts`, `lib/archive-data.mts`, `lib/records.d.mts` and `lib/route-state.mts` for the typed modules. TypeScript emits ignored JS files next to their sources so existing runtime imports keep working. The remaining Express handlers and UI fragments use JavaScript. Some fragments span function boundaries, so Vite loads each view in numeric filename order. Keep the existing script URLs and callbacks used by the templates.
 
+### Loading and previews
+
+Time and its embedded Outside Map start on first use. Production builds minify the six view scripts and combine adjacent local stylesheets in their original order. Run the build again after changing CSS. The Express server negotiates Brotli or gzip for compressible site assets.
+
+Gallery tiles use small WebP previews. Opening an image still loads the original JPG. Static builds generate previews in `public/previews/` using Sharp. Compose creates them on demand inside the container. Keep Sharp’s optional platform packages when installing dependencies. Generated previews and `public/css/generated/` are ignored build output.
+
 ## Maintain data
 
 **Edit `data/*.json`, not generated JavaScript.** Read [Data maintenance](docs/DATA.md) for field definitions, examples, image naming, validation, and safe updates.

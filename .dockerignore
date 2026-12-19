@@ -23,3 +23,5 @@ server/ai.js
 server/config.js
 lib/archive-data.mjs
 lib/route-state.mjs
+public/previews/
+public/css/generated/

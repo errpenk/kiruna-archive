@@ -2,8 +2,8 @@
 function archiveImageUrl(source, id){
   return 'images/' + source + '/' + source + '-' + String(id).padStart(3,'0') + '.jpg';
 }
-function archiveImageBackground(source, id){
-  const url = archiveImageUrl(source, id);
+function archiveImageBackground(source, id, preview=false){
+  const url = preview ? 'previews/' + source + '-' + String(id).padStart(3,'0') + '.webp' : archiveImageUrl(source, id);
   return 'background-image:url(' + url + '),linear-gradient(90deg,var(--g5) 0%,var(--g4) 45%,var(--g5) 100%);background-size:cover,cover;background-position:center,center;animation:none;';
 }
 

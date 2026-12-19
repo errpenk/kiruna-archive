@@ -1,13 +1,15 @@
 
 (function() {
   var wrap = document.getElementById('outside-frame-wrap');
+  var frame = document.getElementById('outside-frame');
   var shell = document.getElementById('shell');
-  document.getElementById('outside-frame').addEventListener('load', function(){ window.alignHeaderCenterToParentTabs?.(); });
+  frame.addEventListener('load', function(){ window.alignHeaderCenterToParentTabs?.(); });
 
   document.addEventListener('mapViewChange', function(e) {
     var isOutside = e.detail && e.detail.view === 'outside';
     shell.classList.toggle('outside-active', isOutside);
     if (isOutside) {
+      if (!frame.hasAttribute('src')) frame.src = frame.dataset.src;
       wrap.classList.remove('hiding');
       wrap.classList.add('visible');
     } else {

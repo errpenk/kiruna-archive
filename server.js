@@ -1,6 +1,8 @@
 import { loadArchiveData } from "./lib/archive-data.mjs";
 import { routeState } from "./lib/route-state.mjs";
 import express from "express";
+import compression from "compression";
+import { ensurePreview } from "./lib/previews.mjs";
 import {
   PUBLIC_DIR, INDEX_FILE, PORT, ai, MAX_ARCHIVE_HITS, MAX_SOURCE_CARDS
 } from "./server/config.js";
@@ -35,6 +37,19 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+// Keep chat and other API responses outside the static compression middleware.
+app.get(/^\/previews\/(inside|outside)-(\d{3,16})\.webp$/, async (req, res, next) => {
+  const { 0: source, 1: id } = req.params;
+  try {
+    res.sendFile(await ensurePreview(PUBLIC_DIR, source, id));
+  } catch (error) {
+    if (error.code === "ENOENT") return res.sendStatus(404);
+    next(error);
+  }
+});
+app.use(compression({ filter: (req, res) =>
+  !req.path.startsWith("/api/") && compression.filter(req, res)
+}));
 app.use(express.static(PUBLIC_DIR, { index: false }));
 
 app.get("/api/health", (_req, res) => {

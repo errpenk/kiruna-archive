@@ -36,28 +36,11 @@ function getOutsideSearchWindow(){
 function getOutsideSearchIndex(){
   return window.KirunaOutsideData.DOCS;
 }
-function openOutsideDoc(docIdx, year, fromGallery){
-  if(typeof window.openTimeline2View==='function') window.openTimeline2View('overview', Number.isFinite(year)?year:null);
-  else if(typeof window.showPage==='function') window.showPage('timeline2');
-  let attempts=0;
-  const tryOpen=()=>{
-    attempts+=1;
-    try{
-      const tlFrame=document.getElementById('timeline2-frame');
-      const tlDoc=tlFrame?.contentDocument||tlFrame?.contentWindow?.document;
-      const outsideBtn=tlDoc?.getElementById('map-tab-outside');
-      if(outsideBtn&&!outsideBtn.classList.contains('on')) outsideBtn.click();
-      const outsideWin=tlDoc?.getElementById('outside-frame')?.contentWindow;
-      if(fromGallery&&outsideWin&&typeof outsideWin.openOutsideDocFromGallery==='function'){
-        if(outsideWin.openOutsideDocFromGallery(docIdx)) return;
-      }
-      if(outsideWin&&typeof outsideWin.openOutsideDocSearch==='function'){
-        if(outsideWin.openOutsideDocSearch(docIdx)) return;
-      }
-    }catch(e){}
-    if(attempts<40) setTimeout(tryOpen,120);
-  };
-  setTimeout(tryOpen,80);
+async function openOutsideDoc(docIdx, year, fromGallery){
+  const timeline=await openTimeline2View('overview', Number.isFinite(year)?year:null);
+  await timeline?.applyTimeRoute?.({
+    source:'outside', view:fromGallery?'cards':'overview', event:docIdx, year
+  });
 }
 function openOutsideSearchResult(docIdx, year){
   openOutsideDoc(docIdx, year, false);

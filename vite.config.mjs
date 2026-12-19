@@ -32,7 +32,7 @@ export default defineConfig({
     outDir: "public/js/generated",
     emptyOutDir: false,
     target: "es2020",
-    minify: false,
+    minify: process.env.NODE_ENV !== "development",
     modulePreload: false,
     rolldownOptions: {
       input,

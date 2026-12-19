@@ -15,3 +15,7 @@ public/js/outside-data.js
 /server/config.js
 /lib/archive-data.mjs
 /lib/route-state.mjs
+
+# Derived styles and small display copies
+/public/previews/
+/public/css/generated/

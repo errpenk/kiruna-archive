@@ -1,5 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { loadArchiveData, archiveSummary } from "../lib/archive-data.mjs";
+import { fileURLToPath } from "node:url";
+import { buildPreviews } from "../lib/previews.mjs";
 import { loadArchiveChunks } from "../server/archive.js";
 
 const output = new URL("../public/js/generated/", import.meta.url);
@@ -7,7 +9,21 @@ await mkdir(output, { recursive: true });
 const data = await loadArchiveData();
 const summary = archiveSummary(data);
 const template = await readFile(new URL("../src/index.html", import.meta.url), "utf8");
-const html = template.replace(/\{\{archive\.(\w+)\}\}/g, (_match, key) => {
+// Only adjacent local sheets can be combined without changing cascade order.
+// Keep named links, remote fonts and scripts in their original positions.
+const styles = new URL("../public/css/generated/", import.meta.url);
+await mkdir(styles, { recursive: true });
+const groups = template.matchAll(/(?:<link rel="stylesheet" href="\.\/css\/[\w./-]+(?:\?[^"]*)?">\s*){2,}/g);
+let page = template;
+let group = 0;
+for (const [tags] of groups) {
+  const files = [...tags.matchAll(/href="\.\/css\/([\w./-]+)/g)].map(match => match[1]);
+  const parts = await Promise.all(files.map(file => readFile(new URL("../" + file, styles), "utf8")));
+  const name = "site-" + (++group) + ".css";
+  await writeFile(new URL(name, styles), parts.join("\n"));
+  page = page.replace(tags, `<link rel="stylesheet" href="./css/generated/${name}">\n`);
+}
+const html = page.replace(/\{\{archive\.(\w+)\}\}/g, (_match, key) => {
   if (!Object.hasOwn(summary, key)) throw new Error(`Unknown archive summary field: ${key}`);
   return String(summary[key]);
 });
@@ -24,3 +40,8 @@ for (const name of ["archive-data.js", "outside-data.js"]) await writeFile(new U
 const entries = (await loadArchiveChunks()).map(({headingTokens, bodyTokens, ...entry}) => entry);
 await writeFile(new URL("archive-index.js", output), `window.KirunaArchiveIndex=${JSON.stringify(entries)};\n`);
 console.log(`Built offline archive index: ${entries.length} excerpts.`);
+
+// The running Docker server generates previews on demand from mounted images.
+if (!process.argv.includes("--defer-previews")) {
+  await buildPreviews(fileURLToPath(new URL("../public/", import.meta.url)), data);
+}

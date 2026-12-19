@@ -25,4 +25,4 @@ COPY --from=build --chown=node:node /app/public/js/generated/ public/js/generate
 USER node
 EXPOSE 3000
 # Mounted records are only available once the container starts.
-CMD ["sh", "-c", "node scripts/build-js.mjs && exec node server.js"]
+CMD ["sh", "-c", "node scripts/build-js.mjs --defer-previews && exec node server.js"]

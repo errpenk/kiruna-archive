@@ -135,6 +135,11 @@ function layoutTimelineMode(){
   dtlEntries.forEach(entry => {
     const {col, x, viewportVisible, dot, card, guide} = entry;
     const canShow = cardOpacity > 0.02 && viewportVisible;
+    // Transparent cards still fetch CSS backgrounds. Attach one only on first display.
+    if(canShow && card && !card.dataset.previewLoaded){
+      card.querySelector('.dtl-card-img').style.cssText = archiveImageBackground('inside', col.dataset.id, true);
+      card.dataset.previewLoaded = '1';
+    }
 
     col.style.left = x + 'px';
     col.classList.toggle('show', canShow);
