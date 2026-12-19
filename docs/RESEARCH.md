@@ -8,16 +8,18 @@ Use Docker Compose from the project directory. Keep the default loopback binding
 docker compose --profile research up -d --build --wait
 ```
 
-Open [Research workspace](http://127.0.0.1:3000/workspace) from the home page. If you have changed `ARCHIVE_PORT`, use that port instead.
+Open [Research Workspace](http://127.0.0.1:3000/workspace) from the home page. If you have changed `ARCHIVE_PORT`, use that port instead.
 
 1. In **Catalogue**, filter by collection, keywords and year. Open a record to see it on the map or timeline. Search matches a consecutive string anywhere in the indexed fields, ignoring case.
 2. In **Text analysis**, try the five synthetic rows with **Try example data**. Alternatively choose a CSV or XLSX file. The server inspects the headings and row count first.
 3. Select a text column. To keep aggregate results, tick **Save summary** and give the study a title before running it. Each saved run creates a new entry.
 4. Choose **Run analysis**. Download row scores as CSV before changing the file, running again or leaving the page. Download summary counts as JSON. Row 1 is the header. Each CSV record counts once, including quoted multiline records.
-5. **Saved studies** lets you reopen, export and delete summaries. It works even when the analysis service is stopped.
+5. **Reset analysis** clears the selected file, options and current results. Saved summaries remain available.
+6. **Saved studies** lets you reopen, export and delete summaries. It works even when the analysis service is stopped.
 
 ## Files and methods
 
+- Provide one named text column with one post, comment or description per row. Any column name works. IDs, titles and dates are optional. The selector offers columns with at least one cell containing a letter in any language. This check cannot tell whether a column holds useful prose, so choose the column you want to analyze.
 - Use UTF-8 CSV with a comma, semicolon or tab separator, or the first worksheet in an XLSX workbook. Use unique, nonempty headers up to 160 characters. Export formulas as values if the workbook lacks cached values.
 - Each file can contain up to 2 MiB, 2,000 data rows and 100 columns. Text cells in the selected column can contain up to 5,000 characters. XLSX archives may have up to 256 entries and 16 MiB of expanded data. Process one file at a time. Split files that exceed the 90-second worker timeout.
 - The worker detects the language of each row using seeded langdetect. Only detected English receives VADER scores. Compound scores at or above 0.05 are positive. Scores at or below −0.05 are negative. The remaining scored rows are neutral. Non-English, blank and undetectable text is unscored. Language detection and sentiment can be unreliable for short, mixed or sarcastic posts.

@@ -137,13 +137,23 @@ def health():
     return {"ok": True}
 
 
+def has_text(data, pos):
+    return any(pos < len(row) and isinstance(row[pos], str) and any(c.isalpha() for c in row[pos])
+               for row in data)
+
+
 @app.post("/analyze")
 def run(fmt: Literal["csv", "xlsx"], column: str = Query("", max_length=160),
         raw: bytes = Body(media_type="application/octet-stream")):
     headers, data = table(raw, fmt)
     if not column:
-        return {"headers": headers, "total": len(data)}
+        text_columns = [name for i, name in enumerate(headers) if has_text(data, i)]
+        if not text_columns:
+            fail("Include a column of text, such as comments or descriptions. Empty or numeric cells alone cannot be analyzed.")
+        return {"headers": headers, "textColumns": text_columns, "total": len(data)}
     if column not in headers:
         fail("Select a column from this file.")
     pos = headers.index(column)
+    if not has_text(data, pos):
+        fail("Choose a column with text, such as comments or descriptions.")
     return analyze(row[pos] if pos < len(row) else None for row in data)

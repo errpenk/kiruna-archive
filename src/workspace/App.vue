@@ -50,7 +50,7 @@ check();
     </a>
     <a href="/" class="back"><ArrowLeft :size="16" aria-hidden="true"/>Back to archive</a>
   </div></header>
-  <main class="wrap" aria-label="Research workspace">
+  <main class="wrap" aria-label="Research Workspace">
     <div class="workspace-nav">
       <nav aria-label="Workspace">
         <button v-for="(label,i) in tabs" :key="label" :aria-current="tab === i ? 'page' : undefined" @click="tab = i">{{ label }}</button>

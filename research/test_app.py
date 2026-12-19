@@ -14,7 +14,7 @@ class ResearchTest(unittest.TestCase):
                "2;I am terribly sad and angry that the old buildings in Kiruna are being destroyed.\n"
                "3;Kiruna ligger i norra Sverige och staden har genomgått stora förändringar under de senaste åren.\n"
                "4;\n").encode("utf-8-sig")
-        self.assertEqual(run("csv", "", raw), {"headers": ["id", "Content"], "total": 4})
+        self.assertEqual(run("csv", "", raw), {"headers": ["id", "Content"], "textColumns": ["Content"], "total": 4})
         result = run("csv", "Content", raw)
         self.assertEqual(result["summary"]["sentiment"], {
             "Positive": 1, "Negative": 1, "Neutral": 0, "Unscored": 2})
@@ -24,6 +24,17 @@ class ResearchTest(unittest.TestCase):
         self.assertIsNone(result["rows"][2]["compound"])
         self.assertNotIn("bright reading rooms", str(result))
 
+    def test_text_columns(self):
+        raw = "留言\n城市搬迁".encode()
+        self.assertEqual(run("csv", "", raw)["textColumns"], ["留言"])
+        self.assertEqual(run("csv", "留言", raw)["summary"]["total"], 1)
+        for column, raw in [("", b"id,price\n1,2.50"), ("", b"comments\n   "),
+                            ("id", b"id,notes\n1,Good day"), ("notes", b"notes\n...")]:
+            with self.subTest(column=column, raw=raw), self.assertRaises(HTTPException) as ctx:
+                run("csv", column, raw)
+            self.assertEqual(ctx.exception.status_code, 422)
+            self.assertIn("text", ctx.exception.detail)
+
     def test_first_sheet(self):
         book = Workbook()
         book.active.append(["id", "text"])
@@ -31,6 +42,7 @@ class ResearchTest(unittest.TestCase):
         book.create_sheet().append(["Ignored"])
         buffer = BytesIO()
         book.save(buffer)
+        self.assertEqual(run("xlsx", "", buffer.getvalue())["textColumns"], ["text"])
         result = run("xlsx", "text", buffer.getvalue())
         self.assertEqual(result["summary"]["topics"], {"Mining and LKAB": 1, "Northern Sweden": 1})
         self.assertEqual(result["rows"][0]["relevance"], "Indirect")

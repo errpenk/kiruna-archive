@@ -28,7 +28,7 @@ const routes = routeState("http://archive.local/", data.inside.RANGE);
 const workspaceEnabled = process.env.WORKSPACE_ENABLED === "true" ||
   (process.env.WORKSPACE_ENABLED === undefined && process.env.NODE_ENV !== "production");
 const index = (await readFile(INDEX_FILE, "utf8")).replace("<!-- workspace-link -->",
-  workspaceEnabled ? '<a href="/workspace" class="nbadge filled workspace-link">Research workspace →</a>' : "");
+  workspaceEnabled ? '<a href="/workspace" class="nbadge filled workspace-link" aria-label="Research Workspace" title="Research Workspace"><span>Research Workspace</span> →</a>' : "");
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 app.use('/api', (req, res, next) => {

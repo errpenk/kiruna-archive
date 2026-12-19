@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { ArrowUpRight, Download } from "@lucide/vue";
+import { ArrowUpRight, Download, RotateCcw } from "@lucide/vue";
 import { download, request, type Result } from "./api";
 import Report from "./Report.vue";
 import SheetGuide from "./SheetGuide.vue";
@@ -36,8 +36,7 @@ function upload<T>(file:File, fields:Record<string,string>) {
     method:"POST", headers:{"Content-Type":"application/octet-stream"}, body:file
   });
 }
-async function inspect(selected?:File) {
-  if (!selected || busy.value) return;
+function resetAnalysis() {
   if (input.value) input.value.value = "";
   error.value = "";
   result.value = undefined;
@@ -45,16 +44,23 @@ async function inspect(selected?:File) {
   headers.value = [];
   save.value = false;
   title.value = "";
+  column.value = "";
+  total.value = 0;
+  preview.value = 10;
+}
+async function inspect(selected?:File) {
+  if (!selected || busy.value) return;
+  resetAnalysis();
   if (!/\.(csv|xlsx)$/i.test(selected.name) || !selected.size || selected.size > 2*1024*1024) {
     error.value = "Choose a non-empty CSV or XLSX file up to 2 MiB.";
     return;
   }
   busy.value = true;
   try {
-    const data = await upload<{headers:string[]; total:number}>(selected, {});
-    headers.value = data.headers;
+    const data = await upload<{headers:string[]; textColumns?:string[]; total:number}>(selected, {});
+    headers.value = data.textColumns ?? data.headers;
     total.value = data.total;
-    column.value = data.headers.find(h => /^(text|content|description|body|post|comment|正文|内容)$/i.test(h)) || data.headers[0];
+    column.value = headers.value.find(h => /^(text|content|description|body|post|comment|正文|内容)$/i.test(h)) || headers.value[0];
     file.value = selected;
   } catch (e) { error.value = String(e); }
   finally { busy.value = false; }
@@ -96,11 +102,17 @@ function exportRows() {
     </div>
     <div v-else class="drop" @dragover.prevent @drop.prevent="inspect($event.dataTransfer?.files[0])">
       <SheetGuide v-if="!file"/>
-      <h2>{{ file ? file.name + ' · ' + total + ' rows' : 'Drop CSV / XLSX' }}</h2>
+      <h2>{{ file ? file.name + ' · ' + total + ' rows' : 'Drop CSV / XLSX HERE' }}</h2>
+      <p v-if="!file">Include one text column with a name of your choice. Put each post or comment on its own row.</p>
       <p>Up to 2 MiB and 2,000 rows.</p>
       <input hidden ref="input" type="file" accept=".csv,.xlsx" @change="inspect(input?.files?.[0])">
-      <button :disabled="busy" @click="input?.click()">{{ file ? 'Change file' : 'Choose file' }}</button>
-      <button :disabled="busy" @click="demo">Try example data</button>
+      <div class="drop-actions">
+        <button :disabled="busy" @click="input?.click()">{{ file ? 'Change file' : 'Choose file' }}</button>
+        <button :disabled="busy" @click="demo">Try example data</button>
+        <button class="icon" aria-label="Reset analysis" title="Reset analysis" :disabled="busy || (!file && !error)" @click="resetAnalysis">
+          <RotateCcw :size="18" aria-hidden="true"/>
+        </button>
+      </div>
     </div>
     <a class="method" href="https://github.com/errpenk/KirunaMediaData_Analysis_Visualization#readme" target="_blank" rel="noopener noreferrer">
       View analysis methods on GitHub <ArrowUpRight :size="16" aria-hidden="true"/>

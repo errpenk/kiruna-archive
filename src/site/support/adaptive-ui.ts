@@ -93,6 +93,7 @@
     const tabletEnabled = !phoneEnabled && isTabletAppMode();
     const compactMap = shouldUseCompactMapDensity(phoneEnabled, tabletEnabled);
     document.documentElement.classList.toggle('compact-nav', phoneEnabled || tabletEnabled || window.innerWidth <= 760);
+    document.documentElement.classList.toggle('phone-nav', phoneEnabled || window.innerWidth <= 600);
     document.documentElement.classList.toggle('phone-app', phoneEnabled);
     document.documentElement.classList.toggle('tablet-app', tabletEnabled);
     document.documentElement.classList.toggle('map-density-compact', compactMap);

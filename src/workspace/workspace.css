@@ -54,17 +54,22 @@ section { padding: 30px 0 80px }
 .filters input[type=number] { appearance:textfield }
 .filters input::-webkit-inner-spin-button { appearance:none }
 .count { margin:18px 0 4px }
-.entry { display:grid; grid-template-columns:134px 92px minmax(0,1fr) auto; gap:24px; padding:20px 0; align-items:center }
+.entry { display:grid; grid-template-columns:134px 108px minmax(0,1fr) auto; gap:24px; padding:20px 0; align-items:center }
 .entry>svg { color:var(--quiet) }
 .entry img { object-fit:cover; width:100%; height:96px; border-radius:3px; background:#f2f2f2; transition:filter .22s ease }
 .entry div { min-width:0 }
-.year { font-size:var(--text-year); letter-spacing:-.05em; line-height:1 }
+.year { font-size:calc(var(--text-year) + 6px); letter-spacing:-.05em; line-height:1 }
 small { font-size:var(--text-small); line-height:1.4; color:var(--quiet); text-transform:uppercase; letter-spacing:.1em }
-.entry h2 { font:600 var(--text-card-title)/1.4 var(--font-text); letter-spacing:-.01em; margin:4px 0 6px; overflow-wrap:anywhere }
+.entry h2 { font:600 var(--text-body)/1.4 var(--font-text); letter-spacing:-.01em; margin:4px 0 6px; overflow-wrap:anywhere }
 .entry p { font-size:var(--text-card-body); line-height:1.65; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; color:var(--quiet) }
 .entry :is(.year,small,h2,p) { transition:color .22s ease }
 .entry:is(:hover,:focus-visible) :is(.year,small,h2,p,svg) { color:var(--accent) }
 .entry:is(:hover,:focus-visible) img { filter:contrast(1.1) }
+@media(prefers-reduced-motion:no-preference) {
+  .entry .year,.entry div { transform-origin:left center; transition:transform .22s ease,color .22s ease }
+  .entry:is(:hover,:focus-visible) .year { transform:scale(1.05) }
+  .entry:is(:hover,:focus-visible) div { transform:scale(1.02) }
+}
 .pager { display:flex; align-items:center; justify-content:center; gap:12px; padding-top:22px; font-size:var(--text-nav) }
 .pager span { min-width:48px; text-align:center }
 .drop,.empty { text-align:center; background:#fff; padding:34px 18px; border-radius:8px; overflow-wrap:anywhere }
@@ -72,7 +77,8 @@ small { font-size:var(--text-small); line-height:1.4; color:var(--quiet); text-t
 .sheet-guide { display:block; width:min(340px,100%); height:auto; margin:0 auto 22px; color:#111 }
 .drop p { font-size:var(--text-nav); line-height:1.65 }
 .drop h2,.empty h2 { margin:10px 0 }
-.drop button,.empty button { margin: 20px 8px 0 }
+.drop-actions { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:20px; flex-wrap:wrap }
+.empty button { margin:20px 8px 0 }
 code { font:inherit; display:block; margin-top:16px; color:var(--accent) }
 .actions { display:flex; gap:14px; align-items:end; flex-wrap:wrap; margin:24px 0 }
 .grow { flex: 1 1 210px }
@@ -104,7 +110,7 @@ th { position:sticky; top:0; background:#f2f2f2; font-weight:500 }
   .entry img { grid-row:1/3; height:72px }
   .entry div { grid-column:2; grid-row:2 }
   .entry>svg { grid-column:3; grid-row:1 }
-  .year { font-size:28px; letter-spacing:-.04em }
+  .year { font-size:32px; letter-spacing:-.04em }
 }
 @media(max-width:540px){
   .workspace-nav { margin-top:8px }
@@ -120,11 +126,13 @@ th { position:sticky; top:0; background:#f2f2f2; font-weight:500 }
   .entry { grid-template-columns:76px minmax(0,1fr); padding:14px 0 }
   .entry>svg { display:none }
   .entry img { height:80px }
-  .entry h2 { font-size:var(--text-action) }
   .entry p { font-size:14px; line-height:1.45 }
   .actions .grow { flex-basis:100% }
 }
 @media(max-width:430px){
+  .drop { padding-inline:10px }
+  .drop-actions { gap:6px }
+  .drop-actions button:not(.icon) { padding-inline:clamp(6px,2.4vw,10px); font-size:14px }
   .status { font-size:0 }
   .status::before { margin:0 }
 }

@@ -473,7 +473,7 @@ html.phone-app.chat-widget-open #nav{
   filter:blur(8px) saturate(.94)!important;
 }
 
-/* Keep the two archive destinations and the optional workspace reachable on touch screens. */
+/* Separate the navigation tabs from the actions on tablets and narrow windows. */
 html.compact-nav #shell { grid-template-rows:auto minmax(0,1fr) }
 html.compact-nav #shell #nav {
   display:grid!important;
@@ -516,17 +516,30 @@ html.compact-nav #nav .nav-tabs {
   justify-self:center;
 }
 html.compact-nav:not(.phone-app):not(.tablet-app) .ntab { height:42px }
-html.phone-app #nav #logo-btn { width:28px!important }
-html.phone-app #nav .logo-mark { display:block; width:100% }
-html.phone-app #nav .logo-img { display:none }
-@media(max-width:600px){
-  html.compact-nav #nav #logo-btn { width:28px!important }
-  html.compact-nav .logo-mark { display:block; width:100% }
-  html.compact-nav .logo-img { display:none }
-  html.compact-nav #nav .nav-r { gap:4px }
-  html.compact-nav #nav .nbadge { padding:7px clamp(4px,2vw,10px); gap:2px }
+
+/* Phones keep the logo, tabs and workspace arrow in one row. */
+html.phone-nav #shell #nav {
+  grid-template-columns:auto minmax(0,1fr) auto!important;
+  gap:clamp(5px,2vw,12px)!important;
+  padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))!important;
 }
-@media(max-width:374px){
-  html.phone-app.compact-nav #shell #nav { padding-inline:10px!important }
-  html.compact-nav #nav .nbadge { padding-inline:4px; font-size:var(--text-compact) }
+html.phone-nav #nav #logo-btn { width:28px!important }
+html.phone-nav #nav .logo-mark { display:block; width:100% }
+html.phone-nav #nav .logo-img,
+html.phone-nav #nav .nav-r .nbadge:not(.filled),
+html.phone-nav #nav .workspace-link span { display:none!important }
+html.phone-nav #nav .nav-r { grid-area:1/3 }
+html.phone-nav #nav .workspace-link { width:36px; height:36px; padding:0; font-size:20px }
+html.phone-nav #nav .nav-tabs {
+  grid-area:1/2;
+  display:flex!important;
+  justify-content:space-evenly!important;
+  gap:0!important;
+  padding:0!important;
+  overflow-x:auto!important;
+}
+html.phone-nav #nav .ntab {
+  flex:0 0 auto;
+  padding:0 2px!important;
+  font-size:clamp(11px,3.2vw,13px)!important;
 }
