@@ -30,8 +30,7 @@ function sentimentRows(sentiment: string) {
 }
 function keywordSets(sentiment?: string) {
   return datasets.map(dataset=>({
-    name:dataset.id==='rp' && sentiment ? 'Reddit Posts · Shared terms omitted' : dataset.name,
-    color:sentiment==='pos'?'#6b9e8f':sentiment==='neg'?'#c07a6a':dataset.color,
+    name:dataset.name,color:sentiment==='pos'?'#6b9e8f':sentiment==='neg'?'#c07a6a':dataset.color,
     words:(data.words[dataset.id+(sentiment?'-'+sentiment+'-words':'-top-bars')]||[]).slice(0,6)
   }));
 }
@@ -47,7 +46,7 @@ const CMP_MODULES: Record<string,Comparison> = {
       return {name:dataset.name,val:n+unit,n,color:dataset.color};
     }),max:100}
   ]},
-  Keywords:{desc:'Reddit title charts omit words that rank in the top 12 for both sentiments.',sections:[
+  Keywords:{desc:'Top shared keywords across all four datasets',sections:[
     {label:'Most frequent words — all platforms',type:'pills',sets:keywordSets()},
     {label:'Positive keywords across platforms',type:'pills',sets:keywordSets('pos')},
     {label:'Negative keywords across platforms',type:'pills',sets:keywordSets('neg')}

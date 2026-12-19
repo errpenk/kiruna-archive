@@ -147,7 +147,6 @@ The [Python toolkit](https://github.com/errpenk/KirunaMediaData_Analysis_Visuali
 - The same English input supplies the VADER compound score and word rankings. Positive scores start at 0.05 and negative scores at −0.05. Scores between those thresholds are neutral.
 - `charts` supplies the three sentiment counts, engagement averages and the splits by year or classification. Sentiment percentages divide by the scored total. Engagement averages exclude missing observations. Undated replies stay in their own group. All Reddit titles contribute to the category breakdown.
 - `keywords` and `words` rank word occurrences within scored texts. The importer skips URLs, handles and stop words. Review aggregate vocabulary before publication.
-- The paired Reddit title diagrams and the corresponding Compare rows omit words shared by the positive and negative top 12 lists. The remaining words keep their original counts and rank order. A word can still occur below the cutoff in the other group. The Positive and Negative tabs retain the full lists. VADER classifies whole titles, so a word in a negative title can itself be neutral.
 - `tables` includes overlapping X tags and the original Reddit classifications. Reddit topic volume uses all 1,064 replies marked related. Within each topic, sentiment totals and average compound scores use only scored replies. Scores describe wording and do not establish support for relocation.
 
 **Rebuild from the seven workbooks**
