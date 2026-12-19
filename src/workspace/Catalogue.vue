@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { ArrowUpRight, ChevronLeft, ChevronRight, RotateCcw } from "@lucide/vue";
 import { request } from "./api";
 
 interface RecordItem {
@@ -11,7 +12,7 @@ interface RecordItem {
   category: string;
 }
 interface Page { rows: RecordItem[]; page: number; pageSize: number; total: number }
-const defaults = {q:"", source:"", from:"", to:""};
+const defaults = {q:"", source:"", year:""};
 const filters = ref({...defaults});
 const records = ref<Page>();
 const form = ref<HTMLFormElement>();
@@ -50,30 +51,33 @@ search();
   <section>
     <form class="filters" ref="form" @submit.prevent="apply()">
       <label>Keywords<input type="search" v-model="filters.q" maxlength="200" placeholder="Search titles, people, places…"></label>
+      <label>Year<input type="number" inputmode="numeric" v-model="filters.year" min="1800" max="2199" placeholder="All years"></label>
       <label>Collection<select v-model="filters.source">
         <option value="">All collections</option><option value="inside">Inside</option><option value="outside">Outside</option>
       </select></label>
-      <label>From<input type="number" v-model="filters.from" min="1800" max="2199" placeholder="1800"></label>
-      <label>To<input type="number" v-model="filters.to" min="1800" max="2199" placeholder="2199"></label>
-      <button class="primary">Search</button>
+      <button class="icon reset" type="button" aria-label="Reset filters" title="Reset filters" @click="apply(true)">
+        <RotateCcw :size="18" aria-hidden="true"/>
+      </button>
+      <button class="primary" type="submit">Search</button>
     </form>
-    <div class="line count">
-      <span aria-live="polite">{{ records ? records.total + (records.total === 1 ? ' record' : ' records') : error ? '' : 'Searching…' }}</span>
-      <button class="plain" @click="apply(true)">Reset filters</button>
-    </div>
+    <p class="count" aria-live="polite">{{ records ? records.total + (records.total === 1 ? ' record' : ' records') : error ? '' : 'Searching…' }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="records">
-      <p v-if="!records.rows.length" class="empty">No records found. Try fewer keywords or a wider year range.</p>
+      <p v-if="!records.rows.length" class="empty">No records found. Try fewer keywords or clear the year.</p>
       <a v-for="r in records.rows" :key="r.source+r.id" :href="path(r)" class="entry" target="_blank" rel="noopener">
         <img :src="'/previews/'+r.source+'-'+String(r.id).padStart(3,'0')+'.webp'" loading="lazy" alt="" @error="($event.target as HTMLImageElement).style.visibility = 'hidden'">
         <span class="year">{{ r.year }}</span>
         <div><small>{{ r.source }} · {{ r.category }}</small><h2>{{ r.title }}</h2><p>{{ r.description }}</p></div>
-        <span aria-hidden="true">↗</span>
+        <ArrowUpRight :size="18" aria-hidden="true"/>
       </a>
-      <div class="line pager" v-if="records.total > records.pageSize">
-        <button :disabled="records.page === 1" @click="move(records.page-1)">Previous</button>
-        Page {{ records.page }} of {{ Math.ceil(records.total / records.pageSize) }}
-        <button :disabled="records.page * records.pageSize >= records.total" @click="move(records.page+1)">Next</button>
+      <div class="pager" v-if="records.total > records.pageSize">
+        <button class="icon" aria-label="Previous" title="Previous" :disabled="records.page === 1" @click="move(records.page-1)">
+          <ChevronLeft :size="20" aria-hidden="true"/>
+        </button>
+        <span aria-live="polite">{{ records.page }}/{{ Math.ceil(records.total / records.pageSize) }}</span>
+        <button class="icon" aria-label="Next" title="Next" :disabled="records.page * records.pageSize >= records.total" @click="move(records.page+1)">
+          <ChevronRight :size="20" aria-hidden="true"/>
+        </button>
       </div>
     </template>
   </section>

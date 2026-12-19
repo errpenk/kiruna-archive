@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { ArrowUpRight } from "@lucide/vue";
 import { download, request, type Result } from "./api";
 import Report from "./Report.vue";
 
@@ -92,16 +93,17 @@ function exportRows() {
       </template>
       <p v-else>Connecting to the analysis service…</p>
     </div>
-    <template v-else>
-      <div class="drop" @dragover.prevent @drop.prevent="inspect($event.dataTransfer?.files[0])">
-        <small>CSV / XLSX</small>
-        <h2>{{ file ? file.name + ' · ' + total + ' rows' : 'Drop a spreadsheet here' }}</h2>
-        <p>UTF-8 CSV or first Excel sheet with headers. Up to 2 MiB and 2,000 rows.</p>
-        <input hidden ref="input" type="file" accept=".csv,.xlsx" @change="inspect(input?.files?.[0])">
-        <button :disabled="busy" @click="input?.click()">{{ file ? 'Change file' : 'Choose file' }}</button>
-        <button class="plain" :disabled="busy" @click="demo">Try example data</button>
-      </div>
-      <p class="note">Files are processed on this server without an AI provider. Only saved summaries persist. They include frequent words and are visible to everyone with workspace access.</p>
+    <div v-else class="drop" @dragover.prevent @drop.prevent="inspect($event.dataTransfer?.files[0])">
+      <h2>{{ file ? file.name + ' · ' + total + ' rows' : 'Drop CSV / XLSX' }}</h2>
+      <p>UTF-8 CSV or first Excel sheet with headers. Up to 2 MiB and 2,000 rows.</p>
+      <input hidden ref="input" type="file" accept=".csv,.xlsx" @change="inspect(input?.files?.[0])">
+      <button :disabled="busy" @click="input?.click()">{{ file ? 'Change file' : 'Choose file' }}</button>
+      <button class="plain" :disabled="busy" @click="demo">Try example data</button>
+    </div>
+    <a class="method" href="https://github.com/errpenk/KirunaMediaData_Analysis_Visualization#readme" target="_blank" rel="noopener noreferrer">
+      View analysis methods on GitHub <ArrowUpRight :size="16" aria-hidden="true"/>
+    </a>
+    <template v-if="online">
       <form class="actions" v-if="file" @submit.prevent="run">
         <label class="grow">Text column
           <select v-model="column" :disabled="busy" @change="result = undefined"><option v-for="name in headers" :key="name">{{ name }}</option></select>

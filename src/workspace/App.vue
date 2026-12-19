@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { ArrowLeft } from "@lucide/vue";
 import Catalogue from "./Catalogue.vue";
 import Analysis from "./Analysis.vue";
 import Report from "./Report.vue";
@@ -8,6 +9,7 @@ import { request, type Study } from "./api";
 const tabs = ["Catalogue", "Text analysis", "Saved studies"];
 const tab = ref(0);
 const online = ref<boolean>();
+const status = computed(() => online.value === undefined ? "Checking service" : online.value ? "Analysis online" : "Analysis offline");
 const studies = ref<Study[]>([]);
 const current = ref<Study>();
 const error = ref("");
@@ -41,16 +43,15 @@ check();
 <template>
   <header><div class="wrap line">
     <a href="/"><img src="/images/brand/kiruna-archive-logo.png" alt="Kiruna Archive" width="130"></a>
-    <a href="/" class="back">← Back to archive</a>
+    <a href="/" class="back"><ArrowLeft :size="16" aria-hidden="true"/>Back to archive</a>
   </div></header>
-  <main class="wrap">
-    <div class="line heading">
-      <h1>Research workspace</h1>
-      <span class="status" :class="{online}" role="status">{{ online === undefined ? "Checking service" : online ? "Analysis online" : "Analysis offline" }}</span>
+  <main class="wrap" aria-label="Research workspace">
+    <div class="workspace-nav">
+      <nav aria-label="Workspace">
+        <button v-for="(label,i) in tabs" :key="label" :aria-current="tab === i ? 'page' : undefined" @click="tab = i">{{ label }}</button>
+      </nav>
+      <span class="status" :class="{online}" role="status" :title="status">{{ status }}</span>
     </div>
-    <nav aria-label="Workspace">
-      <button v-for="(label,i) in tabs" :key="label" :aria-current="tab === i ? 'page' : undefined" @click="tab = i">{{ label }}</button>
-    </nav>
     <Catalogue v-show="tab === 0" />
     <Analysis v-show="tab === 1" :online="online" @retry="check" />
     <section v-if="tab === 2">

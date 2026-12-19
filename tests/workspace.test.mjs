@@ -54,12 +54,18 @@ test('Standard mode supports search and history without Python', async t => {
   const base = await serve(t,express().use(workspace(store,'')));
   assert.deepEqual(await fetch(base+'/status').then(r=>r.json()),{research:false});
   assert.equal((await fetch(base+'/analyze?fmt=csv',upload)).status,503);
-  for (const q of ['from=2010&to=1900','source=invalid','page=0','q=x&q=y']) {
+  for (const q of ['from=2010&to=1900','year=1799','year=2200','year=1900&year=1901','year=1900&from=1900','source=invalid','page=0','q=x&q=y']) {
     assert.equal((await fetch(base+'/records?'+q)).status,400);
   }
   const page = await fetch(base+'/records?source=inside&page=2').then(r=>r.json());
   assert.equal(page.total,data.inside.EVENTS.length);
   assert.equal(page.page,2);
+  const year = data.inside.EVENTS[0].year;
+  const single = await fetch(base+'/records?source=inside&year='+year).then(r=>r.json());
+  assert.equal(single.total,data.inside.EVENTS.filter(r=>r.year===year).length);
+  assert.ok(single.rows.every(r=>r.year===year && r.source==='inside'));
+  const range = await fetch(base+'/records?source=inside&from='+year+'&to='+year).then(r=>r.json());
+  assert.deepEqual(single,range);
   assert.deepEqual(await fetch(base+'/studies').then(r=>r.json()),[]);
 });
 

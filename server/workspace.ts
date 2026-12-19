@@ -13,8 +13,12 @@ export function workspace(store: ArchiveStore, worker: string) {
   });
 
   api.get('/records', (req,res) => {
-    const {q='', source='', from='1800', to='2199', page='1'} = req.query;
-    if (typeof q !== 'string' || q.length > 200 ||
+    const {q='', source='', year, page='1'} = req.query;
+    // Keep range queries working for older clients.
+    const from = year ?? req.query.from ?? '1800';
+    const to = year ?? req.query.to ?? '2199';
+    if ((year !== undefined && (req.query.from !== undefined || req.query.to !== undefined)) ||
+        typeof q !== 'string' || q.length > 200 ||
         (source !== 'inside' && source !== 'outside' && source !== '') ||
         ![from,to,page].every(n => typeof n === 'string' && /^\d{1,7}$/.test(n)) ||
         +from < 1800 || +to > 2199 || +from > +to || +page < 1) {
