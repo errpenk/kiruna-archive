@@ -316,7 +316,7 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
   await once(provider,'listening');
   const server = spawn(process.execPath, ["server.js"], {
     cwd: new URL("..", import.meta.url),
-    env: { ...process.env, PORT: String(port), ARK_API_KEY: "test-key", ARK_MODEL: "test-model", ARK_ENDPOINT_ID: "", ARK_BASE_URL:`http://127.0.0.1:${provider.address().port}/api/v3` },
+    env: { ...process.env, AI_PROVIDER: "", PORT: String(port), ARK_API_KEY: "test-key", ARK_MODEL: "test-model", ARK_ENDPOINT_ID: "", ARK_BASE_URL:`http://127.0.0.1:${provider.address().port}/api/v3` },
     stdio: "ignore"
   });
 

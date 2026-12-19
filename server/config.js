@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { ArkRuntimeClient } from "@volcengine/ark-runtime";
+import { configureAI } from "./ai.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,31 +10,19 @@ const INDEX_FILE = path.join(PUBLIC_DIR, "index.html");
 const TIMELINE_FILE = path.join(PUBLIC_DIR, "timeline.html");
 
 const PORT = Number(process.env.PORT || 3000);
-const ARK_API_KEY = String(process.env.ARK_API_KEY || "").trim();
-const ARK_BASE_URL = String(process.env.ARK_BASE_URL || "")
-  .trim()
-  .replace(/\/+$/, "");
-const MODEL = String(process.env.ARK_MODEL || process.env.ARK_ENDPOINT_ID || "").trim();
+const ai = configureAI(process.env);
+if (ai.problem && (process.env.AI_PROVIDER || process.env.ARK_API_KEY)) {
+  console.warn(`Archive-only mode. ${ai.problem}.`);
+}
 const MAX_ARCHIVE_HITS = 4;
 const MAX_HISTORY_TURNS = 6;
 const MAX_SOURCE_CARDS = 6;
 const BLOCKED_WEB_DOMAINS = ["reddit.com", "quora.com"];
 const MAX_WEAK_WEB_SOURCES = 8;
 
-const client = ARK_API_KEY
-  ? ArkRuntimeClient.withApiKey(
-      ARK_API_KEY,
-      ARK_BASE_URL
-        ? {
-            baseURL: ARK_BASE_URL
-          }
-        : {}
-    )
-  : null;
-
 export {
   PUBLIC_DIR, INDEX_FILE, TIMELINE_FILE,
-  PORT, ARK_API_KEY, ARK_BASE_URL, MODEL,
+  PORT, ai,
   MAX_ARCHIVE_HITS, MAX_HISTORY_TURNS, MAX_SOURCE_CARDS,
-  BLOCKED_WEB_DOMAINS, MAX_WEAK_WEB_SOURCES, client
+  BLOCKED_WEB_DOMAINS, MAX_WEAK_WEB_SOURCES
 };

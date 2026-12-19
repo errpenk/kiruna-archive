@@ -2,8 +2,7 @@ import { loadArchiveData } from "./lib/archive-data.mjs";
 import { routeState } from "./lib/route-state.mjs";
 import express from "express";
 import {
-  PUBLIC_DIR, INDEX_FILE, PORT, ARK_API_KEY,
-  ARK_BASE_URL, MODEL, MAX_ARCHIVE_HITS, MAX_SOURCE_CARDS
+  PUBLIC_DIR, INDEX_FILE, PORT, ai, MAX_ARCHIVE_HITS, MAX_SOURCE_CARDS
 } from "./server/config.js";
 import { normalizeWhitespace, uniqueBy, getSourceTargetKey } from "./server/shared.js";
 import { searchWeakWeb } from "./server/web.js";
@@ -41,11 +40,13 @@ app.use(express.static(PUBLIC_DIR, { index: false }));
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
-    provider: "ark",
-    model: MODEL,
-    hasArkKey: Boolean(ARK_API_KEY),
-    hasArkModel: Boolean(MODEL),
-    arkBaseUrl: ARK_BASE_URL || null,
+    provider: ai.provider,
+    model: ai.model,
+    aiEnabled: ai.enabled,
+    webSearchEnabled: ai.webSearch,
+    configurationIssue: ai.problem,
+    hasArkKey: ai.hasArkKey,
+    hasArkModel: ai.provider === "ark" && Boolean(ai.model),
     archiveChunks: archiveChunkCount()
   });
 });
@@ -136,12 +137,10 @@ app.post("/api/chat", async (req, res) => {
       web_search_unavailable: result.web_search_unavailable === true
     });
   } catch (error) {
-    const errorMessage = getErrorMessage(error);
-    console.error("Ark chat failed:", errorMessage || error);
+    console.error("AI request failed", ai.provider, Number(error?.status) || "unavailable");
     const archiveHits = searchArchive(question, MAX_ARCHIVE_HITS);
     return res.status(500).json({
       error: "The assistant could not complete the request.",
-      error_detail: errorMessage || undefined,
       answer: buildArchiveOnlyAnswer(
         question,
         archiveHits),

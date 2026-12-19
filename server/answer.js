@@ -1,5 +1,5 @@
 import { archiveSourceFromHit, archiveExcerpts, localizeForQuestion } from "../public/js/archive-search.js";
-import { MODEL, MAX_HISTORY_TURNS, MAX_SOURCE_CARDS, client } from "./config.js";
+import { ai, MAX_HISTORY_TURNS, MAX_SOURCE_CARDS } from "./config.js";
 import {
   normalizeWhitespace, safeDomain, isBlockedWebDomain, uniqueBy, getSourceTargetKey, needsFreshWebContext
 } from "./shared.js";
@@ -55,41 +55,6 @@ function buildProvidedArchiveAnswer(question, sources) {
   }) + "\n\n" + archiveExcerpts(question, sources);
 }
 
-
-
-function modelSupportsReasoning(model) {
-  const normalized = normalizeWhitespace(model).toLowerCase();
-  if (!normalized) return false;
-  return /\b(r1|reason|thinking)\b/.test(normalized);
-}
-
-function buildResponsesUserInput(text) {
-  return [
-    {
-      role: "user",
-      content: [
-        {
-          type: "input_text",
-          text: text.trim()
-        }
-      ]
-    }
-  ];
-}
-
-function buildResponsesRequest(model, overrides = {}) {
-  const request = {
-    model,
-    ...overrides
-  };
-
-  if (modelSupportsReasoning(model)) {
-    request.reasoning = { effort: "low" };
-  }
-
-  return request;
-}
-
 function getErrorMessage(error) {
   return normalizeWhitespace(
     error?.message ||
@@ -101,6 +66,7 @@ function getErrorMessage(error) {
 }
 
 function isWebSearchUnavailableError(error) {
+  if (error?.searchUnavailable) return true;
   const message = getErrorMessage(error).toLowerCase();
   if (!message) return false;
   return (
@@ -208,7 +174,7 @@ function extractWebSources(response) {
   return uniqueBy(sources, (source) => source.url).slice(0, MAX_SOURCE_CARDS);
 }
 
-function buildModelInput(question, history, archiveHits) {
+function buildModelInput(question, history, archiveHits, webSearch = true) {
   const archiveRule = archiveHits.length
     ? "These are candidate records. Use only evidence that directly answers the latest question. Distinguish studies from completed events and planned budgets from actual spending."
     : "No strong local archive matches were found. You should use web search and answer only when you find directly relevant Kiruna-related evidence.";
@@ -230,11 +196,11 @@ function buildModelInput(question, history, archiveHits) {
     "- Use the conversation to resolve follow-up questions. Do not treat earlier answers as evidence.",
     "- Prioritize the local Kiruna archive excerpts when they already answer the question.",
     `- ${archiveRule}`,
-    `- ${freshnessRule}`,
+    webSearch ? `- ${freshnessRule}` : "- Use only supplied archive records. No live search is available. State any gaps in current information.",
     "- Keep the answer concise and factual.",
     "- If you are unsure, say what is uncertain.",
     "- Do not invent dates, figures, quotes, or sources.",
-    "- When web search is used, let the built-in citations remain in the answer.",
+    ...(webSearch ? ["- When web search is used, let the built-in citations remain in the answer."] : []),
     ...buildResponseStyleRules(question)
   ].join("\n");
 }
@@ -269,7 +235,7 @@ function generateProvidedArchiveAnswer(question, providedSources) {
 }
 
 async function generateAnswer(question, history, archiveHits) {
-  if (!client || !MODEL) {
+  if (!ai.enabled || (!ai.webSearch && !archiveHits.length)) {
     if (archiveHits.length) return generateArchiveHitAnswer(question, archiveHits);
     return {
       answer: buildArchiveOnlyAnswer(
@@ -281,43 +247,34 @@ async function generateAnswer(question, history, archiveHits) {
     };
   }
 
-  const request = buildResponsesRequest(MODEL, {
-    instructions:
-      "You are the Kiruna Archive assistant. Help users understand Kiruna, LKAB, urban relocation, heritage, mining, public discourse, Sami land questions, and related topics. Prefer the supplied archive context when it is enough. If you use web search, stay tightly anchored to Kiruna or directly connected LKAB/Norrbotten developments rather than broad Sweden news. Cite multiple sources when possible and never fabricate facts or sources. Reply in the user's language and answer directly without meta framing.",
-    tools: [
-      {
+  function ask(webSearch) {
+    const instructions = "You are the Kiruna Archive assistant. Help users understand Kiruna, LKAB, urban relocation, heritage, mining, public discourse, Sami land questions, and related topics. Never fabricate facts or sources. Reply in the user's language and answer directly without meta framing.";
+    return ai.request({
+      instructions: instructions + (webSearch
+        ? " Prefer the supplied archive context when it is enough. If you use web search, stay tightly anchored to Kiruna or directly connected LKAB/Norrbotten developments. Cite multiple sources when possible."
+        : " Use only the supplied archive records. State any gaps. Never claim to have searched the web."),
+      input: buildModelInput(question, history, archiveHits, webSearch),
+      tools: webSearch ? [{
         type: "web_search",
-        user_location: {
-          type: "approximate",
-          country: "SE",
-          region: "Norrbotten",
-          city: "Kiruna"
-        }
-      }
-    ],
-    tool_choice: "auto",
-    input: buildResponsesUserInput(buildModelInput(question, history, archiveHits))
-  });
+        user_location: { type: "approximate", country: "SE", region: "Norrbotten", city: "Kiruna" }
+      }] : undefined
+    });
+  }
+
   let response;
+  let webSearchUnavailable = false;
   try {
-    response = await client.createResponses(request);
+    response = await ask(ai.webSearch);
   } catch (error) {
-    if (!isWebSearchUnavailableError(error)) throw error;
+    if (!ai.webSearch || !isWebSearchUnavailableError(error)) throw error;
     if (!archiveHits.length) {
       return {
-        answer: "",
-        sources: [],
-        mode: "web-search-unavailable",
-        used_ai: false,
-        error_detail: getErrorMessage(error),
-        web_search_unavailable: true
+        answer: "", sources: [], mode: "web-search-unavailable",
+        used_ai: false, web_search_unavailable: true
       };
     }
-    // Some Ark deployments allow model responses without the web search tool.
-    response = await client.createResponses(buildResponsesRequest(MODEL, {
-      instructions: request.instructions + " Web search is unavailable. Use only the supplied archive records and state any gaps.",
-      input: request.input
-    }));
+    webSearchUnavailable = true;
+    response = await ask(false);
   }
 
   if (response?.error?.message) {
@@ -337,7 +294,7 @@ async function generateAnswer(question, history, archiveHits) {
     mode: webSources.length ? "hybrid" : "archive",
     used_ai: Boolean(answerText),
     error_detail: undefined,
-    web_search_unavailable: false
+    web_search_unavailable: webSearchUnavailable
   };
 }
 

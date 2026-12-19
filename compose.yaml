@@ -7,6 +7,12 @@ services:
     ports:
       - "127.0.0.1:${ARCHIVE_PORT:-3000}:3000"
     environment:
+      AI_PROVIDER: "${AI_PROVIDER:-}"
+      AI_API_KEY: "${AI_API_KEY:-}"
+      AI_MODEL: "${AI_MODEL:-}"
+      AI_BASE_URL: "${AI_BASE_URL:-}"
+      OLLAMA_BASE_URL: "http://host.docker.internal:11434/v1"
+      AI_WEB_SEARCH: "${AI_WEB_SEARCH:-true}"
       ARK_API_KEY: "${ARK_API_KEY:-}"
       ARK_MODEL: "${ARK_MODEL:-}"
       ARK_ENDPOINT_ID: "${ARK_ENDPOINT_ID:-}"

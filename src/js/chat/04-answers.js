@@ -16,6 +16,7 @@
 
   // Cache positive checks only. A timeout during startup should not disable AI for the session.
   let liveChatApiAvailable=false;
+  let chatTimeoutMs=30000;
   async function hasLiveChatApi(){
     if(!canReachChatApi()) return false;
     if(liveChatApiAvailable) return true;
@@ -24,7 +25,8 @@
     try{
       const response=await fetch(new URL('api/health',document.baseURI).pathname,{signal:controller.signal,cache:'no-store'});
       const health=response.ok?await response.json():null;
-      liveChatApiAvailable=health?.hasArkKey===true&&health?.hasArkModel===true;
+      liveChatApiAvailable=health?.aiEnabled ?? (health?.hasArkKey===true && health?.hasArkModel===true);
+      if(health?.provider==='ollama') chatTimeoutMs=120000;
       return liveChatApiAvailable;
     }catch(e){return false;}
     finally{clearTimeout(timer);}
@@ -38,7 +40,7 @@
 
   async function requestAssistantPayload(endpoint,body){
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),30000);
+    const timer=setTimeout(()=>controller.abort(),chatTimeoutMs);
     try{
       const response=await fetch(endpoint,{
         method:'POST',

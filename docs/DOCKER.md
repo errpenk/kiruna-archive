@@ -6,7 +6,7 @@ Install Docker Desktop or Docker Engine with Docker Compose v2. Start Docker and
 docker compose up -d --build --wait
 ```
 
-Open [the archive](http://127.0.0.1:3000/) and try searching for “Kiruna Church” in Chat. Without an Ark key, Chat returns matching excerpts. Map tiles and some browser assets still require internet access.
+Open [the archive](http://127.0.0.1:3000/) and try searching for “Kiruna Church” in Chat. With AI disabled, Chat returns matching excerpts. Map tiles and some browser assets still require internet access.
 
 This setup listens on the local computer only. It has no login or quota controls. Keep the local binding for the trial, especially if you enable a paid API key.
 
@@ -31,13 +31,13 @@ Use existing directories. Relative paths start at the folder containing `compose
 
 Docker mounts these folders read-only. Edit files on the host. The site serves the media and includes archive content in browser files, so only include material intended for visitors. The image excludes the default data, media and `.env`. Use Compose to supply the mounts when running it.
 
-To enable AI answers, set `ARK_API_KEY` and `ARK_MODEL` in `.env`. For an endpoint ID, leave `ARK_MODEL=` empty and set `ARK_ENDPOINT_ID`. A non-empty model takes precedence. Set `ARK_BASE_URL` only for a trusted Ark endpoint. AI requests send the question, recent conversation and matching excerpts to the provider. Keep `.env` private.
+See [Choose the chat provider](AI.md) for Ark, OpenAI, Gemini, DeepSeek, local Ollama and compatible servers. Keep `.env` private.
 
 ## Apply changes
 
 | Change | Command |
 | --- | --- |
-| Port, folder paths or Ark settings in `.env` | `docker compose up -d --wait` |
+| Port, folder paths or AI settings in `.env` | `docker compose up -d --wait` |
 | JSON records in the mounted folder | `docker compose restart archive` |
 | Image or video contents at the same path | Refresh the browser |
 | Application code or dependencies | `docker compose up -d --build --wait` |

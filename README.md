@@ -1,6 +1,6 @@
 # Kiruna Archive
 
-A geographic archive with Map, Time, Gallery, Discourse, and Chat views. Chat uses Ark to answer questions with relevant archive records when configured. Static and offline sessions can still search the archive.
+A geographic archive with Map, Time, Gallery, Discourse, and Chat views. Chat can use a [configurable AI provider](docs/AI.md) to answer questions with relevant archive records. Static and offline sessions can still search the archive.
 
 ## Start with Docker Compose
 
@@ -10,7 +10,7 @@ With Docker running, open a terminal in this repository and run:
 docker compose up -d --build --wait
 ```
 
-Open [Kiruna Archive](http://127.0.0.1:3000/). The default setup is local to this computer and works without an API key. Stop it with `docker compose down`. See [Docker setup](docs/DOCKER.md) to change the port, use your own archive and media, or enable Ark.
+Open [Kiruna Archive](http://127.0.0.1:3000/). The default setup is local to this computer and works without an API key. Stop it with `docker compose down`. See [Docker setup](docs/DOCKER.md) to change the port, use your own archive and media, or enable AI.
 
 ## Start locally with Node.js
 
@@ -22,7 +22,7 @@ npm test
 npm start
 ```
 
-Open `http://localhost:3000/`. No API key is required. To enable AI answers, copy `.env.example` to `.env` and set `ARK_API_KEY` plus `ARK_MODEL` or `ARK_ENDPOINT_ID`. Never commit `.env`.
+Open `http://localhost:3000/`. No API key is required. To enable AI answers, copy `.env.example` to `.env` and follow [Choose the chat provider](docs/AI.md). Never commit `.env`.
 
 ## Maintain data
 
@@ -59,7 +59,7 @@ Use the actual ID printed by `add` when updating or deleting. IDs are permanent 
 
 Chat searches page text/statistics, all Inside/Outside records, and Discourse chart/table data. Browser and server share the search and excerpt logic in `public/js/archive-search.js`. Source cards locate and highlight the matching event, document, section, or chart.
 
-Queries support keywords, years, common word forms, and limited Chinese/Italian topic mappings. With a configured same-origin API, the browser sends the question and recent conversation to the server. The server retrieves relevant records and includes them in the Ark request, even on a direct match. Web search is available to the model for missing or current information. Replies retain links to the matching archive records. The legacy `/api/archive-answer` endpoint still returns excerpts only.
+Queries support keywords, years, common word forms, and limited Chinese/Italian topic mappings. With a configured same-origin API, the browser sends the question and recent conversation to the server. The server retrieves relevant records and includes them in the model request. Supported Ark and OpenAI models can also search the web. Replies retain links to the matching archive records. The legacy `/api/archive-answer` endpoint still returns excerpts only.
 
 If the API is missing, offline, or fails, the browser labels and displays original-language archive excerpts when possible. A reply without locatable archive sources offers a Google search for the original question. Google opens only after consent. Already-loaded local chat works offline. Cold offline loading of the entire site, CDN resources and map tiles is outside this feature.
 
@@ -77,7 +77,7 @@ The included `netlify.toml` runs `npm run netlify:prepare` and publishes `public
 
 ### Railway / Express
 
-Deploy the repository with `npm start`. Set the optional Ark environment variables to enable model answers. The backend loads the same validated JSON and needs a restart/redeploy after data changes.
+Deploy the repository with `npm start`. Set the optional [AI environment variables](docs/AI.md) to enable model answers. The backend loads the same validated JSON and needs a restart/redeploy after data changes.
 
 API endpoints: `GET /api/health`, `POST /api/chat`, `POST /api/archive-answer`, and `POST /api/weak-web-search`. Questions must be non-empty strings up to 4,000 characters; invalid inputs and unknown API routes return JSON errors.
 
