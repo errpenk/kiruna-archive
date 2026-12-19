@@ -49,6 +49,30 @@ export function validateCollection(name: Name, input: unknown) {
     const collection = input as Discourse;
     for (const key of ['charts', 'keywords', 'words', 'tables'] as const) check(collection[key] && typeof collection[key] === 'object', `discourse.${key} is required.`);
     Object.entries(collection.charts).forEach(([id, chart]) => validateChart(chart, id));
+    const counts = collection.coverage;
+    if (counts) {
+      for (const [field, value] of Object.entries(counts)) number(value, field);
+      for (const prefix of ['xp', 'xr', 'rp', 'rr']) {
+        const total = counts[prefix + 'Total'];
+        const source = counts[prefix + 'Source'];
+        const flagged = counts[prefix + 'Flagged'];
+        const scored = collection.charts[prefix + '-sent-donut'].datasets[0].data.reduce((a,b) => a+b, 0);
+        check([total, source, flagged].every(Number.isSafeInteger) && source >= total && total >= scored + flagged,
+          prefix + ': source, collected, flagged and scored counts disagree.');
+        const split = {xp:'xp-year-bar',xr:'xr-year-line',rp:'rp-cat-sent-bar'}[prefix];
+        if (split) {
+          const donut = collection.charts[prefix + '-sent-donut'];
+          const series = collection.charts[split].datasets;
+          check(series.length === donut.labels.length && series.every((s,i) =>
+            s.label === donut.labels[i] && s.data.reduce((a,b) => a+b, 0) === donut.datasets[0].data[i]),
+            split + ': sentiment totals must match the corresponding donut.');
+        }
+      }
+      check(collection.charts['rp-cat-donut'].datasets[0].data.reduce((a,b) => a+b, 0) === counts.rpTotal,
+        'Reddit classifications must cover all post titles.');
+      check(Object.values(collection.tables.rrTopicData).reduce((n,t) => n + (t.records ?? t.total), 0) === counts.rrRelated,
+        'Reddit topic counts must cover all related replies.');
+    }
     for(const [id,keys] of [['xp-kw-cloud',['Positive','Negative']],['rr-kw-cloud',['Positive','Negative','Neutral']]] as const) {
       check(collection.keywords[id] && keys.every(key=>Array.isArray(collection.keywords[id][key])), `${id} must retain its sentiment groups; use empty arrays for empty groups.`);
     }
@@ -77,6 +101,7 @@ export function validateCollection(name: Name, input: unknown) {
       text(topic, 'Topic');
       for (const key of ['total','positive','negative','neutral'] as const) number(row[key], `${topic}.${key}`);
       check(row.positive + row.negative + row.neutral === row.total, `${topic}: positive + negative + neutral must equal total.`);
+      if (row.records !== undefined) number(row.records, topic + '.records', row.total);
       number(row.compound, `${topic}.compound`, -1, 1);
     }
     return collection;
@@ -198,21 +223,21 @@ function normalizeDiscourse(source: Discourse) {
     xrViewTag:source.tables.xrViewTag.map(row=>({t:row.topic,v:row.views})),
     rpSubData:source.tables.rpSubData.map(row=>({s:row.subreddit,c:row.count})),
     rrTopicData:Object.fromEntries(Object.entries(source.tables.rrTopicData).map(([topic,row])=>[topic,
-      {total:row.total,pos:row.positive,neg:row.negative,neu:row.neutral,compound:row.compound}]))
+      {total:row.total,records:row.records ?? row.total,pos:row.positive,neg:row.negative,neu:row.neutral,compound:row.compound}]))
   };
   const data={...source,words,keywords,tables};
   return {...data,charts:discourseCharts(data)};
 }
 export function discourseCharts(data: {
   charts: Discourse['charts'];
-  tables: { xrTagCounts: {t: string; n: number}[]; rrTopicData: Record<string, {compound: number; total: number}> };
+  tables: { xrTagCounts: {t: string; n: number}[]; rrTopicData: Record<string, {compound: number; total: number; records: number}> };
 }) {
   const charts = {...data.charts};
   const tags = data.tables.xrTagCounts;
   charts['xr-tag-bar'] = {labels:tags.map(row => row.t), datasets:[{data:tags.map(row => row.n)}], measure:'count'};
   const topics = Object.entries(data.tables.rrTopicData);
   charts['rr-compound-bar'] = {labels:topics.map(([topic]) => topic), datasets:[{data:topics.map(([,row]) => row.compound)}], measure:'score'};
-  charts['rr-topic-bar'] = {labels:topics.map(([topic]) => topic), datasets:[{data:topics.map(([,row]) => row.total)}], measure:'count'};
+  charts['rr-topic-bar'] = {labels:topics.map(([topic]) => topic), datasets:[{data:topics.map(([,row]) => row.records)}], measure:'count'};
   return charts;
 }
 export async function loadArchiveData(directory = DATA_DIR) {
@@ -230,16 +255,27 @@ export function archiveSummary(data: Awaited<ReturnType<typeof loadArchiveData>>
     startYear:data.inside.RANGE.start, endYear:data.inside.RANGE.end,
     yearSpan:data.inside.RANGE.end-data.inside.RANGE.start
   };
-  let total = 0;
+  const coverage = data.discourse.coverage;
+  for (const key of ['xpSource','xrSource','rpSource','rrSource','fpSource','frSource','facebookReplyRows',
+      'xpAuthors','xpAvgLikes','xpLikes','xpViews','xrHigh','xrFlagged','rpAvgReplies','rpReplies',
+      'rpCommunities','rrRelated','rrHigh','rrFlagged']) {
+    summary[key] = coverage?.[key]?.toLocaleString('en-US') ?? '—';
+  }
+  let total = 0, scored = 0;
   for (const prefix of ['xp','xr','rp','rr']) {
     const chart = data.discourse.charts[prefix + '-sent-donut'];
     const count = chart.datasets[0].data.reduce((sum, value) => sum + value, 0);
-    summary[prefix + 'Total'] = count;
-    total += count;
+    const records = coverage?.[prefix + 'Total'] ?? count;
+    summary[prefix + 'Total'] = records;
+    summary[prefix + 'Scored'] = count;
+    summary[prefix + 'Unscored'] = records - count;
+    total += records;
+    scored += count;
     chart.labels.forEach((label, index) => {
       summary[prefix + label + 'Percent'] = count ? (chart.datasets[0].data[index] / count * 100).toFixed(1) : '0.0';
     });
   }
+  summary.discourseScored = scored.toLocaleString('en-US');
   summary.discourseTotal = total.toLocaleString('en-US');
   return summary;
 }

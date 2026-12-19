@@ -48,6 +48,15 @@
   text-transform:uppercase;letter-spacing:.05em;
 }
 
+.dc-coverage{margin-top:24px;color:var(--dp2);font-size:14px;line-height:1.55}
+.dc-coverage summary{cursor:pointer;color:var(--dblue);width:fit-content}
+.dc-coverage p{margin:12px 0}
+.dc-coverage table{width:100%;max-width:560px;font-variant-numeric:tabular-nums;border-spacing:0}
+.dc-coverage :is(th,td){text-align:right;padding:4px 2px}
+.dc-coverage th:first-child{text-align:left}
+.dc-coverage tbody th{font-weight:400}
+@media(max-width:480px){.dc-coverage table{font-size:12px}}
+
 /* ── Platform nav (sticky, below main nav) ── */
 .dc-nav{
   position:sticky;top:0;z-index:90;

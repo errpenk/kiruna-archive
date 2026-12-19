@@ -25,7 +25,9 @@ for (const [tags] of groups) {
 }
 const html = page.replace(/\{\{archive\.(\w+)\}\}/g, (_match, key) => {
   if (!Object.hasOwn(summary, key)) throw new Error(`Unknown archive summary field: ${key}`);
-  return String(summary[key]);
+  const value = summary[key];
+  return typeof value === "number" && /^(xp|xr|rp|rr)(Total|Scored|Unscored)$/.test(key)
+    ? value.toLocaleString("en-US") : String(value);
 });
 await writeFile(new URL("../public/index.html", import.meta.url), html);
 

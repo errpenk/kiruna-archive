@@ -81,12 +81,12 @@ function initDiscourse(){
     let readings,metadata,scope,index;
     if(isHero){
       readings=[
-        {title:'A shared story',copy:'Kiruna is discussed through both engineering achievement and contested displacement.'},
-        {title:'Replies carry the debate',copy:'The four groups include 1,640 replies and 284 original posts; reactions make up most of the material.'},
+        {title:'What counts as a record?',copy:'Each row with a post title or reply text counts once, including repeated text.'},
+        {title:'Reading sentiment',copy:'Percentages use only the English texts scored by VADER. Unscored rows still count toward the archive total.'},
         {title:'Compare the platforms',copy:'X/Twitter and Reddit are separated into posts and replies so their tones can be read independently.'}
       ];
       metadata=[
-        {title:'Coverage',copy:'2014–2026'},
+        {title:'Coverage',copy:'Four cleaned sheets · one record per text row'},
         {title:'Source platforms',copy:'X/Twitter and Reddit · original posts and replies'},
         {title:'Sample',copy:heroSample}
       ];

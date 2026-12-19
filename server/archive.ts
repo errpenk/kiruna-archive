@@ -85,7 +85,10 @@ function buildDiscourseDataEntries($: cheerio.CheerioAPI, data: Archive["discour
       locationLabel: `Discourse · ${heading}`});
   };
   for (const [id, chart] of Object.entries(data.charts)) {
-    add(id, chart.labels.map((label, index) => `${[label].flat().join(" ")}: ` + chart.datasets.map(dataset =>
+    const collected = id.endsWith("-sent-donut") ? data.coverage?.[id.slice(0, 2) + "Total"] : undefined;
+    const basis = collected === undefined ? "" :
+      `${collected.toLocaleString("en-US")} records collected, ${chart.datasets[0].data.reduce((a,b) => a+b, 0).toLocaleString("en-US")} scored by VADER. `;
+    add(id, basis + chart.labels.map((label, index) => `${[label].flat().join(" ")}: ` + chart.datasets.map(dataset =>
       [dataset.label, dataset.data[index], chart.measure === "count" || chart.measure === "score" ? "" : chart.measure].filter(value => value !== undefined && value !== "").join(" ")
     ).join(", ")).join("; "), {dataKind: "chart", measure: chart.measure});
   }
@@ -95,8 +98,8 @@ function buildDiscourseDataEntries($: cheerio.CheerioAPI, data: Archive["discour
   for (const [id, words] of Object.entries(data.words)) add(id, words.map(item => `${item.w}: ${item.c}`).join("; "));
   add("xr-view-tag", data.tables.xrViewTag.map(row => `${row.t}: ${row.v}`).join("; "));
   add("rp-sub-bars", data.tables.rpSubData.map(row => `${row.s}: ${row.c}`).join("; "));
-  for (const row of data.tables.xrTagSent) add("xr-tag-sent-table", `${row.t}: Total ${row.total}; Positive ${row.pos}; Negative ${row.neg}; Neutral ${row.neu}`);
-  for (const [topic, row] of Object.entries(data.tables.rrTopicData)) add("rr-sent-table", `${topic}: Total ${row.total}; Positive ${row.pos}; Negative ${row.neg}; Neutral ${row.neu}; Compound ${row.compound}`);
+  for (const row of data.tables.xrTagSent) add("xr-tag-sent-table", `${row.t}: Scored ${row.total}; Positive ${row.pos}; Negative ${row.neg}; Neutral ${row.neu}`);
+  for (const [topic, row] of Object.entries(data.tables.rrTopicData)) add("rr-sent-table", `${topic}: Records ${row.records}; Scored ${row.total}; Positive ${row.pos}; Negative ${row.neg}; Neutral ${row.neu}; Compound ${row.compound}`);
 
   return entries;
 }

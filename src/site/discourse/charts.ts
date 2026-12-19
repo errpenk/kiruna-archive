@@ -542,7 +542,7 @@ export function renderCharts() {
         transition:opacity .32s ease ${delay}ms,transform .32s cubic-bezier(.22,1,.36,1) ${delay}ms"
         class="xr-vt-row">
         <span style="width:16px;font-size:var(--text-small);color:#b8c0c8;text-align:right;font-family:var(--font-text);flex-shrink:0">${i+1}</span>
-        <span style="width:138px;font-size:var(--text-small);color:#3a4250;font-weight:500;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${window.KirunaText.escape(item.t)}">${item.t.replace(/_/g,' ')}</span>
+        <span style="width:138px;font-size:var(--text-small);color:#3a4250;font-weight:500;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${window.KirunaText.escape(item.t)}">${window.KirunaText.escape(item.t.replace(/_/g,' '))}</span>
         <div style="flex:1;position:relative;height:2px;background:#f0f1f3;border-radius:1px">
           <div style="position:absolute;left:0;top:0;height:2px;border-radius:1px;
             background:rgba(93,122,150,${alpha});width:0;
@@ -555,7 +555,7 @@ export function renderCharts() {
             left:0;transition:left .7s cubic-bezier(.22,1,.36,1) ${delay+80}ms"
             class="xr-vt-dot" data-w="${pct}"></div>
         </div>
-        <span style="width:36px;font-size:var(--text-small);color:#96a0aa;text-align:right;font-family:var(--font-text);flex-shrink:0">${item.v}</span>
+        <span style="min-width:60px;font-size:var(--text-small);color:#696970;text-align:right;font-family:var(--font-text);flex-shrink:0">${item.v}</span>
       </div>`;
     }).join('');
 
@@ -582,7 +582,7 @@ export function renderCharts() {
     vtObs.observe(xrVtEl);
   }
   const xrKw=D.keywords['xr-kw-cloud'];
-  kwCloud('xr-kw-cloud','xr-kw-tabs',xrKw,'All (English)',cBrand);
+  kwCloud('xr-kw-cloud','xr-kw-tabs',xrKw,Object.keys(xrKw)[0],cBrand);
   radialSpoke('xr-pos-words',D.words['xr-pos-words'],cPos);
   radialSpoke('xr-neg-words',D.words['xr-neg-words'],cNeg);
   stackedPills('xr-top-bars',D.words['xr-top-bars'],cBrand);
@@ -684,14 +684,14 @@ export function renderCharts() {
     options:{
       ...hBarOpts(),
       scales:{
-        x:{ grid:{color:gridC}, border:{display:false}, min:-0.4, max:0.6, ticks:{color:textC} },
+        x:{ grid:{color:gridC}, border:{display:false}, suggestedMin:-0.4, suggestedMax:0.6, ticks:{color:textC} },
         y:{ grid:{display:false}, ticks:{font:{size:12},color:textC} }
       }
     }
   });
   mkChart('rr-topic-bar',{type:'bar',
     data:{labels:Object.keys(rrTopicData),datasets:[{
-      data:Object.values(rrTopicData).map(d=>d.total),
+      data:D.charts['rr-topic-bar'].datasets[0].data,
       backgroundColor: Object.values(rrTopicData).map((_,i,arr)=>{
         const t = i/arr.length;
         return `rgba(93,122,150,${(0.88-t*0.42).toFixed(2)})`;
@@ -711,7 +711,7 @@ export function renderCharts() {
     rrTbody.innerHTML+=`<tr><td style="font-weight:500">${window.KirunaText.escape(topic)}</td><td>${d.total}</td><td style="color:${cPos}">${d.pos}</td><td style="color:${cNeg}">${d.neg}</td><td>${tone}</td><td><div style="display:flex;gap:1px;height:6px;width:54px;border-radius:3px;overflow:hidden"><div style="width:${pw}px;height:100%;background:${cPos}"></div><div style="width:${nuw}px;height:100%;background:${cNeu}"></div><div style="width:${nw}px;height:100%;background:${cNeg}"></div></div></td></tr>`;
   });
   const rrKw=D.keywords['rr-kw-cloud'];
-  kwCloud('rr-kw-cloud','rr-kw-tabs',rrKw,'All Topics',cReddit);
+  kwCloud('rr-kw-cloud','rr-kw-tabs',rrKw,Object.keys(rrKw)[0],cReddit);
   radialSpoke('rr-pos-words',rrKw['Positive'],cPos);
   radialSpoke('rr-neg-words',rrKw['Negative'],cNeg);
   radialSpoke('rr-neu-words',rrKw['Neutral'],cNeu);

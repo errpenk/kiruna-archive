@@ -74,7 +74,7 @@ small { font-size:var(--text-small); line-height:1.4; color:var(--quiet); text-t
 .pager span { min-width:48px; text-align:center }
 .drop,.empty { text-align:center; background:#fff; padding:34px 18px; border-radius:8px; overflow-wrap:anywhere }
 .drop { border:1px dashed #aaa }
-.sheet-guide { display:block; width:min(340px,100%); height:auto; margin:0 auto 22px; color:#111 }
+.sheet-guide { display:block; width:min(442px,100%); height:auto; margin:0 auto 22px; color:#111 }
 .drop p { font-size:var(--text-nav); line-height:1.65 }
 .drop h2,.empty h2 { margin:10px 0 }
 .drop-actions { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:20px; flex-wrap:wrap }

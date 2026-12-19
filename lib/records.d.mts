@@ -35,6 +35,7 @@ export interface Chart {
 export interface Keyword { word: string; count: number }
 interface Sentiment { total: number; positive: number; negative: number; neutral: number }
 export interface Discourse {
+  coverage?: Record<string, number>;
   charts: Record<string, Chart>;
   words: Record<string, Keyword[]>;
   keywords: Record<string, Record<string, Keyword[]>>;
@@ -43,7 +44,7 @@ export interface Discourse {
     xrViewTag: { topic: string; views: number }[];
     rpSubData: { subreddit: string; count: number }[];
     xrTagSent: (Sentiment & { topic: string })[];
-    rrTopicData: Record<string, Sentiment & { compound: number }>;
+    rrTopicData: Record<string, Sentiment & { compound: number; records?: number }>;
   };
 }
 

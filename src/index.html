@@ -332,7 +332,7 @@
       <!-- Hero -->
       <div class="dc-hero">
         <h1 id="digital-discourse-target">How the world talks<br>about <em>Kiruna</em></h1>
-        <p class="dc-hero-lead">A sentiment and keyword analysis across X/Twitter and Reddit, spanning twelve years of public conversation. From engineering marvel to contested displacement — {{archive.discourseTotal}} posts, replies, examined by platform, topic and tone.</p>
+        <p class="dc-hero-lead">The archive contains {{archive.discourseTotal}} posts and replies from X and Reddit. VADER scored {{archive.discourseScored}} texts identified as English. Sentiment percentages and keyword rankings use this smaller sample.</p>
         <div class="dc-hero-stats">
           <div class="dc-hs"><span class="dc-hs-n">{{archive.xpTotal}}</span><span class="dc-hs-l">X Original Posts</span></div>
           <div class="dc-hs"><span class="dc-hs-n">{{archive.xrTotal}}</span><span class="dc-hs-l">X Replies</span></div>
@@ -340,6 +340,21 @@
           <div class="dc-hs"><span class="dc-hs-n">{{archive.rrTotal}}</span><span class="dc-hs-l">Reddit Replies</span></div>
           <div class="dc-hs"><span class="dc-hs-n">{{archive.discourseTotal}}</span><span class="dc-hs-l">Total Records</span></div>
         </div>
+        <details class="dc-coverage">
+          <summary>How the records were counted</summary>
+          <p>Each nonempty title or text in the four cleaned sheets counts once. Repeated texts remain separate rows. The paired platform files contain the same two sheets, so we count each sheet once.</p>
+          <table>
+            <thead><tr><th>Dataset</th><th>Platform file</th><th>Cleaned</th><th>Scored</th></tr></thead>
+            <tbody>
+              <tr><th>X posts</th><td>{{archive.xpSource}}</td><td>{{archive.xpTotal}}</td><td>{{archive.xpScored}}</td></tr>
+              <tr><th>X replies</th><td>{{archive.xrSource}}</td><td>{{archive.xrTotal}}</td><td>{{archive.xrScored}}</td></tr>
+              <tr><th>Reddit titles</th><td>{{archive.rpSource}}</td><td>{{archive.rpTotal}}</td><td>{{archive.rpScored}}</td></tr>
+              <tr><th>Reddit replies</th><td>{{archive.rrSource}}</td><td>{{archive.rrTotal}}</td><td>{{archive.rrScored}}</td></tr>
+            </tbody>
+          </table>
+          <p>The cleaned workbook retains {{archive.xrFlagged}} X replies and {{archive.rrFlagged}} Reddit replies flagged for deletion. Sentiment and keyword analysis skip those rows, removal notices and texts the language detector does not identify as English. Short texts may be misidentified.</p>
+          <p>Facebook is separate. Its platform sheets contain {{archive.fpSource}} post records and {{archive.facebookReplyRows}} replies, including {{archive.frSource}} with text. The workbook has no corresponding cleaned Facebook sheets.</p>
+        </details>
       </div>
 
       <!-- Platform nav -->
@@ -382,23 +397,23 @@
       <div class="dc-platform-panel on" id="dc-panel-xpost">
 
         <div class="dc-section dc-rv" id="dc-sec-xpost-overview" data-label="Overview">
-          <h2 class="dc-h2">{{archive.xpTotal}} posts, 112 voices — mostly in awe</h2>
-          <p class="dc-p">X/Twitter's coverage of Kiruna is driven by a small but highly engaged set of accounts. The dominant tone is neutral-to-positive, with posts about the church relocation and engineering feat generating the highest likes and views by a significant margin. Negative posts — centred on rare earth dependency and forced displacement — appear mostly in 2025 as the new impact zone was announced.</p>
+          <h2 class="dc-h2">{{archive.xpTotal}} posts from {{archive.xpAuthors}} X accounts</h2>
+          <p class="dc-p">The cleaned sheet contains {{archive.xpTotal}} of the {{archive.xpSource}} post rows in the X file. It records likes for {{archive.xpLikes}} of them. The average uses those observations and leaves missing counts out.</p>
           <div class="dc-cards">
-            <div class="dc-card-stat"><span class="dc-card-n">{{archive.xpTotal}}</span><span class="dc-card-l">Original posts · 2014–2026</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n orange">54.6</span><span class="dc-card-l">Avg. likes per post</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n">318K</span><span class="dc-card-l">Top post view count</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n">{{archive.xpTotal}}</span><span class="dc-card-l">Original posts</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n orange">{{archive.xpAvgLikes}}</span><span class="dc-card-l">Avg. recorded likes</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n">{{archive.xpViews}}</span><span class="dc-card-l">Highest recorded views</span></div>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-xpost-sentiment" data-label="Sentiment Analysis">
-          <h2 class="dc-h2">Overwhelmingly neutral, but positivity earns engagement</h2>
-          <p class="dc-p">{{archive.xpNeutralPercent}}% of posts are neutral — informational shares and news links. But positive posts average <strong>91.2 likes</strong>, over twice the neutral average of 42.5. The data suggests emotional reactions to Kiruna's story are disproportionately rewarded by the algorithm.</p>
+          <h2 class="dc-h2">How sentiment varies by year</h2>
+          <p class="dc-p">VADER scored {{archive.xpScored}} posts, of which {{archive.xpNeutralPercent}}% were neutral. Another {{archive.xpUnscored}} posts have no sentiment score. The yearly chart shows how many scored posts appeared in each year represented.</p>
 
           <div class="dc-three-col-wrap"><div class="dc-three-col-inner"><div class="dc-three-col">
             <div class="dc-chart-card">
               <div class="dc-chart-title">Sentiment Distribution</div>
-              <div class="dc-chart-desc">Share of {{archive.xpTotal}} posts by VADER classification · 2014–2026</div>
+              <div class="dc-chart-desc">{{archive.xpScored}} scored posts out of {{archive.xpTotal}} collected</div>
               <div class="dc-legend">
                 <span><span class="dc-ldot" style="background:#6b9e8f"></span>Positive {{archive.xpPositivePercent}}%</span>
                 <span><span class="dc-ldot" style="background:#9eaab4"></span>Neutral {{archive.xpNeutralPercent}}%</span>
@@ -408,20 +423,20 @@
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Avg. Likes by Sentiment</div>
-              <div class="dc-chart-desc">Emotional posts attract significantly more engagement than neutral shares</div>
+              <div class="dc-chart-desc">Average among scored posts with recorded likes</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="xp-eng-bar"></canvas></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Sentiment by Year</div>
-              <div class="dc-chart-desc">Surge in all categories in 2025 following church relocation and new impact zone announcement</div>
+              <div class="dc-chart-desc">Scored posts grouped by publication year</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="xp-year-bar"></canvas></div>
             </div>
           </div></div><div class="dc-drag-hint"><div class="dc-drag-hint-track"><div class="dc-drag-hint-thumb"></div></div><span>drag to explore</span></div></div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-xpost-language" data-label="Language">
-          <h2 class="dc-h2">Keywords: relocation dominates, church captures hearts</h2>
-          <p class="dc-p">The word "kiruna" appears 171 times — but "relocation" (125) and "church" (58) reveal what aspects of the story capture attention most. Positive posts cluster around heritage and engineering vocabulary; negative posts introduce terms like "dependency", "forced" and "demolished".</p>
+          <h2 class="dc-h2">How posts describe the move</h2>
+          <p class="dc-p">Compare words in posts about the church, the town and the mine. The rankings count every occurrence, so one post can contribute the same word more than once.</p>
 
           <div class="dc-kw-wrap">
             <div class="dc-kw-tabs" id="xp-kw-tabs"></div>
@@ -431,19 +446,19 @@
           <div class="dc-two-col">
             <div class="dc-chart-card">
               <div class="dc-chart-title" style="color:#4a7c6f">Positive post keywords</div>
-              <div class="dc-chart-desc">Heritage, achievement and wonder vocabulary dominate positive framing</div>
+              <div class="dc-chart-desc">Words in posts with a positive VADER score</div>
               <div id="xp-pos-words" class="dc-spoke-wrap"></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title" style="color:#a05252">Negative post keywords</div>
-              <div class="dc-chart-desc">Displacement, resource extraction and loss signal critical framing</div>
+              <div class="dc-chart-desc">Words in posts with a negative VADER score</div>
               <div id="xp-neg-words" class="dc-spoke-wrap"></div>
             </div>
           </div>
 
           <div class="dc-pill-wrap dc-rv" id="xp-top-bars-wrap">
             <div class="dc-pill-card-title">Top 25 global keywords</div>
-            <div class="dc-pill-card-desc">Ranked by frequency across all {{archive.xpTotal}} posts regardless of sentiment</div>
+            <div class="dc-pill-card-desc">Frequency across {{archive.xpScored}} scored X posts</div>
             <div id="xp-top-bars" class="dc-bar-grid"></div>
           </div>
         </div>
@@ -456,23 +471,23 @@
       <div class="dc-platform-panel" id="dc-panel-xreply">
 
         <div class="dc-section dc-rv" id="dc-sec-xreply-overview" data-label="Overview">
-          <h2 class="dc-h2">{{archive.xrTotal}} replies across 13 years — curiosity is the dominant mode</h2>
-          <p class="dc-p">Reply threads on X show a public in learning mode: the single largest topic tag is <strong>Question_Curiosity</strong> (153 replies), followed by Religious Discussion around the church move. 79% of replies are in English, with 18% in Swedish — reflecting an international audience engaging with a local story.</p>
+          <h2 class="dc-h2">{{archive.xrTotal}} replies on X</h2>
+          <p class="dc-p">The cleaned sheet contains {{archive.xrTotal}} of the {{archive.xrSource}} reply rows in the X file. The workbook marks {{archive.xrHigh}} as high value and recommends removing {{archive.xrFlagged}}. Both labels remain visible in the record counts.</p>
           <div class="dc-cards">
-            <div class="dc-card-stat"><span class="dc-card-n">{{archive.xrTotal}}</span><span class="dc-card-l">Reply posts analysed</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n orange">212</span><span class="dc-card-l">High-value (Kiruna Score ≥ 4)</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n">EN · SV · ES</span><span class="dc-card-l">Languages: 79% · 18% · 3%</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n">{{archive.xrTotal}}</span><span class="dc-card-l">Replies collected</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n orange">{{archive.xrHigh}}</span><span class="dc-card-l">Marked high value</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n">{{archive.xrScored}}</span><span class="dc-card-l">Scored replies</span></div>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-xreply-sentiment" data-label="Sentiment Analysis">
-          <h2 class="dc-h2">Mostly neutral — but negativity attracts the most likes</h2>
-          <p class="dc-p">An unusual inversion: negative replies average <strong>13.5 likes</strong> vs 4.5 for positive ones. Neutral replies dominate at {{archive.xrNeutralPercent}}%, but the small negative cohort ({{archive.xrNegativePercent}}%) is highly visible. The 2025 spike across all sentiment categories mirrors the real-world peak in coverage following the church move.</p>
+          <h2 class="dc-h2">Sentiment in the replies</h2>
+          <p class="dc-p">VADER scored {{archive.xrScored}} replies. Of these, {{archive.xrPositivePercent}}% were positive, {{archive.xrNeutralPercent}}% neutral and {{archive.xrNegativePercent}}% negative. The other {{archive.xrUnscored}} replies are outside these percentages.</p>
 
           <div class="dc-three-col-wrap"><div class="dc-three-col-inner"><div class="dc-three-col">
             <div class="dc-chart-card">
               <div class="dc-chart-title">Sentiment Distribution</div>
-              <div class="dc-chart-desc">Share of {{archive.xrTotal}} X reply posts · EN 79% · SV 18% · ES 3%</div>
+              <div class="dc-chart-desc">{{archive.xrScored}} scored replies out of {{archive.xrTotal}} collected</div>
               <div class="dc-legend">
                 <span><span class="dc-ldot" style="background:#6b9e8f"></span>Positive {{archive.xrPositivePercent}}%</span>
                 <span><span class="dc-ldot" style="background:#9eaab4"></span>Neutral {{archive.xrNeutralPercent}}%</span>
@@ -482,33 +497,33 @@
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Avg. Likes by Sentiment</div>
-              <div class="dc-chart-desc">Negative replies outperform positive ones in engagement — a contrarian signal</div>
+              <div class="dc-chart-desc">Average among scored replies with recorded likes</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="xr-likes-bar"></canvas></div>
             </div>
             <div class="dc-chart-card">
-              <div class="dc-chart-title">Volume by Year</div>
-              <div class="dc-chart-desc">2025 accounts for the majority of all replies — driven by church relocation coverage</div>
+              <div class="dc-chart-title">Scored replies by year</div>
+              <div class="dc-chart-desc">Scored replies grouped by year, with incomplete dates shown separately</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="xr-year-line"></canvas></div>
             </div>
           </div></div><div class="dc-drag-hint"><div class="dc-drag-hint-track"><div class="dc-drag-hint-thumb"></div></div><span>drag to explore</span></div></div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-xreply-topics" data-label="Topic Analysis">
-          <h2 class="dc-h2">What people actually ask about: questions, religion, mining</h2>
-          <p class="dc-p">The topic breakdown reveals the layers of public fascination. Curiosity questions ("How much does it cost?", "How far did it move?") dominate, but close behind is religious discourse prompted by moving the 1912 church — a moment that resonated globally. Mining and mineral topics attract the most complex sentiment mix.</p>
+          <h2 class="dc-h2">What readers ask about</h2>
+          <p class="dc-p">The workbook assigns tags for questions, religion, mining and other subjects. It also labels short reactions and entries with little text. A reply can have several tags, so the counts overlap.</p>
 
           <div class="dc-two-col-chart-table">
             <div class="dc-chart-card">
               <div class="dc-chart-title">Replies per topic tag (top 12)</div>
-              <div class="dc-chart-desc">Question_Curiosity is the single largest category — the public wants to understand the mechanics</div>
+              <div class="dc-chart-desc">All reply rows, including those with multiple tags</div>
               <div class="dc-chart-canvas" style="min-height:280px"><canvas id="xr-tag-bar"></canvas></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Sentiment × topic breakdown</div>
-              <div class="dc-chart-desc">Positive_Reaction posts are nearly unanimously positive; Question_Curiosity is almost entirely neutral</div>
+              <div class="dc-chart-desc">Scored English replies within the leading tags</div>
               <div class="dc-tbl-wrap">
                 <table class="dc-tbl" id="xr-tag-sent-table">
-                  <thead><tr><th>Topic Tag</th><th>Total</th><th style="color:#4a7c6f">Pos</th><th style="color:#a05252">Neg</th><th>Pos%</th><th>Split</th></tr></thead>
+                  <thead><tr><th>Topic Tag</th><th>Scored</th><th style="color:#4a7c6f">Pos</th><th style="color:#a05252">Neg</th><th>Pos%</th><th>Split</th></tr></thead>
                   <tbody></tbody>
                 </table>
               </div>
@@ -517,14 +532,14 @@
 
           <div class="dc-chart-card dc-rv" style="border:none;padding:20px 0;box-shadow:none;background:transparent;cursor:default!important" data-no-zoom="1">
             <div class="dc-chart-title">Avg. views by topic tag</div>
-            <div class="dc-chart-desc">Tourism and church content generate the highest reach — heritage topics outperform technical ones</div>
+            <div class="dc-chart-desc">Average across replies with a recorded view count for each tag</div>
             <div id="xr-view-tag" class="dc-bar-grid"></div>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-xreply-language" data-label="Language">
-          <h2 class="dc-h2">Church, movement and wonder — English reply vocabulary</h2>
-          <p class="dc-p">The church is the dominant single noun (43 mentions) — far more than "mine" (25) or "sweden" (20). The positive vocabulary is saturated with superlatives: "amazing", "love", "beautiful". The negative set is strikingly thin but concentrated on tragedy, loss and the weight of memory.</p>
+          <h2 class="dc-h2">Words in X replies</h2>
+          <p class="dc-p">The rankings count words in the {{archive.xrScored}} scored replies. Choose a tag to see which words recur in that group.</p>
 
           <div class="dc-kw-wrap">
             <div class="dc-kw-tabs" id="xr-kw-tabs"></div>
@@ -534,19 +549,19 @@
           <div class="dc-two-col">
             <div class="dc-chart-card">
               <div class="dc-chart-title" style="color:#4a7c6f">Positive reply keywords</div>
-              <div class="dc-chart-desc">Superlatives and emotional language — the church move triggered global wonder</div>
+              <div class="dc-chart-desc">Words in replies with a positive VADER score</div>
               <div id="xr-pos-words" class="dc-spoke-wrap"></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title" style="color:#a05252">Negative reply keywords</div>
-              <div class="dc-chart-desc">Tragedy, fire, cost — a smaller but emotionally loaded vocabulary</div>
+              <div class="dc-chart-desc">Words in replies with a negative VADER score</div>
               <div id="xr-neg-words" class="dc-spoke-wrap"></div>
             </div>
           </div>
 
           <div class="dc-pill-wrap dc-rv" id="xr-top-bars-wrap">
             <div class="dc-pill-card-title">Top 25 global keywords</div>
-            <div class="dc-pill-card-desc">Ranked by raw frequency across all English-language reply posts</div>
+            <div class="dc-pill-card-desc">Frequency across {{archive.xrScored}} scored X replies</div>
             <div id="xr-top-bars" class="dc-bar-grid"></div>
           </div>
         </div>
@@ -560,23 +575,23 @@
       <div class="dc-platform-panel" id="dc-panel-rpost">
 
         <div class="dc-section dc-rv" id="dc-sec-rpost-overview" data-label="Overview">
-          <h2 class="dc-h2">{{archive.rpTotal}} posts, 38 subreddits — relocation stories drive discussion</h2>
-          <p class="dc-p">Reddit's Kiruna coverage is more distributed than X — spread across 38 distinct subreddits from r/europe to r/megalophobia. City and church relocation narratives account for 53% of all posts, followed by place, photo and travel content. The platform skews toward neutral framing with occasional spikes of awe or concern.</p>
+          <h2 class="dc-h2">{{archive.rpTotal}} titles across {{archive.rpCommunities}} subreddits</h2>
+          <p class="dc-p">The cleaned sheet contains {{archive.rpTotal}} of the {{archive.rpSource}} titles in the Reddit file. Repeated links count once per row. Only {{archive.rpReplies}} rows have a recorded reply count, which is the basis for the average below.</p>
           <div class="dc-cards">
-            <div class="dc-card-stat"><span class="dc-card-n">{{archive.rpTotal}}</span><span class="dc-card-l">Reddit posts analysed</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n orange">51.2</span><span class="dc-card-l">Avg. replies per post</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n">38</span><span class="dc-card-l">Unique subreddits</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n">{{archive.rpTotal}}</span><span class="dc-card-l">Titles collected</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n orange">{{archive.rpAvgReplies}}</span><span class="dc-card-l">Avg. recorded replies</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n">{{archive.rpCommunities}}</span><span class="dc-card-l">Unique subreddits</span></div>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rpost-sentiment" data-label="Sentiment Analysis">
-          <h2 class="dc-h2">82% neutral titles — emotional posts generate equal reply counts</h2>
-          <p class="dc-p">Reddit post titles are overwhelmingly neutral ({{archive.rpNeutralPercent}}%) — most are factual links or image shares. Yet positive and neutral posts generate statistically similar reply volumes (54.9 vs 54.6), while negative posts attract fewer replies (12.0), suggesting the community engages with fact-sharing more than with critical framings.</p>
+          <h2 class="dc-h2">The tone of Reddit titles</h2>
+          <p class="dc-p">VADER scored {{archive.rpScored}} titles. {{archive.rpNeutralPercent}}% were neutral. Another {{archive.rpUnscored}} titles have no score. The reply counts below come from the posts themselves and can exceed the number of comments collected.</p>
 
           <div class="dc-three-col-wrap"><div class="dc-three-col-inner"><div class="dc-three-col">
             <div class="dc-chart-card">
               <div class="dc-chart-title">Sentiment Distribution</div>
-              <div class="dc-chart-desc">Share of {{archive.rpTotal}} Reddit post titles by VADER classification</div>
+              <div class="dc-chart-desc">{{archive.rpScored}} scored titles out of {{archive.rpTotal}} collected</div>
               <div class="dc-legend">
                 <span><span class="dc-ldot" style="background:#6b9e8f"></span>Positive {{archive.rpPositivePercent}}%</span>
                 <span><span class="dc-ldot" style="background:#9eaab4"></span>Neutral {{archive.rpNeutralPercent}}%</span>
@@ -586,30 +601,30 @@
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Avg. replies by sentiment</div>
-              <div class="dc-chart-desc">Positive and neutral posts attract similar reply volumes — both far above negative</div>
+              <div class="dc-chart-desc">Average among scored titles with a recorded reply count</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="rp-replies-bar"></canvas></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Sentiment by category</div>
-              <div class="dc-chart-desc">Relocation narratives carry the most negative sentiment; travel posts skew positive</div>
+              <div class="dc-chart-desc">Scored titles grouped by relevance to Kiruna</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="rp-cat-sent-bar"></canvas></div>
             </div>
           </div></div><div class="dc-drag-hint"><div class="dc-drag-hint-track"><div class="dc-drag-hint-thumb"></div></div><span>drag to explore</span></div></div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rpost-communities" data-label="Communities">
-          <h2 class="dc-h2">r/europe and r/pics lead — visual content spreads furthest</h2>
-          <p class="dc-p">The top subreddits reveal how differently Kiruna is framed across communities: r/europe reads it as urban policy, r/pics sees a striking image, r/urbanplanning dissects the logistics. Visual subreddits (r/pics, r/CityPorn) generate comparable engagement to explicitly political ones.</p>
+          <h2 class="dc-h2">Which communities discuss Kiruna?</h2>
+          <p class="dc-p">The workbook distinguishes titles about relocation from those indirectly related to Kiruna and those marked unrelated. The community ranking uses the subreddit in each post link.</p>
 
           <div class="dc-two-col-chart-table">
             <div class="dc-chart-card">
               <div class="dc-chart-title">Post category breakdown</div>
-              <div class="dc-chart-desc">City/church relocation accounts for 53% of all posts — the defining frame on Reddit</div>
+              <div class="dc-chart-desc">All {{archive.rpTotal}} titles, including those without a sentiment score</div>
               <div class="dc-chart-canvas" style="height:260px"><canvas id="rp-cat-donut"></canvas></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Top 10 subreddits by post count</div>
-              <div class="dc-chart-desc">r/europe leads with 13 posts; image-sharing communities cluster in the top 5</div>
+              <div class="dc-chart-desc">Number of title rows per community</div>
               <div class="dc-tbl-wrap" style="display:flex;align-items:center;">
                 <div id="rp-sub-bars" class="dc-bar-grid" style="width:100%"></div>
               </div>
@@ -618,8 +633,8 @@
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rpost-language" data-label="Language">
-          <h2 class="dc-h2">Titles: kiruna, sweden, church — and then the mine</h2>
-          <p class="dc-p">Reddit title language is direct and geographically anchored. "Kiruna" (99), "sweden" (86) and "church" (44) dominate across all categories. Positive titles use words of surprise and beauty; negative titles reach for verbs of destruction — "torn", "swallowed", "destroyed".</p>
+          <h2 class="dc-h2">Words in Reddit titles</h2>
+          <p class="dc-p">Compare the vocabulary of directly and indirectly related titles. The rankings count each use of a word in the {{archive.rpScored}} scored titles.</p>
 
           <div class="dc-kw-wrap">
             <div class="dc-kw-tabs" id="rp-kw-tabs"></div>
@@ -629,19 +644,19 @@
           <div class="dc-two-col">
             <div class="dc-chart-card">
               <div class="dc-chart-title" style="color:#4a7c6f">Positive title keywords</div>
-              <div class="dc-chart-desc">Wonder and beauty — positive Reddit titles frame Kiruna as a place worth celebrating</div>
+              <div class="dc-chart-desc">Words in titles with a positive VADER score</div>
               <div id="rp-pos-words" class="dc-spoke-wrap"></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title" style="color:#a05252">Negative title keywords</div>
-              <div class="dc-chart-desc">Destructive verbs and loss language — critical posts foreground the human cost</div>
+              <div class="dc-chart-desc">Words in titles with a negative VADER score</div>
               <div id="rp-neg-words" class="dc-spoke-wrap"></div>
             </div>
           </div>
 
           <div class="dc-pill-wrap dc-rv" id="rp-top-bars-wrap">
             <div class="dc-pill-card-title">Top 25 global keywords</div>
-            <div class="dc-pill-card-desc">Across all {{archive.rpTotal}} posts regardless of category or sentiment</div>
+            <div class="dc-pill-card-desc">Frequency across {{archive.rpScored}} scored Reddit titles</div>
             <div id="rp-top-bars" class="dc-bar-grid"></div>
           </div>
         </div>
@@ -654,23 +669,23 @@
       <div class="dc-platform-panel" id="dc-panel-rreply">
 
         <div class="dc-section dc-rv" id="dc-sec-rreply-overview" data-label="Overview">
-          <h2 class="dc-h2">{{archive.rrTotal}} replies, 8 topic clusters — relocation divides opinion</h2>
-          <p class="dc-p">Reddit replies offer the deepest window into public opinion on Kiruna. Unlike posts or X replies, reply threads allow extended discussion — and the data shows a community far more divided than surface-level post titles suggest. Relocation threads attract the most negative compound scores; tourism and Sami culture discussions are the most positive.</p>
+          <h2 class="dc-h2">{{archive.rrTotal}} replies on Reddit</h2>
+          <p class="dc-p">The cleaned sheet contains {{archive.rrTotal}} of the {{archive.rrSource}} replies in the Reddit file. It marks {{archive.rrRelated}} as related to Kiruna. Rows with flags but no comment text are excluded.</p>
           <div class="dc-cards">
-            <div class="dc-card-stat"><span class="dc-card-n">{{archive.rrTotal}}</span><span class="dc-card-l">Replies analysed</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n orange">472</span><span class="dc-card-l">High-value (score ≥ 4)</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n">3.80</span><span class="dc-card-l">Avg. Kiruna relevance score (1–5)</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n">{{archive.rrTotal}}</span><span class="dc-card-l">Replies collected</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n orange">{{archive.rrHigh}}</span><span class="dc-card-l">High value (score ≥ 4)</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n">{{archive.rrRelated}}</span><span class="dc-card-l">Related to Kiruna</span></div>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rreply-sentiment" data-label="Sentiment Analysis">
-          <h2 class="dc-h2">Nearly a quarter negative — the most contested platform</h2>
-          <p class="dc-p">Reddit replies show the most balanced sentiment of any dataset: {{archive.rrPositivePercent}}% positive, {{archive.rrNeutralPercent}}% neutral, and <strong>{{archive.rrNegativePercent}}% negative</strong> — far higher than X posts (7.8%) or X replies (2.5%). An unexpected finding: negative replies average the <em>highest</em> likes (25.1), suggesting critical views resonate strongly with the upvoting community.</p>
+          <h2 class="dc-h2">Sentiment in Reddit comments</h2>
+          <p class="dc-p">VADER scored {{archive.rrScored}} replies. Of these, {{archive.rrPositivePercent}}% were positive, {{archive.rrNeutralPercent}}% neutral and {{archive.rrNegativePercent}}% negative. The other {{archive.rrUnscored}} replies have no score.</p>
 
           <div class="dc-three-col-wrap"><div class="dc-three-col-inner"><div class="dc-three-col">
             <div class="dc-chart-card">
               <div class="dc-chart-title">Sentiment Distribution</div>
-              <div class="dc-chart-desc">{{archive.rrTotal}} replies — the most negative sentiment profile of any dataset in this study</div>
+              <div class="dc-chart-desc">{{archive.rrScored}} scored replies out of {{archive.rrTotal}} collected</div>
               <div class="dc-legend">
                 <span><span class="dc-ldot" style="background:#6b9e8f"></span>Positive {{archive.rrPositivePercent}}%</span>
                 <span><span class="dc-ldot" style="background:#9eaab4"></span>Neutral {{archive.rrNeutralPercent}}%</span>
@@ -680,38 +695,38 @@
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Avg. likes by sentiment</div>
-              <div class="dc-chart-desc">Negative replies attract the most upvotes — critical voices are amplified</div>
+              <div class="dc-chart-desc">Average recorded likes for each sentiment</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="rr-likes-bar"></canvas></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Compound sentiment by topic</div>
-              <div class="dc-chart-desc">VADER compound score per topic cluster (−1 = most negative, +1 = most positive)</div>
+              <div class="dc-chart-desc">Mean VADER compound score among scored replies, from −1 to +1</div>
               <div class="dc-chart-canvas" style="min-height:220px"><canvas id="rr-compound-bar"></canvas></div>
             </div>
           </div></div><div class="dc-drag-hint"><div class="dc-drag-hint-track"><div class="dc-drag-hint-thumb"></div></div><span>drag to explore</span></div></div>
 
           <div class="dc-bq dc-rv">
-            <p>"Relocation" threads carry a compound score of −0.315 — the most negative of any topic cluster — driven by words like "forced", "displaced" and "destroy".</p>
-            <cite>VADER sentiment analysis · 252 relocation-tagged comments</cite>
+            <p>A positive score describes the language in a comment. A reader can praise the church move while opposing the relocation of the town.</p>
+            <cite>Reading the sentiment scores</cite>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rreply-topics" data-label="Topic Analysis">
-          <h2 class="dc-h2">Eight topics, eight different Kirunas</h2>
-          <p class="dc-p">Replies cluster into eight distinct topic groups, each revealing a different dimension of the public's engagement with Kiruna: the relocation itself, the mining and industrial context, the Arctic climate and nature, Sami cultural identity, tourism, aerospace (Esrange), and life in northern Sweden. Each topic carries its own emotional signature.</p>
+          <h2 class="dc-h2">What counts as a Kiruna topic?</h2>
+          <p class="dc-p">The topic chart counts the {{archive.rrRelated}} replies marked as related to Kiruna, including comments about relocation, mining, tourism and life in northern Sweden. The table shows only the comments with sentiment scores in each topic.</p>
 
           <div class="dc-two-col-chart-table">
             <div class="dc-chart-card">
               <div class="dc-chart-title">Comment volume per topic cluster</div>
-              <div class="dc-chart-desc">Relocation (252) and Place Name (215) dominate — followed closely by Mining/Industry</div>
+              <div class="dc-chart-desc">All replies marked as related, grouped by the workbook topic</div>
               <div class="dc-chart-canvas" style="min-height:260px"><canvas id="rr-topic-bar"></canvas></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Sentiment × topic breakdown</div>
-              <div class="dc-chart-desc">Relocation skews strongly negative; Tourism is the most positive cluster</div>
+              <div class="dc-chart-desc">Scored replies only. The grey segment shows neutral comments.</div>
               <div class="dc-tbl-wrap">
                 <table class="dc-tbl" id="rr-sent-table">
-                  <thead><tr><th>Topic</th><th>Total</th><th style="color:#4a7c6f">Pos</th><th style="color:#a05252">Neg</th><th>Tone</th><th>Split</th></tr></thead>
+                  <thead><tr><th>Topic</th><th>Scored</th><th style="color:#4a7c6f">Pos</th><th style="color:#a05252">Neg</th><th>Tone</th><th>Split</th></tr></thead>
                   <tbody></tbody>
                 </table>
               </div>
@@ -720,8 +735,8 @@
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rreply-language" data-label="Language">
-          <h2 class="dc-h2">Positive wonder, negative displacement — a vocabulary split</h2>
-          <p class="dc-p">The keyword analysis confirms the sentiment findings. Positive replies reach for beauty and tourism ("beautiful", "northern lights", "visited"); negative replies are overwhelmingly about the relocation mechanics and the lithium/brine controversy ("forced", "destroy", "extraction"). The neutral vocabulary is more structural and administrative.</p>
+          <h2 class="dc-h2">Words in Reddit replies</h2>
+          <p class="dc-p">Compare words across all {{archive.rrScored}} scored replies, then select a topic or sentiment to narrow the list. Repeated words count each time they appear.</p>
 
           <div class="dc-kw-wrap">
             <div class="dc-kw-tabs" id="rr-kw-tabs"></div>
@@ -731,24 +746,24 @@
           <div class="dc-three-col-wrap"><div class="dc-three-col-inner"><div class="dc-three-col">
             <div class="dc-chart-card">
               <div class="dc-chart-title" style="color:#4a7c6f">Positive comment keywords</div>
-              <div class="dc-chart-desc">Beauty, tourism and place experience define positive replies</div>
+              <div class="dc-chart-desc">Words in replies with a positive VADER score</div>
               <div id="rr-pos-words" class="dc-spoke-wrap"></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title" style="color:#a05252">Negative comment keywords</div>
-              <div class="dc-chart-desc">Relocation verbs and extraction vocabulary — the language of displacement</div>
+              <div class="dc-chart-desc">Words in replies with a negative VADER score</div>
               <div id="rr-neg-words" class="dc-spoke-wrap"></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title" style="color:#7a8694">Neutral comment keywords</div>
-              <div class="dc-chart-desc">Administrative and structural language — describing facts without judgment</div>
+              <div class="dc-chart-desc">Words in replies with a neutral VADER score</div>
               <div id="rr-neu-words" class="dc-spoke-wrap"></div>
             </div>
           </div></div><div class="dc-drag-hint"><div class="dc-drag-hint-track"><div class="dc-drag-hint-thumb"></div></div><span>drag to explore</span></div></div>
 
           <div class="dc-pill-wrap dc-rv" id="rr-top-bars-wrap">
             <div class="dc-pill-card-title">Top 25 global keywords</div>
-            <div class="dc-pill-card-desc">Ranked by frequency across all {{archive.rrTotal}} replies · all topics combined</div>
+            <div class="dc-pill-card-desc">Frequency across {{archive.rrScored}} scored Reddit replies</div>
             <div id="rr-top-bars" class="dc-bar-grid"></div>
           </div>
         </div>

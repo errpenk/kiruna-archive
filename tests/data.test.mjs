@@ -70,15 +70,34 @@ test('maintenance commands validate before atomic writes and never reuse deleted
   }finally{await rm(directory,{recursive:true,force:true});}
 });
 
+test('cleaned texts, scored subsets and platform copies stay separate',async()=>{
+  const data = await loadArchiveData();
+  const summary = archiveSummary(data);
+  assert.equal(summary.discourseTotal,'4,332');
+  assert.equal(summary.discourseScored,'2,772');
+  for(const [id,source,total,scored] of [['xp',341,153,148],['xr',2029,2028,734],['rp',131,119,102],['rr',2038,2032,1788]]){
+    assert.equal(data.discourse.coverage[id+'Source'],source);
+    assert.equal(summary[id+'Total'],total);
+    assert.equal(summary[id+'Scored'],scored);
+    assert.equal(summary[id+'Unscored'],total-scored);
+  }
+  assert.equal(data.discourse.tables.rrTopicData.Relocation.records,252);
+  assert.equal(data.discourse.tables.rrTopicData.Relocation.total,245);
+  assert.equal(data.discourse.charts['rr-topic-bar'].datasets[0].data.reduce((a,b)=>a+b),1064);
+  const collection=await readCollection('discourse');
+  collection.coverage.rrTotal=907;
+  assert.throws(()=>validateCollection('discourse',collection),/counts disagree/);
+});
+
 test('comparison statistics and generated page summaries use chart data',async()=>{
   const data=await loadArchiveData();const summary=archiveSummary(data);
-  assert.equal(summary.xrPositivePercent,'19.0');
+  assert.equal(summary.xrPositivePercent, (417/734*100).toFixed(1));
   assert.equal(summary.insideCount,data.inside.EVENTS.length);
   const context={window:{KirunaDiscourseData:data.discourse,addEventListener(){}},
     document:{getElementById:()=>null,querySelectorAll:()=>[],addEventListener(){}},setTimeout(){}};
   vm.runInNewContext(await section('support/compare','datasets'),context);
   const row=context.window.CMP_MODULES.Sentiment.sections[0].rows.find(item=>item.name==='X Replies');
-  assert.equal(row.val,'19.0%');
+  assert.equal(row.val,summary.xrPositivePercent+'%');
   const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
   assert.ok(html.includes('All '+summary.insideCount+' events'));
   assert.doesNotMatch(html,/\{\{archive\./);

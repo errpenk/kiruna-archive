@@ -1,5 +1,5 @@
 <template>
-  <svg class="sheet-guide" viewBox="0 0 360 88" role="img"
+  <svg class="sheet-guide" viewBox="0 0 442 88" role="img"
        aria-label="Example CSV or XLSX with a single column named Text and one comment per row.">
     <g fill="white" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
       <!-- Delimited text file -->
@@ -13,17 +13,17 @@
       <path d="M129 30H170V50H129ZM129 40H170M142 30V50M156 30V50"/>
       <path d="M127 57H172V73H127Z" fill="currentColor"/>
       <path d="M205 45H237M229 37L237 45L229 53" fill="none" stroke-width="2"/>
-      <path d="M248 9H356V79H248Z"/>
-      <path d="M248 9H356V31H248Z" fill="currentColor"/>
-      <path d="M248 55H356"/>
+      <path d="M248 9H438V79H248Z"/>
+      <path d="M248 9H438V31H248Z" fill="currentColor"/>
+      <path d="M248 55H438"/>
     </g>
     <g text-anchor="middle" fill="white" font-size="12" font-weight="bold">
       <text x="40" y="69">CSV</text><text x="149" y="69">XLSX</text>
-      <text x="302" y="24">Text</text>
+      <text x="343" y="24">Text</text>
     </g>
     <g fill="currentColor" font-size="13">
       <text x="94" y="49" text-anchor="middle" font-style="italic">or</text>
-      <text x="255" y="47">I love the library.</text>
+      <text x="255" y="47">I am from Politecnico di Torino.</text>
       <text x="255" y="71">I miss my street.</text>
     </g>
   </svg>
