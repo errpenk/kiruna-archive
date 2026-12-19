@@ -225,6 +225,15 @@ function normalizeDiscourse(source: Discourse) {
     const suffix={Positive:'pos',Negative:'neg',Neutral:'neu'}[key];
     words[`${prefix}-${suffix}-words`]=keywords[`${prefix}-kw-cloud`][key];
   }
+  // The tabs keep full frequencies. Only the paired title charts and their
+  // Compare / search counterparts omit words present in both top 12 lists.
+  const positive = words['rp-pos-words']?.slice(0,12);
+  const negative = words['rp-neg-words']?.slice(0,12);
+  if (positive && negative) {
+    const shared = new Set(positive.filter(p => negative.some(n => p.w === n.w)).map(p => p.w));
+    words['rp-pos-words'] = positive.filter(item => !shared.has(item.w));
+    words['rp-neg-words'] = negative.filter(item => !shared.has(item.w));
+  }
   const tables={
     xrTagCounts:source.tables.xrTagCounts.map(row=>({t:row.topic,n:row.count})),
     xrTagSent:source.tables.xrTagSent.map(row=>({t:row.topic,total:row.total,pos:row.positive,neg:row.negative,neu:row.neutral})),
@@ -283,6 +292,7 @@ export function archiveSummary(data: Awaited<ReturnType<typeof loadArchiveData>>
     summary[prefix + 'Translated'] = translations.toLocaleString('en-US');
     translated += translations;
     chart.labels.forEach((label, index) => {
+      if (prefix === 'rp') summary[prefix + label + 'Count'] = chart.datasets[0].data[index].toLocaleString('en-US');
       summary[prefix + label + 'Percent'] = count ? (chart.datasets[0].data[index] / count * 100).toFixed(1) : '0.0';
     });
   }

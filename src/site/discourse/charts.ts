@@ -47,7 +47,8 @@ export function renderCharts() {
 // #endregion
 
   /* ── Shared chart option builders ── */
-  /* Doughnut options factory — cleaner gap, inner label plugin */
+  // Use real gaps so active segments never acquire a shaded outline.
+  const donutStyle = {borderWidth:0, hoverBorderWidth:0, spacing:2, hoverOffset:4};
   function donutOpts(labelFn: (context:import('chart.js').TooltipItem<'doughnut'>) => string){
     return {
       responsive:true, maintainAspectRatio:false,
@@ -226,7 +227,10 @@ export function renderCharts() {
     const el = document.getElementById(containerId);
     if(!el) return;
     const data = items.slice(0, 12);
-    if(!data.length) return;
+    if(!data.length){
+      el.textContent = 'No keywords to display.';
+      return;
+    }
     const max  = Math.max(1,...data.map(item=>item.c));
 
     /* Fixed dimensions — identical for every spoke chart */
@@ -448,8 +452,7 @@ export function renderCharts() {
     data:{labels:D.charts['xp-sent-donut'].labels,datasets:[{
       data:D.charts['xp-sent-donut'].datasets[0].data,
       backgroundColor:[cPos,cNeu,cNeg],
-      borderWidth:3, borderColor:'#ffffff',
-      hoverBorderWidth:3, hoverOffset:4
+      ...donutStyle
     }]},
     options: donutOpts(c=>` ${c.label}: ${c.raw} (${(Number(c.raw)/D.charts['xp-sent-donut'].datasets[0].data.reduce((sum,n)=>sum+n,0)*100).toFixed(1)}%)`)
   });
@@ -484,8 +487,7 @@ export function renderCharts() {
     data:{labels:D.charts['xr-sent-donut'].labels,datasets:[{
       data:D.charts['xr-sent-donut'].datasets[0].data,
       backgroundColor:[cPos,cNeu,cNeg],
-      borderWidth:3, borderColor:'#ffffff',
-      hoverBorderWidth:3, hoverOffset:4
+      ...donutStyle
     }]},
     options: donutOpts(c=>` ${c.label}: ${c.raw} (${(Number(c.raw)/D.charts['xr-sent-donut'].datasets[0].data.reduce((sum,n)=>sum+n,0)*100).toFixed(1)}%)`)
   });
@@ -594,8 +596,7 @@ export function renderCharts() {
     data:{labels:D.charts['rp-sent-donut'].labels,datasets:[{
       data:D.charts['rp-sent-donut'].datasets[0].data,
       backgroundColor:[cPos,cNeu,cNeg],
-      borderWidth:3, borderColor:'#ffffff',
-      hoverBorderWidth:3, hoverOffset:4
+      ...donutStyle
     }]},
     options: donutOpts(c=>` ${c.label}: ${c.raw} (${(Number(c.raw)/D.charts['rp-sent-donut'].datasets[0].data.reduce((sum,n)=>sum+n,0)*100).toFixed(1)}%)`)
   });
@@ -626,8 +627,7 @@ export function renderCharts() {
     data:{labels:D.charts['rp-cat-donut'].labels,datasets:[{
       data:D.charts['rp-cat-donut'].datasets[0].data,
       backgroundColor:[cBrand,'#8fa5b8','#b8a48a'],
-      borderWidth:3, borderColor:'#ffffff',
-      hoverBorderWidth:3, hoverOffset:4
+      ...donutStyle
     }]},
     options: categoryOptions
   });
@@ -658,8 +658,7 @@ export function renderCharts() {
     data:{labels:D.charts['rr-sent-donut'].labels,datasets:[{
       data:D.charts['rr-sent-donut'].datasets[0].data,
       backgroundColor:[cPos,cNeu,cNeg],
-      borderWidth:3, borderColor:'#ffffff',
-      hoverBorderWidth:3, hoverOffset:4
+      ...donutStyle
     }]},
     options: donutOpts(c=>` ${c.label}: ${c.raw} (${(Number(c.raw)/D.charts['rr-sent-donut'].datasets[0].data.reduce((sum,n)=>sum+n,0)*100).toFixed(1)}%)`)
   });

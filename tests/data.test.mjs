@@ -158,3 +158,25 @@ test('each legacy data URL supplies globals required when cached HTML loads curr
     assert.ok(context.window.KirunaDiscourseData.charts['rr-sent-donut']);
   }
 });
+
+test('Reddit title diagrams exclude the shared top 12 words without changing the full rankings', async()=>{
+  const data=await loadArchiveData();
+  const {keywords,words}=data.discourse;
+  const full=keywords['rp-kw-cloud'];
+  const summary=archiveSummary(data);
+  assert.equal(summary.rpPositiveCount,'26');
+  assert.equal(summary.rpNegativeCount,'17');
+  const context={window:{KirunaDiscourseData:data.discourse}};
+  vm.runInNewContext(await section('support/compare','datasets'),context);
+  for (const [label,other,id,sectionIndex] of [['Positive','Negative','pos',1],['Negative','Positive','neg',2]]) {
+    const original=full[label];
+    assert.equal(original.length,12);
+    assert.ok(original.some(item=>item.w==='kiruna'));
+    const expected=original.filter(item=>!full[other].some(peer=>peer.w===item.w));
+    assert.equal(expected.length,6);
+    assert.deepEqual(words['rp-'+id+'-words'],expected);
+    const sets=context.window.CMP_MODULES.Keywords.sections[sectionIndex].sets;
+    assert.deepEqual(sets.find(set=>set.name==='Reddit Posts · Shared terms omitted').words,expected);
+  }
+  assert.equal(words['rp-top-bars'].length,25);
+});

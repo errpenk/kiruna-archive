@@ -618,7 +618,7 @@
 
         <div class="dc-section dc-rv" id="dc-sec-rpost-language" data-label="Language">
           <h2 class="dc-h2">Words in Reddit titles</h2>
-          <p class="dc-p">Compare the vocabulary of directly and indirectly related titles. The rankings count each use of a word in the {{archive.rpScored}} scored titles.</p>
+          <p class="dc-p">The rankings count each use of a word across {{archive.rpScored}} scored titles. Select Positive or Negative to see the full lists. The two diagrams below omit words that appear in both top 12 lists.</p>
 
           <div class="dc-kw-wrap">
             <div class="dc-kw-tabs" id="rp-kw-tabs"></div>
@@ -628,12 +628,12 @@
           <div class="dc-two-col">
             <div class="dc-chart-card">
               <div class="dc-chart-title" style="color:#4a7c6f">Positive title keywords</div>
-              <div class="dc-chart-desc">Words in titles with a positive VADER score</div>
+              <div class="dc-chart-desc">{{archive.rpPositiveCount}} positive titles · Shared terms omitted</div>
               <div id="rp-pos-words" class="dc-spoke-wrap"></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title" style="color:#a05252">Negative title keywords</div>
-              <div class="dc-chart-desc">Words in titles with a negative VADER score</div>
+              <div class="dc-chart-desc">{{archive.rpNegativeCount}} negative titles · Shared terms omitted</div>
               <div id="rp-neg-words" class="dc-spoke-wrap"></div>
             </div>
           </div>
