@@ -2,12 +2,18 @@
    FAB — Floating Action Button
 ═══════════════════════════════════════════ */
 #chat-fab{
-  position:fixed;left:calc(100vw - 42px);top:calc(100vh - 120px);
+  position:fixed;
+  left:calc(16px + env(safe-area-inset-left, 0px));
+  bottom:calc(16px + env(safe-area-inset-bottom, 0px));
   width:32px;height:32px;border-radius:50%;
   background:var(--b);border:none;z-index:9806;cursor:grab;touch-action:none;
   display:flex;align-items:center;justify-content:center;
   animation:fabBreath 4s ease-in-out infinite;
   transition:opacity .18s ease,transform .22s cubic-bezier(.22,1,.36,1);
+}
+/* Leave the year ruler accessible on the map. */
+body.on-archive #chat-fab:not(.open){
+  bottom:calc(84px + env(safe-area-inset-bottom, 0px));
 }
 @keyframes fabBreath{
   0%,100%{transform:scale(1)}

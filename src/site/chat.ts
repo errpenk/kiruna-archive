@@ -31,7 +31,6 @@ interface ChatAnchor {
 
 (function(){
   const CHAT_HISTORY_KEY='kiruna_chat_history_v1';
-  const CHAT_FAB_KEY='kiruna_chat_fab_position_v1';
   const CHAT_MAX_TURNS=48;
   const MAX_SOURCE_CARDS=6;
   const CHAT_API_ENDPOINT=new URL('api/chat',document.baseURI).pathname;
@@ -41,7 +40,7 @@ interface ChatAnchor {
     panelOpen:false,
     activeTurnId:null,
     pendingEngineSearch:null,
-    fabPos:loadFabPos(),
+    fabPos:null,
     drag:null,
     suppressFabClick:false,
     welcomeDismissed:false
@@ -185,21 +184,6 @@ interface ChatAnchor {
   function loadTurns(): ChatTurn[]{
     try{localStorage.removeItem(CHAT_HISTORY_KEY);}catch(e){}
     return [];
-  }
-
-  function loadFabPos(): {x:number;y:number} | null {
-    try{
-      const raw=localStorage.getItem(CHAT_FAB_KEY);
-      const parsed=raw?JSON.parse(raw):null;
-      if(parsed&&Number.isFinite(parsed.x)&&Number.isFinite(parsed.y)) return parsed;
-    }catch(e){}
-    return null;
-  }
-
-  function saveFabPos(){
-    try{
-      if(state.fabPos) localStorage.setItem(CHAT_FAB_KEY,JSON.stringify(state.fabPos));
-    }catch(e){}
   }
 
   function clearChatActiveTurn(resetTurn: boolean){
@@ -1126,19 +1110,13 @@ interface ChatAnchor {
     });
   }
 
-  function getDefaultFabPos(){
-    return {
-      x:Math.max(12,window.innerWidth-36),
-      y:Math.max(12,window.innerHeight-120)
-    };
-  }
-
   function applyFabPos(nextPos: {x:number;y:number}){
     const size=els.fab.offsetWidth||18;
     const x=clamp(nextPos.x,8,Math.max(8,window.innerWidth-size-8));
     const y=clamp(nextPos.y,8,Math.max(8,window.innerHeight-size-8));
     state.fabPos={x,y};
     els.fab.style.left=x+'px';
+    els.fab.style.bottom='auto';
     els.fab.style.top=y+'px';
     if(state.panelOpen) positionPanel();
     if(els.welcome&&!els.welcome.hidden) positionWelcome();
@@ -1149,7 +1127,7 @@ interface ChatAnchor {
     const fab=els.fab.getBoundingClientRect();
     const width=els.welcome.offsetWidth;
     const height=els.welcome.offsetHeight;
-    const left=clamp(fab.right-width,12,Math.max(12,window.innerWidth-width-12));
+    const left=clamp(fab.left,12,Math.max(12,window.innerWidth-width-12));
     const top=fab.top-height-12>=12 ? fab.top-height-12 : fab.bottom+12;
     els.welcome.style.left=left+'px';
     els.welcome.style.top=clamp(top,12,Math.max(12,window.innerHeight-height-12))+'px';
@@ -1181,13 +1159,15 @@ interface ChatAnchor {
     const viewport=getVisualViewportMetrics();
     const phone=document.documentElement.classList.contains('phone-app');
     const inset=isAdaptiveTouchChatLayout()?10:16;
-    // Keep the bottom edge above the soft keyboard, independent of the draggable launcher.
+    // Leave room for the default launcher. A soft keyboard can move the visible edge higher.
+    const bottom=state.fabPos ? viewport.bottom-inset : Math.min(viewport.bottom-inset,els.fab.offsetTop-12);
+    const available=Math.max(0,bottom-viewport.top-inset);
     const width=phone ? viewport.width*.85 : Math.min(420,viewport.width-2*inset);
-    const height=phone ? viewport.height*.85 : Math.min(620,viewport.height-2*inset);
+    const height=Math.min(available,phone ? viewport.height*.85 : 620);
     els.panel.style.width=width+'px';
     els.panel.style.height=height+'px';
     els.panel.style.left=(viewport.left+inset)+'px';
-    els.panel.style.top=(viewport.bottom-inset-height)+'px';
+    els.panel.style.top=(bottom-height)+'px';
     scheduleChatEmptyOverlapState();
   }
 
@@ -1196,9 +1176,9 @@ interface ChatAnchor {
     state.panelOpen=true;
     document.documentElement.classList.add('chat-widget-open');
     acknowledgeChatFabNotice();
+    els.fab.classList.add('open');
     positionPanel();
     els.panel.classList.add('open');
-    if(!els.fab.classList.contains('open')) els.fab.classList.add('open');
     els.panel.setAttribute('aria-hidden','false');
     renderChatViews();
     syncChatViewportLayout({scroll:false});
@@ -1699,10 +1679,9 @@ interface ChatAnchor {
     if(!state.drag||event.pointerId!==state.drag.pointerId) return;
     const dx=event.clientX-state.drag.startX;
     const dy=event.clientY-state.drag.startY;
-    if(Math.abs(dx)>4||Math.abs(dy)>4){
-      state.drag.moved=true;
-      state.suppressFabClick=true;
-    }
+    if(!state.drag.moved&&Math.abs(dx)<=4&&Math.abs(dy)<=4) return;
+    state.drag.moved=true;
+    state.suppressFabClick=true;
     applyFabPos({
       x:state.drag.originX+dx,
       y:state.drag.originY+dy
@@ -1713,7 +1692,6 @@ interface ChatAnchor {
     if(!state.drag||event.pointerId!==state.drag.pointerId) return;
     try{els.fab.releasePointerCapture(event.pointerId);}catch(e){}
     els.fab.classList.remove('dragging');
-    if(state.drag.moved) saveFabPos();
     state.drag=null;
   }
 
@@ -1793,7 +1771,8 @@ interface ChatAnchor {
     if(event.key==='Escape'&&state.panelOpen) closePanel();
   });
   window.addEventListener('resize',()=>{
-    applyFabPos(state.fabPos||getDefaultFabPos());
+    if(state.fabPos) applyFabPos(state.fabPos);
+    else if(!els.welcome.hidden) positionWelcome();
     refreshRailLayout(els.widgetThread, els.widgetRail);
     refreshRailLayout(els.pageThread, els.pageRail);
     syncChatViewportLayout({scroll:false});
@@ -1822,7 +1801,6 @@ interface ChatAnchor {
     const link=(event.target as HTMLElement).closest<HTMLElement>('.chat-source-rail-link');
     if(link?.dataset.turnId && link.dataset.sourceIndex!=null) window.handleChatArchiveSourceJump(link.dataset.turnId,link.dataset.sourceIndex);
   });
-  applyFabPos(state.fabPos||getDefaultFabPos());
   welcomeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
   setTimeout(maybeShowWelcome,500);
   renderChatViews();

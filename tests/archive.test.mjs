@@ -592,3 +592,28 @@ test("the previous question remains reachable above the active marker during lon
   context.pinQuestionPair(visible,0,300);
   assert.deepEqual(visible.map(item=>item.center),[40,170]);
 });
+
+test('floating chat opens above the lower-left button and follows the phone keyboard',async()=>{
+  const layout=await section('chat','07-widget-layout');
+  for(const [width,height,phone] of [[1440,900,false],[390,844,true],[844,390,true]]) {
+    const viewport={width,height,offsetTop:0,offsetLeft:0};
+    const fab={offsetTop:height-16-(phone?28:32)};
+    const panel={style:{}};
+    const context={
+      window:{innerHeight:height,innerWidth:width,visualViewport:viewport},
+      document:{documentElement:{classList:{contains:key=>phone&&key==='phone-app'}}},
+      state:{fabPos:null}, els:{fab,panel}, MutationObserver:class{}, requestAnimationFrame(){}
+    };
+    vm.runInNewContext(layout,context);
+    context.positionPanel();
+    const bottom=()=>parseFloat(panel.style.top)+parseFloat(panel.style.height);
+    assert.equal(parseFloat(panel.style.left),phone?10:16);
+    assert.equal(bottom(),fab.offsetTop-12);
+    assert.ok(parseFloat(panel.style.top)>=10);
+    if(phone) {
+      viewport.height=height/2;
+      context.positionPanel();
+      assert.equal(bottom(),viewport.height-10);
+    }
+  }
+});

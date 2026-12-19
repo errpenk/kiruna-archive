@@ -1,0 +1,6 @@
+# Count the editable application sources and keep third-party bundles separate.
+*.ts linguist-language=TypeScript linguist-detectable
+*.mts linguist-language=TypeScript linguist-detectable
+*.vue linguist-language=Vue linguist-detectable
+research/*.py linguist-detectable
+public/vendor/** linguist-vendored
