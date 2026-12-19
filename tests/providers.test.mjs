@@ -36,7 +36,7 @@ test("provider defaults use the expected API roots without any network calls", a
 });
 
 test("browser recognizes keyless AI and honors explicit disabled mode", async () => {
-  const js = await section('chat','04-answers');
+  const js = await section('chat/api','requests');
   for (const aiEnabled of [true, false]) {
     const context = {
       URL, AbortController, setTimeout, clearTimeout, navigator: { onLine: true },

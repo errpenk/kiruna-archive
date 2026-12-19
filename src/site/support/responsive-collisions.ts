@@ -2,7 +2,7 @@
 const navEl=document.getElementById('nav');
 const navPrimaryCtaEl=(document.getElementById('btn-explore') as HTMLButtonElement);
 var _responsiveCollisionRAF=0;
-function getVisibleRect(el: HTMLElement){
+function getVisibleRect(el: HTMLElement | null | undefined){
   if(!el) return null;
   const styles=getComputedStyle(el);
   if(styles.display==='none'||styles.visibility==='hidden'||Number(styles.opacity)===0) return null;
@@ -23,7 +23,7 @@ function isArchivePageActive(pageArchive: HTMLElement){
     document.body.classList.contains('on-archive') &&
     !pageArchive.classList.contains('off');
 }
-function isArchiveSidebarTopLayout(sidebarRect: DOMRect){
+function isArchiveSidebarTopLayout(sidebarRect: DOMRect | null){
   if(!sidebarRect) return false;
   return sidebarRect.width >= Math.min(window.innerWidth - 24, window.innerWidth * .72);
 }
@@ -44,7 +44,7 @@ function updateResponsiveCollisionHides(){
   const hideExploreCta=!!(navEl&&ctaRect&&chatRect&&rectsOverlap(ctaRect,chatRect,4));
   if(navEl) navEl.classList.toggle('nav-hide-primary-cta',hideExploreCta);
 
-  if(!isArchivePageActive(pageArchive)) return;
+  if(!pageArchive || !isArchivePageActive(pageArchive)) return;
 
   const backBtn=(document.getElementById('map-back-btn') as HTMLButtonElement);
   const eraPanel=document.getElementById('era-panel');

@@ -1,3 +1,4 @@
+import { requiredControl, requiredElement } from './core/dom';
 import { render, h, shallowReactive } from 'vue';
 import FieldOptions from './components/FieldOptions.vue';
 
@@ -7,8 +8,6 @@ import FieldOptions from './components/FieldOptions.vue';
     // DATA (LKAB Kiruna Archive Simplified)
     // ═══════════════════════════════════════════════════════════
     const {DOCS, FIELD_META} = window.KirunaOutsideData;
-
-    const FIELDS = Object.keys(FIELD_META);
 
     const MONTH_SHORT: Record<number,string> = {0:"YEAR",1:"JAN",2:"FEB",3:"MAR",4:"APR",5:"MAY",6:"JUN",7:"JUL",8:"AUG",9:"SEP",10:"OCT",11:"NOV",12:"DEC"};
     const MONTH_FULL: Record<number,string> = {0:"—",1:"January",2:"February",3:"March",4:"April",5:"May",6:"June",7:"July",8:"August",9:"September",10:"October",11:"November",12:"December"};
@@ -23,26 +22,33 @@ import FieldOptions from './components/FieldOptions.vue';
     const byYear: Record<string, OutsideDoc[]> = {};
     allDocs.forEach(d => { (byYear[d.year] = byYear[d.year]||[]).push(d); });
     const ALL_YEARS = Object.keys(byYear).sort();
-    const YEAR_RANGE = ALL_YEARS;
 
-    // State
-    const S = shallowReactive({
-      filter:"All", yIdx:0, dir:1, view:"expanded",
-      activeDocIdx: null, ovField: null,
-      backLink: null, pendingCardFocus: null, pendingCardFocusBack: null, pendingOverviewRestore: null,
-      pendingGalleryArrival: null,
-      suppressCardEntranceOnce: false,
-      prevView: null
+    type View = 'expanded' | 'collapsed';
+    interface OutsideState {
+      filter: string;
+      yIdx: number;
+      dir: number;
+      view: View;
+      prevView: View | null;
+      activeDocIdx: number | null;
+      ovField: string | null;
+      pendingCardFocus: number | null;
+      pendingGalleryArrival: number | null;
+      suppressCardEntranceOnce: boolean;
+    }
+    const S = shallowReactive<OutsideState>({
+      filter:"All", yIdx:0, dir:1, view:"expanded", prevView:null,
+      activeDocIdx:null, ovField:null, pendingCardFocus:null,
+      pendingGalleryArrival:null, suppressCardEntranceOnce:false
     });
 
     function init() {
       buildFilter();
-      (document.getElementById("toggle-btn") as HTMLButtonElement).addEventListener("click", () => {
+      requiredElement('toggle-btn').addEventListener("click", () => {
         const nextView = S.view === "collapsed" ? "expanded" : "collapsed";
         setView(nextView);
         update();
       });
-      document.getElementById("back-btn") && document.getElementById("back-btn").addEventListener("click", goBack);
       document.addEventListener("keydown", onKey);
 
       initTimelineDrag();
@@ -59,17 +65,18 @@ import FieldOptions from './components/FieldOptions.vue';
     // ─── Timeline scrub ──────────────────────────────
     function initTimelineDrag() {
       const row = document.querySelector<HTMLElement>(".track-row");
-      let mouseDragging = false, touchActive = false, rect: DOMRect = null;
+      if(!row)return;
+      let mouseDragging = false, touchActive = false, rect: DOMRect | null = null;
 
       function yearAtX(x: number) {
         const years = filteredYears();
-        if (!years.length) return 0;
+        if (!years.length || !rect) return 0;
         const p = Math.max(0, Math.min(1, x / rect.width));
         return Math.round(p * (years.length - 1));
       }
 
       function handleMouseDrag(x: number) {
-        if (!mouseDragging) return;
+        if (!mouseDragging || !rect) return;
         let targetIdx = yearAtX(x - rect.left);
         if (targetIdx !== S.yIdx) {
           S.dir = targetIdx > S.yIdx ? 1 : -1;
@@ -142,6 +149,7 @@ import FieldOptions from './components/FieldOptions.vue';
 
     function initTimelineWheel() {
       const wrap = document.querySelector<HTMLElement>(".timeline-wrap");
+      if(!wrap)return;
       let accumDelta = 0;
       let lastChange = 0;
       const THRESHOLD = 90;   // px to accumulate before stepping
@@ -168,13 +176,13 @@ import FieldOptions from './components/FieldOptions.vue';
 
     // ─── Card Viewport Logic ───────────────────────────
     function initCardDrag() {
-      const vp = document.getElementById("cards-vp");
-      let drag: {front:HTMLElement;x:number;y:number;left:number;top:number;axis:string} = null;
+      const vp = requiredElement("cards-vp");
+      let drag: {front:HTMLElement | null;x:number;y:number;left:number;top:number;axis:'x' | 'y' | null} | null = null;
 
       vp.addEventListener("mousedown", e => {
         if (e.button !== 0) return;
         const front = (e.target as HTMLElement).closest<HTMLElement>(".card-front");
-        drag = { front, x: e.clientX, y: e.clientY, left: vp.scrollLeft, top: front?.scrollTop, axis: null };
+        drag = { front, x: e.clientX, y: e.clientY, left: vp.scrollLeft, top: front?.scrollTop??0, axis: null };
         vp.classList.add("dragging");
         document.body.style.userSelect = "none";
       });
@@ -185,7 +193,7 @@ import FieldOptions from './components/FieldOptions.vue';
           if (Math.hypot(dx, dy) <= 5) return;
           drag.axis = drag.front && Math.abs(dy) > Math.abs(dx) ? "y" : "x";
         }
-        if (drag.axis === "y") drag.front.scrollTop = drag.top - dy;
+        if (drag.axis === "y" && drag.front) drag.front.scrollTop = drag.top - dy;
         else vp.scrollLeft = drag.left - dx;
       });
       function endDrag() {
@@ -200,7 +208,7 @@ import FieldOptions from './components/FieldOptions.vue';
     }
 
     function scrollOneCard(direction: number) {
-      const vp = document.getElementById("cards-vp");
+      const vp = requiredElement("cards-vp");
       const card = vp.querySelector<HTMLElement>(".event-card");
       if (!card) return;
       const step = card.offsetWidth + parseFloat(getComputedStyle(vp).columnGap);
@@ -208,16 +216,16 @@ import FieldOptions from './components/FieldOptions.vue';
     }
 
     function initCardNav() {
-      (document.getElementById("nav-left") as HTMLButtonElement).addEventListener("click", () => scrollOneCard(-1));
-      (document.getElementById("nav-right") as HTMLButtonElement).addEventListener("click", () => scrollOneCard(1));
+      requiredElement('nav-left').addEventListener("click", () => scrollOneCard(-1));
+      requiredElement('nav-right').addEventListener("click", () => scrollOneCard(1));
     }
 
     // New Dual Side Mask & Arrow Sync
     function checkCardViewportStates() {
       if (S.view !== "expanded") return;
-      const vp = document.getElementById("cards-vp");
-      const leftBtn = (document.getElementById("nav-left") as HTMLButtonElement);
-      const rightBtn = (document.getElementById("nav-right") as HTMLButtonElement);
+      const vp = requiredElement("cards-vp");
+      const leftBtn = requiredControl('nav-left', HTMLButtonElement);
+      const rightBtn = requiredControl('nav-right', HTMLButtonElement);
 
       const scrollL = vp.scrollLeft;
       const maxScroll = vp.scrollWidth - vp.clientWidth;
@@ -237,8 +245,8 @@ import FieldOptions from './components/FieldOptions.vue';
     }
 
     function buildFilter() {
-      const btn  = (document.getElementById("yb-filter-btn") as HTMLButtonElement);
-      const drop = document.getElementById("yf-dropdown");
+      const btn  = requiredControl('yb-filter-btn', HTMLButtonElement);
+      const drop = requiredElement("yf-dropdown");
 
       function rebuildOptions() {
         render(h(FieldOptions, { selected: S.filter, fields: FIELD_META, onChoose: applyFilter }), drop);
@@ -262,7 +270,7 @@ import FieldOptions from './components/FieldOptions.vue';
 
       btn.addEventListener("click", toggle);
       document.addEventListener("click", e => {
-        if (!document.getElementById("yb-filter").contains(e.target as Node)) {
+        if (!requiredElement("yb-filter").contains(e.target as Node)) {
           btn.classList.remove("open"); drop.classList.remove("open");
         }
       });
@@ -333,14 +341,14 @@ import FieldOptions from './components/FieldOptions.vue';
 
     function syncControls() {
       syncFilterBtn();
-      document.getElementById("main-area").dataset.view = S.view;
-      (document.getElementById("toggle-btn") as HTMLButtonElement).dataset.view = S.view;
-      document.getElementById("toggle-label").textContent = S.view === "collapsed" ? "Expand cards" : "Collapse cards";
+      requiredElement("main-area").dataset.view = S.view;
+      requiredElement('toggle-btn').dataset.view = S.view;
+      requiredElement("toggle-label").textContent = S.view === "collapsed" ? "Expand cards" : "Collapse cards";
       const fieldBar = document.getElementById("field-bar");
       if (fieldBar) fieldBar.style.display = S.view === "collapsed" ? "flex" : "none";
     }
 
-    function setView(view: string) {
+    function setView(view: View) {
       S.prevView = S.view;
       S.view = view;
       window.parent.parent.KirunaRoutes?.update('timeline2',{
@@ -354,39 +362,15 @@ import FieldOptions from './components/FieldOptions.vue';
 // #region 02-interactions
     // ─── Interaction Logic ──────────────────────────────────
     function openOverviewEvent(doc: OutsideDoc) {
-      const panel = document.getElementById("overview-panel");
-      const years = filteredYears();
-      S.backLink = { from: "collapsed", filter: S.filter, year: years[S.yIdx], overviewScrollTop: panel.scrollTop, docIdx: doc.idx };
       S.activeDocIdx = doc.idx; // Persistent selection
       S.pendingCardFocus = doc.idx;
       setView("expanded");
       update();
     }
 
-    function goBack() {
-      if (!S.backLink) return;
-      const snap = S.backLink;
-      S.filter = snap.filter;
-      const years = filteredYears();
-      S.yIdx = Math.max(0, years.indexOf(snap.year));
-
-      if (snap.from === "collapsed") {
-        S.pendingOverviewRestore = { scrollTop: snap.overviewScrollTop, docIdx: snap.docIdx };
-        setView("collapsed");
-      } else {
-        S.pendingCardFocusBack = { scrollLeft: snap.cardsScrollLeft, docIdx: snap.docIdx };
-        setView("expanded");
-      }
-      S.backLink = null;
-      update();
-    }
-
     function applyCardFocus() {
-      const vp = document.getElementById("cards-vp");
-      if (S.pendingCardFocusBack) {
-        vp.scrollLeft = S.pendingCardFocusBack.scrollLeft;
-        S.pendingCardFocusBack = null;
-      } else if (S.pendingCardFocus) {
+      const vp = requiredElement("cards-vp");
+      if (S.pendingCardFocus != null) {
         const docIdx = S.pendingCardFocus;
         const card = vp.querySelector<HTMLElement>(`[data-doc-idx="${docIdx}"]`);
         S.pendingCardFocus = null;
@@ -417,7 +401,7 @@ import FieldOptions from './components/FieldOptions.vue';
       let completed = false;
       const reveal = () => {
         if (completed) return true;
-        const vp = document.getElementById("cards-vp");
+        const vp = requiredElement("cards-vp");
         const card = vp ? vp.querySelector<HTMLElement>(`[data-doc-idx="${targetIdx}"]`) : null;
         if (!card) return false;
         completed = true;
@@ -445,7 +429,7 @@ import FieldOptions from './components/FieldOptions.vue';
       });
     }
 
-    let _prevYear: string = null;
+    let _prevYear: string | null = null;
 
     function update() {
       const years = filteredYears();
@@ -472,7 +456,7 @@ import FieldOptions from './components/FieldOptions.vue';
       renderTimeline(years, S.yIdx);
 
       // Animate yb-year number smoothly
-      const ybYear = document.getElementById("yb-year");
+      const ybYear = requiredElement("yb-year");
       const nextYr = activeYear || "—";
       if (ybYear.textContent !== nextYr) {
         ybYear.style.opacity = "0";
@@ -491,16 +475,6 @@ import FieldOptions from './components/FieldOptions.vue';
       if (S.view === "collapsed") {
         const animateRows = (S.prevView === "expanded" && S.view === "collapsed");
         renderOverview(activeYear, docs, animateRows);
-        if (S.pendingOverviewRestore) {
-          const snap = S.pendingOverviewRestore; S.pendingOverviewRestore = null;
-          requestAnimationFrame(() => {
-            const panel = document.getElementById("overview-panel");
-            const row = panel.querySelector<HTMLElement>(`[data-doc-idx="${snap.docIdx}"]`);
-            if (snap.scrollTop !== undefined) panel.scrollTop = snap.scrollTop;
-            else if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
-            if (row) { row.classList.add("is-returned"); setTimeout(() => row.classList.remove("is-returned"), 700); }
-          });
-        }
       } else {
         const cardDir = (S.prevView === "collapsed" && S.view === "expanded") ? "fromEvents" : S.dir;
         renderCards(docs, cardDir);
@@ -513,11 +487,11 @@ import FieldOptions from './components/FieldOptions.vue';
 
 // #region 03-rendering
     // ─── Rendering ──────────────────────────────────────────
-    let _tlYearsKey: string = null;
+    let _tlYearsKey: string | null = null;
 
     function renderTimeline(years: string[], activeIdx: number) {
-      const nr     = document.getElementById("nodes-row");
-      const labels = document.getElementById("year-labels");
+      const nr     = requiredElement("nodes-row");
+      const labels = requiredElement("year-labels");
       const yearsKey = years.join(",");
 
       const maxCount = Math.max(1, ...ALL_YEARS.map(y => (byYear[y]||[]).length));
@@ -559,7 +533,7 @@ import FieldOptions from './components/FieldOptions.vue';
       Array.from(nr.children as HTMLCollectionOf<HTMLElement>).forEach((btn, i) => {
         const isActive = i === activeIdx;
         const wasActive = btn.classList.contains("active");
-        const baseH = parseInt(btn.dataset.baseH) || 6;
+        const baseH = Number(btn.dataset.baseH) || 6;
         if (isActive && !wasActive) {
           btn.className = "node active";
           btn.style.height = "36px";
@@ -575,8 +549,8 @@ import FieldOptions from './components/FieldOptions.vue';
       });
     }
 
-    function renderOverview(activeYear: string, docs: OutsideDoc[], animated?: boolean) {
-      const panel = document.getElementById("overview-panel"); panel.innerHTML = "";
+    function renderOverview(activeYear: string | null, docs: OutsideDoc[], animated?: boolean) {
+      const panel = requiredElement("overview-panel"); panel.innerHTML = "";
       const fieldBarRow = document.getElementById("field-comp-row");
       if (fieldBarRow) fieldBarRow.innerHTML = "";
 
@@ -604,8 +578,8 @@ import FieldOptions from './components/FieldOptions.vue';
           S.ovField = (S.ovField === f) ? null : f;
           renderOverview(activeYear, docs);
         };
-        fieldBarRow.querySelectorAll<HTMLElement>(".cat-seg").forEach(el => el.onclick = () => toggleField(el.dataset.field));
-        fieldBarRow.querySelectorAll<HTMLElement>(".cat-lg-item").forEach(el => el.onclick = () => toggleField(el.dataset.field));
+        fieldBarRow.querySelectorAll<HTMLElement>(".cat-seg").forEach(el => el.onclick = () => toggleField(el.dataset.field??''));
+        fieldBarRow.querySelectorAll<HTMLElement>(".cat-lg-item").forEach(el => el.onclick = () => toggleField(el.dataset.field??''));
       }
 
       // Event list — filtered by S.ovField if set
@@ -641,11 +615,11 @@ import FieldOptions from './components/FieldOptions.vue';
       panel.appendChild(list);
     }
 
-    let _cardsExitTimer: ReturnType<typeof setTimeout> = null;
-    let _cardsQueued: {docs:OutsideDoc[];dir:number | 'fromEvents'}    = null;
+    let _cardsExitTimer: ReturnType<typeof setTimeout> | null = null;
+    let _cardsQueued: {docs:OutsideDoc[];dir:number | 'fromEvents'} | null = null;
 
     function renderCards(docs: OutsideDoc[], dir: number | 'fromEvents') {
-      const vp = document.getElementById("cards-vp");
+      const vp = requiredElement("cards-vp");
       // If no existing cards, inject immediately
       if (S.suppressCardEntranceOnce || !vp.children.length || dir === 0 || dir === "fromEvents") {
         _injectCards(vp, docs, dir);
@@ -766,7 +740,7 @@ import FieldOptions from './components/FieldOptions.vue';
     }
 
     function setYearStats(docs: OutsideDoc[]) {
-      const el = document.getElementById("yb-stats");
+      const el = requiredElement("yb-stats");
       if (!docs.length) { el.innerHTML = ""; return; }
       const fields = new Set(docs.map(d => d.field)).size;
       const actors = new Set(docs.map(d => d.actor)).size;
@@ -776,18 +750,18 @@ import FieldOptions from './components/FieldOptions.vue';
         <span class="yb-stat"><span class="yb-stat-num">${actors}</span><span class="yb-stat-lbl">actors</span></span>`;
     }
 
-    let _wmYear: string = null;
-    function setWatermark(yr: string) {
+    let _wmYear: string | null = null;
+    function setWatermark(yr: string | null) {
       if (yr === _wmYear) return;
       _wmYear = yr;
-      const wm = document.getElementById("watermark");
+      const wm = requiredElement("watermark");
       wm.style.opacity = "0";
       setTimeout(() => { wm.textContent = yr || ""; wm.style.opacity = "1"; }, 120);
     }
 
-    function renderDensity(activeYear: string, activeYears: string[]) {
-      const chart = document.getElementById("density-chart"); chart.innerHTML = "";
-      const counts = YEAR_RANGE.map(yr => ({ yr, n: docsForYear(yr).length }));
+    function renderDensity(activeYear: string | null, activeYears: string[]) {
+      const chart = requiredElement("density-chart"); chart.innerHTML = "";
+      const counts = ALL_YEARS.map(yr => ({ yr, n: docsForYear(yr).length }));
       const maxN = Math.max(1, ...counts.map(c => c.n));
       // Bubble size: min 4px diameter for 0 events, max 36px for maxN
       const MIN_D = 4, MAX_D = 36;
@@ -818,18 +792,18 @@ import FieldOptions from './components/FieldOptions.vue';
     function setKbZone(zone: string) {
       _kbZone = zone;
       // Visual feedback
-      document.querySelector<HTMLElement>(".density-wrap").classList.remove("kb-focus");
-      document.getElementById("cards-container").classList.toggle("kb-focus", zone === "cards");
+      document.querySelector<HTMLElement>(".density-wrap")?.classList.remove("kb-focus");
+      requiredElement("cards-container").classList.toggle("kb-focus", zone === "cards");
       const op = document.getElementById("overview-panel");
       if (op) op.classList.toggle("kb-focus", zone === "events");
     }
 
     // Mouse-enter sets zone
     function initZoneHovers() {
-      document.querySelector<HTMLElement>(".timeline-wrap").addEventListener("mouseenter", () => setKbZone("timeline"));
-      document.querySelector<HTMLElement>(".density-wrap").addEventListener("mouseenter", () => setKbZone("none"));
-      document.getElementById("cards-container").addEventListener("mouseenter", () => setKbZone("cards"));
-      document.getElementById("overview-panel").addEventListener("mouseenter", () => setKbZone("events"));
+      document.querySelector<HTMLElement>(".timeline-wrap")?.addEventListener("mouseenter", () => setKbZone("timeline"));
+      document.querySelector<HTMLElement>(".density-wrap")?.addEventListener("mouseenter", () => setKbZone("none"));
+      requiredElement("cards-container").addEventListener("mouseenter", () => setKbZone("cards"));
+      requiredElement("overview-panel").addEventListener("mouseenter", () => setKbZone("events"));
     }
 
     function onKey(e: KeyboardEvent) {
@@ -852,7 +826,7 @@ import FieldOptions from './components/FieldOptions.vue';
 
       // ── Events (overview) zone: up/down scroll list ──
       if (_kbZone === "events" && S.view === "collapsed") {
-        const panel = document.getElementById("overview-panel");
+        const panel = requiredElement("overview-panel");
         if (key === "ArrowDown") { panel.scrollBy({ top: 80, behavior: "smooth" }); e.preventDefault(); }
         else if (key === "ArrowUp") { panel.scrollBy({ top: -80, behavior: "smooth" }); e.preventDefault(); }
         return;
@@ -865,6 +839,7 @@ import FieldOptions from './components/FieldOptions.vue';
       if (_densityDragInit) return;
       _densityDragInit = true;
       const wrap = document.querySelector<HTMLElement>(".density-wrap");
+      if(!wrap)return;
       let dragging = false;
       let accumD = 0, lastStep = 0;
       const STEP_PX = 28, MIN_GAP = 140;
@@ -896,7 +871,7 @@ import FieldOptions from './components/FieldOptions.vue';
     }
 
     function initOverviewWheel() {
-      const panel = document.getElementById("overview-panel");
+      const panel = requiredElement("overview-panel");
       panel.addEventListener("wheel", e => {
         if (S.view !== "collapsed") return;
         const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
@@ -907,8 +882,8 @@ import FieldOptions from './components/FieldOptions.vue';
     }
 
     function initCardsWheel() {
-      const container = document.getElementById("cards-container");
-      const vp = document.getElementById("cards-vp");
+      const container = requiredElement("cards-container");
+      const vp = requiredElement("cards-vp");
       container.addEventListener("wheel", e => {
         if (S.view !== "expanded") return;
         if (document.documentElement.classList.contains("embedded-phone")) return;

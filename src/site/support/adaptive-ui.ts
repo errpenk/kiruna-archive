@@ -146,8 +146,9 @@
 /* Mobile map search bar — phone-app only, wired to existing window.EVS/window.CL/window.selectEvent */
 (function(){
   var inp = (document.getElementById('mobile-map-search-input') as HTMLInputElement);
-  var res = document.getElementById('mobile-map-search-results');
-  if(!inp || !res) return;
+  const results = document.getElementById('mobile-map-search-results');
+  if(!inp || !results) return;
+  const res = results;
   function esc(s: string){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   inp.addEventListener('input', function(){
     var q = inp.value.trim().toLowerCase();

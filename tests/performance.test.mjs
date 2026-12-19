@@ -65,3 +65,27 @@ test('previews preserve originals, refresh on replacement and omit missing recor
   await buildPreviews(root, { inside: { EVENTS: [{ id: 1 }] }, outside: { DOCS: [] } });
   await assert.rejects(stat(file), { code: 'ENOENT' });
 });
+
+test('local index loads once, honors the site base path, and retries after a network error', async t => {
+  const {loadArchiveIndex} = await import('../src/site/chat/load-index.ts');
+  const scripts = [];
+  t.after(() => { delete globalThis.window; delete globalThis.document; });
+  globalThis.window = {};
+  globalThis.document = {
+    baseURI: 'https://example.test/portable/',
+    createElement: () => ({remove(){}}),
+    head: {appendChild: script => scripts.push(script)}
+  };
+  const failed = loadArchiveIndex();
+  assert.equal(loadArchiveIndex(), failed);
+  assert.equal(scripts.length, 1);
+  assert.equal(scripts[0].src, 'https://example.test/portable/js/generated/archive-index.js');
+  scripts[0].onerror();
+  await assert.rejects(failed, /unavailable/);
+  const retry = loadArchiveIndex();
+  window.KirunaArchiveIndex = [];
+  scripts[1].onload();
+  await retry;
+  await loadArchiveIndex();
+  assert.equal(scripts.length, 2);
+});

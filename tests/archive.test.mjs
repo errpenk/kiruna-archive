@@ -13,17 +13,19 @@ import { loadArchiveChunks } from "../server/archive.js";
 import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveExcerpts, localizeForQuestion, extractQuestionYears, selectArchiveExcerpt, isLocatableArchiveSource } from "../lib/archive-search.mjs";
 
 test("chat uses AI with archive links, falls back to local excerpts on failure and asks before opening Google", async()=>{
-  let healthChecks=0;
+  let healthChecks=0, indexLoads=0;
   const requests=[];
   const opened=[];
   const source={title:'Local budget',snippet:'The budget is 22.5B kr.',locator:{type:'text',pageId:'page-home',sectionId:'home-stats'}};
   const context={
     URL,isLocatableArchiveSource,localizeForQuestion,
+    async loadArchiveIndex(){ indexLoads++; },
     state:{turns:[],requestInFlight:false},els:{},CHAT_MAX_TURNS:48,MAX_SOURCE_CARDS:6,
     CHAT_API_ENDPOINT:'/api/chat',window:{KirunaText:{escape:value=>value},open:(...args)=>opened.push(args)},
     clearChatActiveTurn(){},markChatThinking(){},startLoadingTimer(){},stopLoadingTimer(){},
     markChatResponseReady(){},scrollThreadToBottom(){},buildRequestHistory:()=>[]
   };
+  vm.runInNewContext(await section('chat/api','requests'),context);
   for(const file of ['02-search-tokens','03-local-search','04-answers','10-rendering']){
     vm.runInNewContext(await section('chat', file),context);
   }
@@ -66,8 +68,10 @@ test("chat uses AI with archive links, falls back to local excerpts on failure a
   assert.equal(new URL(opened[0][0]).searchParams.get('q'),'Kiruna no locator');
   assert.equal(opened[0][2],'noopener,noreferrer');
 
+  assert.equal(indexLoads,0);
   context.requestAssistantPayload=async()=>{throw new Error('API unavailable');};
   await context.submitQuestion('budget');
+  assert.equal(indexLoads,1);
   assert.equal(context.state.turns.at(-1).text,'The budget is 22.5B kr.');
   assert.equal(context.state.turns.at(-1).sources[0].locator.sectionId,'home-stats');
   await context.submitQuestion('failed request');
@@ -86,7 +90,7 @@ test("a failed health check does not disable AI for later turns", async()=>{
       return {ok:true,json:async()=>({hasArkKey:true,hasArkModel:true})};
     }
   };
-  vm.runInNewContext(await section('chat','04-answers'),context);
+  vm.runInNewContext(await section('chat/api','requests'),context);
   assert.equal(await context.hasLiveChatApi(),false);
   assert.equal(await context.hasLiveChatApi(),true);
   assert.equal(await context.hasLiveChatApi(),true);
@@ -103,6 +107,7 @@ test("external engine search opens only after consent and keeps the original que
     document:{documentElement:{classList:{contains:()=>false}}},
     clearChatActiveTurn(){},markChatThinking(){},startLoadingTimer(){},stopLoadingTimer(){},
     markChatResponseReady(){},saveTurns(){},scrollThreadToBottom(){},buildRequestHistory:()=>[],
+    async loadArchiveIndex(){},
     hasLiveChatApi:async()=>{apiChecks++;return false;}
   };
   for(const file of ['02-search-tokens','03-local-search','10-rendering']){
@@ -494,7 +499,7 @@ test("tablet charts stay drawn when scroll observers report an exit", async()=>{
       update(){calls.push('update');}
     }
   };
-  vm.runInNewContext(await section('discourse','03-chart-helpers'),context);
+  vm.runInNewContext(await section('discourse/charts','03-chart-helpers'),context);
   const chart=context.mkChart('chart',{type:'bar'});
   assert.equal(chart.options.animation,false);
   observers[0]([{isIntersecting:true}]);
@@ -514,12 +519,9 @@ test("discourse entrypoint avoids regex syntax unsupported by older iPad Safari"
 test("discourse keeps Chart.js animation fields needed by color interpolation", async () => {
   const animation = {duration: 1000, type: undefined, fn: undefined, delay: 0};
   const context = {
-    window:{KirunaDiscourseData:{}},
-    Chart: {defaults: {font: {}, animation}, overrides: {pie: {}, doughnut: {}}},
-    document: {getElementById() {throw new Error('stop after chart configuration');}}
+    Chart: {defaults: {font: {}, animation}, overrides: {pie: {}, doughnut: {}}}
   };
-  vm.runInNewContext(await discourseController(), context);
-  assert.throws(() => context.window.initDiscourse(), /stop after chart configuration/);
+  vm.runInNewContext(await section('discourse/charts','chart-defaults'), {...context,textC:'#96a0aa'});
   assert.ok(Object.hasOwn(context.Chart.defaults.animation, 'type'));
   assert.ok(Object.hasOwn(context.Chart.defaults.animation, 'fn'));
   assert.equal(context.Chart.defaults.animation.duration, 820);

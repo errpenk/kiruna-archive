@@ -1,17 +1,33 @@
+import { hasLiveChatApi, requestAssistantPayload, hasAiAnswerPayload } from './chat/api';
+import { initGuide } from './chat/guide';
+import { loadArchiveIndex } from './chat/load-index';
+import { requiredControl, requiredElement } from './core/dom';
+import { h, render, shallowReactive } from 'vue';
+import ChatThread from './components/ChatThread.vue';
+import type { ChatTurn, ChatSource } from './components/types';
+import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveExcerpts, localizeForQuestion, isLocatableArchiveSource } from "../../lib/archive-search.mts";
+
 interface ChatSearch {question: string; turnId: string}
+interface ChatState {
+  turns: ChatTurn[];
+  requestInFlight: boolean;
+  panelOpen: boolean;
+  activeTurnId: string | null;
+  pendingEngineSearch: ChatSearch | null;
+  fabPos: {x:number; y:number} | null;
+  drag: {pointerId:number; startX:number; startY:number; originX:number; originY:number; moved:boolean} | null;
+  suppressFabClick: boolean;
+  welcomeDismissed: boolean;
+}
 interface ChatAnchor {
   prefer: string;
   element?: HTMLElement;
   persistHighlight?: boolean;
-  getElement?(): HTMLElement;
+  getElement?(): HTMLElement | null;
   getRect?(el: HTMLElement): DOMRect;
 }
-import { h, render, shallowReactive } from 'vue';
-import ChatThread from './components/ChatThread.vue';
-import type { ChatTurn, ChatSource } from './components/types';
 
 // #region 01-state
-import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveExcerpts, localizeForQuestion, isLocatableArchiveSource } from "../../lib/archive-search.mts";
 
 (function(){
   const CHAT_HISTORY_KEY='kiruna_chat_history_v1';
@@ -19,8 +35,8 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
   const CHAT_MAX_TURNS=48;
   const MAX_SOURCE_CARDS=6;
   const CHAT_API_ENDPOINT=new URL('api/chat',document.baseURI).pathname;
-  const state=shallowReactive({
-    turns:loadTurns() as ChatTurn[],
+  const state=shallowReactive<ChatState>({
+    turns:loadTurns(),
     requestInFlight:false,
     panelOpen:false,
     activeTurnId:null,
@@ -30,28 +46,28 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     suppressFabClick:false,
     welcomeDismissed:false
   });
-  let chatSourceReturnState: {view:'widget' | 'page'; page:SitePage; chatOriginPage?:SitePage}=null;
-  let chatActiveTurnTimer: ReturnType<typeof setTimeout>=null;
-  let chatFabStatusTimer: ReturnType<typeof setTimeout>=null;
+  let chatSourceReturnState: {view:'widget' | 'page'; page:SitePage; chatOriginPage?:SitePage} | null = null;
+  let chatActiveTurnTimer: ReturnType<typeof setTimeout> | null = null;
+  let chatFabStatusTimer: ReturnType<typeof setTimeout> | null = null;
 
   const els={
-    fab:(document.getElementById('chat-fab') as HTMLButtonElement),
-    welcome:document.getElementById('chat-welcome'),
-    panel:document.getElementById('chat-panel'),
-    panelClose:(document.getElementById('chat-close-btn') as HTMLButtonElement),
-    panelOpenPage:(document.getElementById('chat-open-page-btn') as HTMLButtonElement),
-    widgetRail:document.getElementById('chat-widget-rail'),
-    pageRail:document.getElementById('chat-page-rail'),
+    fab:requiredControl('chat-fab', HTMLButtonElement),
+    welcome:requiredElement('chat-welcome'),
+    panel:requiredElement('chat-panel'),
+    panelClose:requiredControl('chat-close-btn', HTMLButtonElement),
+    panelOpenPage:requiredControl('chat-open-page-btn', HTMLButtonElement),
+    widgetRail:requiredElement('chat-widget-rail'),
+    pageRail:requiredElement('chat-page-rail'),
     pageSourceRail:document.getElementById('chat-page-source-rail'),
-    widgetThread:document.getElementById('chat-widget-thread'),
-    pageThread:document.getElementById('chat-page-thread'),
-    widgetForm:(document.getElementById('chat-widget-form') as HTMLFormElement),
-    pageForm:(document.getElementById('chat-page-form') as HTMLFormElement),
-    widgetInput:(document.getElementById('chat-widget-input') as HTMLTextAreaElement),
-    pageInput:(document.getElementById('chat-page-input') as HTMLTextAreaElement),
-    widgetSend:(document.getElementById('chat-widget-send') as HTMLButtonElement),
-    pageSend:(document.getElementById('chat-page-send') as HTMLButtonElement),
-    sourceReturnBtn:(document.getElementById('chat-source-return-btn') as HTMLButtonElement),
+    widgetThread:requiredElement('chat-widget-thread'),
+    pageThread:requiredElement('chat-page-thread'),
+    widgetForm:requiredControl('chat-widget-form', HTMLFormElement),
+    pageForm:requiredControl('chat-page-form', HTMLFormElement),
+    widgetInput:requiredControl('chat-widget-input', HTMLTextAreaElement),
+    pageInput:requiredControl('chat-page-input', HTMLTextAreaElement),
+    widgetSend:document.querySelector<HTMLButtonElement>('#chat-widget-send'),
+    pageSend:document.querySelector<HTMLButtonElement>('#chat-page-send'),
+    sourceReturnBtn:document.querySelector<HTMLButtonElement>('#chat-source-return-btn'),
     widgetLoadingHint:document.getElementById('chat-widget-loading-hint'),
     pageLoadingHint:document.getElementById('chat-page-loading-hint')
   };
@@ -60,14 +76,14 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     return state.panelOpen || document.body.classList.contains('on-chat');
   }
 
-  function setChatFabStatus(mode: string){
+  function setChatFabStatus(mode: string | null){
     if(!els.fab) return;
     els.fab.classList.remove('fab-status-thinking','fab-status-success','fab-status-unread');
     if(mode) els.fab.classList.add('fab-status-'+mode);
   }
 
   function clearChatFabStatusTimer(){
-    clearTimeout(chatFabStatusTimer);
+    if(chatFabStatusTimer!=null) clearTimeout(chatFabStatusTimer);
     chatFabStatusTimer=null;
   }
 
@@ -93,10 +109,10 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
   }
   window.acknowledgeChatFabNotice=acknowledgeChatFabNotice;
 
-  let _loadingTimer: ReturnType<typeof setTimeout>=null, _loadingTimerSecs=0;
+  let _loadingTimer: ReturnType<typeof setTimeout> | null = null, _loadingTimerSecs=0;
   function startLoadingTimer(){
     _loadingTimerSecs=0;
-    clearInterval(_loadingTimer);
+    if(_loadingTimer!=null) clearInterval(_loadingTimer);
     _loadingTimer=setInterval(()=>{
       _loadingTimerSecs++;
       const msg=_loadingTimerSecs+'s · You can close this window and come back later';
@@ -106,12 +122,11 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     },1000);
   }
   function stopLoadingTimer(){
-    clearInterval(_loadingTimer);_loadingTimer=null;
+    if(_loadingTimer!=null) clearInterval(_loadingTimer);_loadingTimer=null;
     [els.widgetLoadingHint,els.pageLoadingHint].forEach(el=>{
       if(el){el.textContent='';el.classList.remove('visible');}
     });
   }
-
 
   function keepChatLastVisible(){
   const thread = state.panelOpen
@@ -141,9 +156,6 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
   });
 }
 
-
-
-
   if(!els.fab||!els.panel||!els.widgetThread||!els.pageThread)return;
   [els.widgetInput,els.pageInput].forEach(inp=>{
     if(!inp) return;
@@ -153,23 +165,20 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     inp.addEventListener('input',keepChatLastVisible);
   });
   if(window.visualViewport){
-    visualViewport.addEventListener('resize',()=>{
+    window.visualViewport.addEventListener('resize',()=>{
       setTimeout(keepChatLastVisible,80);
     });
   }
 
-
-
-
   const LOCAL_CHAT_TEXT_SELECTOR='h1,h2,h3,h4,p,li,.sec-title,.sub,.src-title,.src-group-label,.dc-h2,.dc-p,.dc-chart-title,.dc-chart-desc';
-  let localArchiveIndex: import('../../lib/archive-search.mts').Chunk[]=null;
-  let activeArchiveContainerHighlight: HTMLElement=null;
+  let localArchiveIndex: import('../../lib/archive-search.mts').Chunk[] | null = null;
+  let activeArchiveContainerHighlight: HTMLElement | null = null;
   let activeArchiveContainerHighlightKey='';
-  let activeArchiveInlineHighlight: HTMLElement=null;
+  let activeArchiveInlineHighlight: HTMLElement | null = null;
   let activeArchiveInlineHighlightKey='';
-  let chatSourceReturnAnchor: ChatAnchor=null;
-  let activeChatJumpHighlight: HTMLElement=null;
-  let chatSourceReturnRetryTimer: ReturnType<typeof setTimeout>=null;
+  let chatSourceReturnAnchor: ChatAnchor | null = null;
+  let activeChatJumpHighlight: HTMLElement | null = null;
+  let chatSourceReturnRetryTimer: ReturnType<typeof setTimeout> | null = null;
   let outsideDocFlashTimers: ReturnType<typeof setTimeout>[]=[];
   let archiveHighlightRefreshToken=0;
   let archiveHighlightRefreshTimers: ReturnType<typeof setTimeout>[]=[];
@@ -178,8 +187,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     return [];
   }
 
-
-  function loadFabPos(){
+  function loadFabPos(): {x:number;y:number} | null {
     try{
       const raw=localStorage.getItem(CHAT_FAB_KEY);
       const parsed=raw?JSON.parse(raw):null;
@@ -256,10 +264,6 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     }
     const heading=normalizeSearchText(locator.heading||source?.title||'').toLowerCase();
     return 'text:'+pageId+':'+(heading||'page-root');
-  }
-
-  function getArchiveSourceKey(source: ChatSource){
-    return getArchiveSourceTargetKey(source);
   }
 
   function clearArchiveHighlightRefreshTimers(){
@@ -394,57 +398,13 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
       }));
   }
 
-  function canReachChatApi(){
-    return window.location.protocol!=='file:'&&window.location.origin!=='null'&&navigator.onLine!==false;
-  }
-
-  // Cache positive checks only. A timeout during startup should not disable AI for the session.
-  let liveChatApiAvailable=false;
-  let chatTimeoutMs=30000;
-  async function hasLiveChatApi(){
-    if(!canReachChatApi()) return false;
-    if(liveChatApiAvailable) return true;
-    const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),4000);
-    try{
-      const response=await fetch(new URL('api/health',document.baseURI).pathname,{signal:controller.signal,cache:'no-store'});
-      const health=response.ok?await response.json():null;
-      liveChatApiAvailable=health?.aiEnabled ?? (health?.hasArkKey===true && health?.hasArkModel===true);
-      if(health?.provider==='ollama') chatTimeoutMs=120000;
-      return liveChatApiAvailable;
-    }catch(e){return false;}
-    finally{clearTimeout(timer);}
-  }
-
   function trimSourcesForTurn(sources: ChatSource[],limit: number){
     return Array.isArray(sources)
       ? uniqueBy(sources.filter(Boolean),source=>source.url||getArchiveSourceTargetKey(source)).slice(0,Number(limit)||MAX_SOURCE_CARDS)
       : [];
   }
 
-  async function requestAssistantPayload(endpoint: string,body: Record<string,unknown>){
-    const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),chatTimeoutMs);
-    try{
-      const response=await fetch(endpoint,{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(body||{}),signal:controller.signal
-      });
-      const payload=await response.json().catch(():null=>null);
-      return {response,payload};
-    }finally{clearTimeout(timer);}
-  }
-
-  function hasAiAnswerPayload(payload: {answer?:string; used_ai?:boolean; mode?:string}){
-    const answer=String(payload?.answer||'').trim();
-    const mode=String(payload?.mode||'');
-    if(!answer) return false;
-    if(payload?.used_ai!==true) return false;
-    return mode!=='archive-only'&&mode!=='archive-fallback'&&mode!=='archive-missing';
-  }
-
-  function findTurnById(turnId: string){
+  function findTurnById(turnId: string | null){
     return state.turns.find(turn=>turn.id===turnId)||null;
   }
 
@@ -488,7 +448,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     return rect;
   }
 
-  function getChatSourceReturnAnchorElement(): HTMLElement {
+  function getChatSourceReturnAnchorElement(): HTMLElement | null {
     if(!chatSourceReturnAnchor) return null;
     try{
       const el=typeof chatSourceReturnAnchor.getElement==='function'
@@ -599,7 +559,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
   // every frame while an anchor is active. This guarantees the button always
   // follows the anchor element regardless of what causes it to move
   // (scroll inside iframe, CSS transform, page transition, etc.).
-  let _chatReturnRafId: number=null;
+  let _chatReturnRafId: number | null = null;
 
   function _startChatReturnTrackingLoop(){
     if(_chatReturnRafId) return; // already running
@@ -667,7 +627,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
 
   function getTimelineFrameWindow(){
     try{
-      return (document.getElementById('timeline2-frame') as HTMLIFrameElement)?.contentWindow||null;
+      return document.querySelector<HTMLIFrameElement>('#timeline2-frame')?.contentWindow||null;
     }catch(e){
       return null;
     }
@@ -840,7 +800,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
   }
 
   function highlightArchiveTextTarget(target: HTMLElement,source: ChatSource){
-    const sourceKey=getArchiveSourceKey(source);
+    const sourceKey=getArchiveSourceTargetKey(source);
     const containerTarget=getArchiveHighlightContainer(target);
     if(shouldUseContainerHighlight(containerTarget,source)){
       if(
@@ -899,7 +859,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
   }
 
   function getActiveArchiveAnchorForSource(source: ChatSource){
-    const sourceKey=getArchiveSourceKey(source);
+    const sourceKey=getArchiveSourceTargetKey(source);
     if(
       activeArchiveContainerHighlight&&
       activeArchiveContainerHighlight.isConnected&&
@@ -954,7 +914,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
   function findArchiveTarget(source: ChatSource){
     const locator=source?.locator||{};
     if(locator.type==='event') return null;
-    if(locator.type==='outside-doc') return getOutsideDocRow(locator.docIdx);
+    if(locator.type==='outside-doc') return locator.docIdx==null?null:getOutsideDocRow(locator.docIdx);
     const pageRoot=locator.pageId?document.getElementById(locator.pageId):null;
     if(locator.sectionId){
       const sectionEl=document.getElementById(locator.sectionId);
@@ -1037,7 +997,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
         window.showPage('archive',currentPage);
       }
       setTimeout(()=>{
-        jumpToArchiveEvent(locator.eventId);
+        jumpToArchiveEvent(Number(locator.eventId));
       },currentPage==='archive'?70:180);
       setTimeout(()=>{
         attachChatReturnToEventPopup(0);
@@ -1066,7 +1026,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
       ? document.querySelector<HTMLElement>('#page-discourse .dc-ptab[data-panel="'+discoursePanel.id.replace('dc-panel-','')+'"]')
       : null;
     const switchedPanel=Boolean(discourseTab&&!discourseTab.classList.contains('on'));
-    if(switchedPanel) discourseTab.click();
+    if(switchedPanel) discourseTab?.click();
     const reveal=()=>{
       refreshArchiveTextSource(source,{scroll:true,behavior:'smooth',flash:true});
       scheduleArchiveTextSourceRefresh(source);
@@ -1089,7 +1049,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
         const targetTurn=findTurnById(actionBtn.getAttribute('data-turn-id'));
         const action=targetTurn?.actions?.[actionIndex];
         if(
-          action?.kind==='engine-search-choice'&&
+          action?.kind==='engine-search-choice'&&action.value&&
           state.pendingEngineSearch?.turnId===targetTurn?.id
         ){
           submitQuestion(action.value);
@@ -1396,7 +1356,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
       : '<p class="chat-source-rail-empty">Archive links appear here when a reply finds a match.</p>';
   }
 
-  function findTurnEl(thread: HTMLElement, turnId: string){
+  function findTurnEl(thread: HTMLElement, turnId: string | null){
     if(!thread||!turnId) return null;
     return thread.querySelector<HTMLElement>('.chat-turn[data-turn-id="'+turnId+'"]');
   }
@@ -1414,7 +1374,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     },360);
   }
 
-  function setRailActive(rail: HTMLElement, turnId: string){
+  function setRailActive(rail: HTMLElement, turnId: string | null){
     if(!rail) return;
     rail.querySelectorAll<HTMLElement>('.chat-node-btn').forEach(btn=>{
       btn.classList.toggle('active', btn.getAttribute('data-turn-id')===turnId);
@@ -1426,7 +1386,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     refreshRailLayout(els.pageThread, els.pageRail);
   }
 
-  function syncRailActive(thread: HTMLElement, rail: HTMLElement){
+  function syncRailActive(thread: HTMLElement, rail?: HTMLElement){
     if(!rail) return;
     if(state.activeTurnId && !state.turns.some(turn=>turn.id===state.activeTurnId)){
       clearChatActiveTurn(true);
@@ -1460,7 +1420,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     if(gap) previous.center=clamp(previous.center,top,current.center-gap);
   }
 
-  function refreshRailLayout(thread: HTMLElement, rail: HTMLElement){
+  function refreshRailLayout(thread: HTMLElement, rail?: HTMLElement){
     if(!thread||!rail) return;
     if(rail===els.pageRail){
       rail.style.removeProperty('height');
@@ -1486,10 +1446,9 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
       const rawCenter=rect.top+rect.height/2-(rail===els.pageRail?threadTop-thread.scrollTop:railRect.top);
       const center=rail===els.pageRail?rawCenter:clamp(rawCenter,12,Math.max(12,railHeight-12));
       return {btn,center,rawCenter};
-    });
+    }).filter(position=>position!==null);
     if(rail===els.pageRail) pinQuestionPair(positions,thread.scrollTop,railHeight);
     positions.forEach(position=>{
-      if(!position) return;
       position.btn.classList.toggle('is-pinned',rail===els.pageRail&&position.center!==position.rawCenter);
       position.btn.style.top=position.center+'px';
     });
@@ -1502,7 +1461,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     thread.addEventListener('scroll',()=>{
       if(thread._chatSyncFrame) return;
       thread._chatSyncFrame=requestAnimationFrame(()=>{
-        thread._chatSyncFrame=null;
+        thread._chatSyncFrame=undefined;
         refreshRailLayout(thread,thread._chatRail);
       });
     },{passive:true});
@@ -1528,7 +1487,8 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     rail.innerHTML=rail===els.pageRail?'<div class="chat-node-track">'+buttons+'</div>':buttons;
     rail.querySelectorAll<HTMLElement>('.chat-node-btn').forEach(btn=>{
       btn.addEventListener('click',()=>{
-        const turnId=btn.getAttribute('data-turn-id');
+        const turnId=btn.dataset.turnId;
+        if(!turnId)return;
         pulseChatActiveTurn(turnId,500);
         const target=findTurnEl(thread,turnId);
         if(!target) return;
@@ -1573,7 +1533,6 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     return new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric'}).format(date);
   }
 
-
 // #endregion
 
 // #region 10-rendering
@@ -1581,7 +1540,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
     state.turns=state.turns.map(turn=>turn.id===turnId?Object.assign({},turn,patch):turn);
   }
 
-  function setPendingEngineSearch(nextSearch: ChatSearch){
+  function setPendingEngineSearch(nextSearch: ChatSearch | null){
     if(state.pendingEngineSearch?.turnId) updateTurn(state.pendingEngineSearch.turnId,{actions:[]});
     state.pendingEngineSearch=nextSearch||null;
   }
@@ -1661,7 +1620,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
         const result=await requestAssistantPayload(CHAT_API_ENDPOINT,{question,history}).catch(():null=>null);
         const payload=result?.payload;
         if(result?.response.ok&&hasAiAnswerPayload(payload)){
-          const sources=trimSourcesForTurn(payload.sources,MAX_SOURCE_CARDS).filter(isLocatableArchiveSource);
+          const sources=trimSourcesForTurn(payload.sources??[],MAX_SOURCE_CARDS).filter(isLocatableArchiveSource);
           if(sources.length){
             updateTurn(pendingTurn.id,{pending:false,text:payload.answer,sources});
           }else{
@@ -1669,6 +1628,16 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
           }
           return;
         }
+      }
+      try {
+        await loadArchiveIndex();
+      } catch {
+        updateTurn(pendingTurn.id,{pending:false, sources:[],text:localizeForQuestion(question,{
+          en:'The local archive could not load. Please try again.',
+          zh:'站内资料暂时无法加载，请重试。',
+          it:'Impossibile caricare l’archivio locale. Riprova.'
+        })});
+        return;
       }
       showArchiveFallback(question,pendingTurn.id);
     }finally{
@@ -1783,13 +1752,13 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
   });
 
   els.panelClose.addEventListener('click',closePanel);
-  (document.getElementById('chat-welcome-close') as HTMLButtonElement)?.addEventListener('click',dismissWelcome);
-  (document.getElementById('chat-welcome-ask') as HTMLButtonElement)?.addEventListener('click',()=>{
+  document.querySelector<HTMLButtonElement>('#chat-welcome-close')?.addEventListener('click',dismissWelcome);
+  document.querySelector<HTMLButtonElement>('#chat-welcome-ask')?.addEventListener('click',()=>{
     dismissWelcome();
     if(getCurrentPageName()==='chat') els.pageInput?.focus();
     else openPanel();
   });
-  (document.getElementById('chat-welcome-explore') as HTMLButtonElement)?.addEventListener('click',()=>{
+  document.querySelector<HTMLButtonElement>('#chat-welcome-explore')?.addEventListener('click',()=>{
     dismissWelcome();
     window.showPage?.('archive',getCurrentPageName());
   });
@@ -1851,7 +1820,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
   bindComposer(els.pageForm,els.pageInput);
   els.pageSourceRail?.addEventListener('click',event=>{
     const link=(event.target as HTMLElement).closest<HTMLElement>('.chat-source-rail-link');
-    if(link) window.handleChatArchiveSourceJump(link.dataset.turnId,link.dataset.sourceIndex);
+    if(link?.dataset.turnId && link.dataset.sourceIndex!=null) window.handleChatArchiveSourceJump(link.dataset.turnId,link.dataset.sourceIndex);
   });
   applyFabPos(state.fabPos||getDefaultFabPos());
   welcomeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
@@ -1866,7 +1835,7 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
 
   // ── Chat board expand / collapse toggle ──
   (function(){
-    const btn=(document.getElementById('chat-board-toggle') as HTMLButtonElement);
+    const btn=document.querySelector<HTMLButtonElement>('#chat-board-toggle');
     const shell=document.querySelector<HTMLElement>('#page-chat .chat-page-shell');
     if(!btn||!shell) return;
     btn.addEventListener('click',()=>{
@@ -1882,57 +1851,4 @@ import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveEx
 
 // #endregion
 
-// #region 12-guide
-
-// Let the active progress bar keep time so switching tabs or pausing stays in sync.
-{
-  const guide=document.querySelector<HTMLElement>('.chat-page-guide');
-  if(guide){
-    const steps=Array.from(guide.querySelectorAll<HTMLElement>('.guide-step'));
-    const controls=Array.from(guide.querySelectorAll<HTMLElement>('.guide-controls button'));
-    const toggle=guide.querySelector<HTMLElement>('.guide-toggle');
-    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
-    let current=0;
-
-    // Reveal whole letters even with proportional fonts.
-    const query=guide.querySelector<HTMLElement>('.guide-query span');
-    query.replaceChildren(...Array.from(query.textContent,(letter,index)=>{
-      const glyph=document.createElement('span');
-      glyph.textContent=letter;
-      glyph.style.setProperty('--letter',String(index));
-      return glyph;
-    }));
-
-    function selectStep(index: number){
-      steps[current].hidden=true;
-      controls[current].removeAttribute('aria-current');
-      current=index;
-      guide.dataset.step=String(index+1);
-      controls[index].setAttribute('aria-current','step');
-      steps[index].hidden=false;
-    }
-
-    function pauseGuide(paused: boolean){
-      guide.classList.toggle('is-paused',paused);
-      const label=paused?'Play guide':'Pause guide';
-      toggle.setAttribute('aria-label',label);
-    }
-
-    for(const [index,control] of controls.entries()){
-      control.addEventListener('click',()=>{
-        pauseGuide(true);
-        selectStep(index);
-      });
-    }
-    toggle.addEventListener('click',()=>pauseGuide(!guide.classList.contains('is-paused')));
-    guide.addEventListener('animationend',event=>{
-      if(event.animationName==='guideProgress' && event.target===controls[current]){
-        selectStep((current+1)%steps.length);
-      }
-    });
-    pauseGuide(motion.matches);
-    motion.addEventListener?.('change',()=>pauseGuide(motion.matches));
-  }
-}
-
-// #endregion
+initGuide();

@@ -2,9 +2,9 @@ import { animate, svg, utils } from '../../../public/vendor/anime.esm.min.js';
 
 (function(){
   var body=document.body;
-  var logo=document.getElementById('kiruna-intro-logo');
-  var markPath=document.getElementById('kiruna-mark-path');
-  var title=document.getElementById('kiruna-title');
+  const logo=document.getElementById('kiruna-intro-logo');
+  const markPath=document.getElementById('kiruna-mark-path');
+  const title=document.getElementById('kiruna-title');
   if(!body || !logo || !markPath || !title) return;
   if(window.__kirunaIsReload) return;
   var INTRO_TOTAL_MS=1830;

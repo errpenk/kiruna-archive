@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('Vite builds the six entries and their shared Vue runtime for the correct documents', async () => {
+test('Vite builds six module entries and defers the chart bundle until requested', async () => {
   for (const view of ['archive', 'chat', 'discourse', 'gallery', 'timeline', 'outside-map']) {
     const page = ['timeline', 'outside-map'].includes(view) ? view : 'index';
     const html = await readFile(new URL(`../public/${page}.html`, import.meta.url), 'utf8');
@@ -14,6 +14,14 @@ test('Vite builds the six entries and their shared Vue runtime for the correct d
     assert.match(tag, /type="module"/);
     if (view === 'chat') assert.match(code, /chat-page-input/);
     const imports = [...code.matchAll(/from\s*["'](\.\/assets\/[^"']+\.js)["']/g)];
+    if (view === 'discourse') {
+      assert.doesNotMatch(html, /chart\.umd|chart-plugin\.js|chart-lightbox\.js|archive-index\.js/);
+      const chartPath = code.match(/import\(["'`](\.\/assets\/charts-[\w-]+\.js)["'`]\)/)?.[1];
+      assert.ok(chartPath, 'Charts load on demand');
+      const charts = await readFile(new URL('../public/js/generated/' + chartPath, import.meta.url), 'utf8');
+      assert.match(charts, /donutCentre/);
+      assert.match(charts, /xp-sent-donut/);
+    }
     assert.ok(imports.length, 'Shared Vue runtime for ' + view);
     for (const [,chunk] of imports) assert.ok((await readFile(new URL('../public/js/generated/' + chunk, import.meta.url))).length);
   }

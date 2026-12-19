@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{modules: string[]; active: string; fullscreen: boolean}>();
+defineProps<{modules: string[]; active: string | null; fullscreen: boolean}>();
 const emit = defineEmits<{select: [key: string]; toggle: []}>();
 </script>
 

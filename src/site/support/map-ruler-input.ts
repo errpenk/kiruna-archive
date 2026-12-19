@@ -1,9 +1,10 @@
 // ── Damping scroll wheel on ruler + mouse drag ──
 (function setupRulerDamping(){
   function init(){
-    const ruler=document.getElementById('map-ruler-inner');
-    if(!ruler){setTimeout(init,500);return;}
-    let velocity=0,raf: number=null,lastT=0;
+    const target=document.getElementById('map-ruler-inner');
+    if(!target){setTimeout(init,500);return;}
+    const ruler=target;
+    let velocity=0,raf: number | null = null,lastT=0;
     const FRICTION=0.90;
     const SCALE=2.2;
 
@@ -94,12 +95,12 @@
       if(isDragging)return;
       const rect=ruler.getBoundingClientRect();
       const x=e.clientX-rect.left+ruler.scrollLeft;
-      let closest: HTMLElement=null,minDist=Infinity;
-      ruler.querySelectorAll<HTMLElement>('.ruler-tick:not(.era-hidden)').forEach(t=>{
+      let closest: HTMLElement | null = null,minDist=Infinity;
+      for(const t of ruler.querySelectorAll<HTMLElement>('.ruler-tick:not(.era-hidden)')){
         const cx=t.offsetLeft+t.offsetWidth/2;
         const dist=Math.abs(cx-x);
         if(dist<minDist){minDist=dist;closest=t;}
-      });
+      }
       ruler.querySelectorAll<HTMLElement>('.ruler-tick').forEach(t=>t.classList.remove('hover-near'));
       if(closest&&minDist<60)closest.classList.add('hover-near');
     },{passive:true});

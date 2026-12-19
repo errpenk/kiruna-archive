@@ -31,7 +31,8 @@
     if(state.page==='archive'){
       state.event=parts[1]==='event'?positiveInteger(parts[2]):null;
       state.view=params.get('view')==='calendar'?'calendar':'timeline';
-      state.type=types.includes(params.get('type'))?params.get('type'):'all';
+      const type=params.get('type');
+      state.type=type&&types.includes(type)?type:'all';
       state.details=params.get('details')==='1';
     }
     if(state.page==='timeline2'){
@@ -48,7 +49,8 @@
     }
     if(state.page==='discourse'){
       state.panel=Object.keys(panels).find(key=>panels[key]===pathname.replace(/\/$/,''))||'xpost';
-      state.compare=['sentiment','keywords'].includes(params.get('compare'))?params.get('compare'):null;
+      const compare=params.get('compare');
+      state.compare=compare&&['sentiment','keywords'].includes(compare)?compare:null;
     }
     if(state.page==='gallery'){
       state.source=parts[1]==='outside'?'outside':'inside';
@@ -63,12 +65,12 @@
       const event=positiveInteger(state.event);
       if(event!==null)path+='/event/'+event;
       if(state.view==='calendar')query.set('view','calendar');
-      if(types.includes(state.type)&&state.type!=='all')query.set('type',state.type);
+      if(state.type&&types.includes(state.type)&&state.type!=='all')query.set('type',state.type);
       if(state.details===true)query.set('details','1');
     }
     if(state.page==='timeline2'){
       const source=state.source==='outside'?'outside':'inside';
-      const view=timeViews(source).includes(state.view)?state.view:'overview';
+      const view=state.view&&timeViews(source).includes(state.view)?state.view:'overview';
       path='/time/'+source+'/'+view;
       const year=validYear(state.year);
       if(source==='inside'&&view==='calendar'){
@@ -79,8 +81,8 @@
       if(event!==null)query.set('event',String(event));
     }
     if(state.page==='discourse'){
-      path=panels[state.panel]||panels.xpost;
-      if(['sentiment','keywords'].includes(state.compare))query.set('compare',state.compare);
+      path=panels[state.panel??'xpost']||panels.xpost;
+      if(state.compare&&['sentiment','keywords'].includes(state.compare))query.set('compare',state.compare);
     }
     if(state.page==='gallery'){
       const item=positiveInteger(state.item);
@@ -117,7 +119,7 @@
           window.openComparePanel();
         }else window.closeComparePanel({immediate:true});
       }
-      if(state.page==='gallery'&&state.item!==null)await window.restoreGalleryItem(state.source,state.item);
+      if(state.page==='gallery'&&state.item!=null)await window.restoreGalleryItem(state.source??'inside',state.item);
       if(state.page==='timeline2'){
         const frame=(document.getElementById('timeline2-frame') as HTMLIFrameElement);
         if(!frame.contentWindow?.applyTimeRoute){

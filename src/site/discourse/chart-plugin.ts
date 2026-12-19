@@ -1,3 +1,4 @@
+import Chart from 'chart.js/auto';
 
 /* ── Doughnut centre-text plugin ──────────────────────────────────────────
    Renders the dominant segment's percentage + label inside each donut.

@@ -3,7 +3,9 @@
 /* Kiruna — A City in Motion | minimal b/w diagram */
 const canvas = (document.getElementById('kiruna-viz') as HTMLCanvasElement);
 if(!canvas) return;
-const ctx = canvas.getContext('2d');
+const context = canvas.getContext('2d');
+if (!context) return;
+const ctx = context;
 const labelFont = getComputedStyle(canvas).fontFamily;
 const LW = 480, LH = 360;
 
@@ -40,7 +42,7 @@ const CITY_R   = 26;           // city square half-side
 let progress   = 0;            // 0 → 1
 let targetP    = 0;
 let tick       = 0;
-let drag: {id:number;x:number;start:number;bar:boolean;moved:boolean} = null;
+let drag: {id:number;x:number;start:number;bar:boolean;moved:boolean} | null = null;
 let ignoreDragClick = false;
 let nudgePulse = 0;            // drives hint arrow animation
 let hintDone   = false;
@@ -99,7 +101,7 @@ function drawGroundLine(p: number){
   }
 }
 
-function drawMine(p: number){
+function drawMine(){
   // Outer faint ring (pulsing)
   const pulse = 0.5+0.5*Math.sin(tick*3.2);
   ctx.save();
@@ -344,7 +346,7 @@ function draw(){
   drawGroundLine(p);
   drawConnectingLine(p, cx);
   drawDistanceLabel(p, cx);
-  drawMine(p);
+  drawMine();
   drawCity(p, cx);
   drawYearCounter(p);
   drawHintArrow(p);
@@ -409,7 +411,7 @@ canvas.addEventListener('keydown',e=>{
 // Boot
 resize();
 window.addEventListener('resize',resize,{passive:true});
-if(window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement);
+if(window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement??canvas);
 const ph=document.getElementById('page-home');
 if(ph){ new MutationObserver(()=>{if(!ph.classList.contains('off'))resize();}).observe(ph,{attributes:true,attributeFilter:['class']}); }
 requestAnimationFrame(draw);

@@ -4,31 +4,32 @@ type ArchiveEvent = SiteData['inside']['EVENTS'][number] & {imgUrl?: string; doc
 type OutsideDoc = SiteData['outside']['DOCS'][number];
 type SitePage = import('./components/types').Page;
 type ChartInstance = import('chart.js').Chart;
-declare const Chart: typeof import('chart.js').Chart;
 interface SiteRoute {
   page: SitePage;
   source?: 'inside' | 'outside';
   view?: string;
   type?: string;
   panel?: string;
-  event?: number;
-  item?: number;
-  year?: number;
-  compare?: string;
+  event?: number | null;
+  item?: number | null;
+  year?: number | null;
+  compare?: string | null;
   details?: boolean;
 }
 interface OutsideHud {
-  startYear: number; endYear: number; count: number;
-  activeYear: number; activeCount: number; filter: string; view: string;
+  startYear: number | null; endYear: number | null; count: number;
+  activeYear: number | null; activeCount: number; filter: string; view: string;
 }
 interface AreaLabel { id: string; label: string; color: string }
 type Comparison = import('./components/types').Comparison;
 
 interface Window {
+  Chart?: typeof import('chart.js').Chart;
+  loadDiscourseCharts(): Promise<void>;
   KirunaArchiveData: SiteData['inside'];
   KirunaOutsideData: SiteData['outside'];
   KirunaDiscourseData: SiteData['discourse'];
-  KirunaArchiveIndex: import('../../lib/archive-search.mts').Entry[];
+  KirunaArchiveIndex?: import('../../lib/archive-search.mts').Entry[];
   KirunaText: {escape(value: unknown): string};
   KirunaRoutes: {
     parse(url: URL): SiteRoute;
@@ -60,8 +61,8 @@ interface Window {
   _cmpFsSelectModule(key: string): void;
   _discourseChartsResizeBound: boolean;
   _discourseInitialized: boolean;
-  _galleryOriginPage: string;
-  _getCurrentModule(): string;
+  _galleryOriginPage: string | null;
+  _getCurrentModule(): string | null;
   _glbResizeBound: boolean;
   _lbBindZoom(panel: Element): void;
   _mapAreaMeta: AreaLabel[];
@@ -83,11 +84,11 @@ interface Window {
   alignHeaderCenterToParentTabs(): void;
   applyAdaptiveAppMode(): void;
   applyArchiveRoute(state: SiteRoute): Promise<void>;
-  applyExternalViewState(view?: string, year?: number, event?: number): void;
+  applyExternalViewState(view?: string, year?: number | null, event?: number): void;
   applyOutsideYearRoute(year: number, view: string): void;
   applyTimeRoute(state: Partial<SiteRoute>): Promise<void>;
   buildGallery(): Promise<void>;
-  chatOriginPage: SitePage;
+  chatOriginPage: SitePage | null;
   clearChatSourceReturnAnchor(): void;
   closeCmpFullscreen(): void;
   closeComparePanel(opts?: {immediate?: boolean}): void;
@@ -99,7 +100,7 @@ interface Window {
   getKirunaMainNavTabsCenterX(): number;
   getOutsideHudState(): OutsideHud;
   getOutsideSearchIndex(): Partial<OutsideDoc>[];
-  getOutsideSearchWindow(): Window;
+  getOutsideSearchWindow(): Window | null;
   handleChatArchiveSourceJump(turnId: string, sourceIndex: number | string): void;
   handlePanelHeaderKeydown(e: KeyboardEvent, panel: string): void;
   hideDcFixed(): void;
@@ -114,9 +115,9 @@ interface Window {
   openOutsideCards(): void;
   openOutsideDocFromGallery(id: number): boolean;
   openOutsideDocSearch(id: number): boolean;
-  openOutsideFromGallery(id: number, year: number): void;
-  openOutsideSearchResult(id: number, year: number): void;
-  openTimeline2View(view?: string, year?: number, origin?: SitePage | "preserve", id?: number): Promise<Window>;
+  openOutsideFromGallery(id: number, year: number | null): void;
+  openOutsideSearchResult(id: number, year: number | null): void;
+  openTimeline2View(view?: string, year?: number | null, origin?: SitePage | "preserve", id?: number): Promise<Window | null | undefined>;
   refreshChatUI(): void;
   refreshDiscourseNavLayout(animate?: boolean): void;
   refreshTimeline2HeaderAlignment(): void;
@@ -127,7 +128,7 @@ interface Window {
   selectCmpModule(key: string): void;
   selectEvent(id: number): void;
   showPage(page: SitePage, from?: SitePage | "preserve"): void;
-  showPhaseView(options?: {immediate?: boolean}): void;
+  showPhaseView(): void;
   syncOutsideAdaptiveUi?(): void;
   syncEmbeddedAppMode(): void;
   syncTimelineAdaptiveUi(): void;

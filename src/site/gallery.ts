@@ -1,10 +1,12 @@
+import { requiredElement, requiredChild } from './core/dom';
+
 interface GalleryTransform {x: number; y: number; scale: number}
 interface GalleryZoom extends GalleryTransform {
   open: boolean;
   minimapDrag?: boolean;
   pointers: Map<number,{x:number; y:number}>;
-  dragStart: {x:number; y:number; baseX:number; baseY:number};
-  pinchStart: GalleryTransform & {dist:number};
+  dragStart: {x:number; y:number; baseX:number; baseY:number} | null;
+  pinchStart: GalleryTransform & {dist:number} | null;
 }
 import { createApp, h, nextTick, shallowReactive } from 'vue';
 import type { GalleryGroup, GalleryItem } from './components/types';
@@ -59,7 +61,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
     return [...inside,...outside].sort((a,b)=>a.year-b.year);
   }
 
-  function buildGallery(){
+  async function buildGallery(){
     const content=document.getElementById('gallery-content');
     const countLabel=document.getElementById('gallery-count-label');
     if(!content) return;
@@ -137,14 +139,14 @@ import GalleryGrid from './components/GalleryGrid.vue';
 
 // #region 02-lightbox-controls
   /* ── Lightbox ── */
-  let _lightboxEl: HTMLElement = null;
+  let _lightboxEl: HTMLElement | null = null;
   let _lightboxItems: HTMLElement[]=[];
   let _lightboxIdx=0;
   let _lightboxNatW=0;
   let _lightboxNatH=0;
-  let _lightboxDrag: {x:number;y:number;dx:number;dy:number;pointerId:number;moved:boolean}=null;
+  let _lightboxDrag: {x:number;y:number;dx:number;dy:number;pointerId:number | null;moved:boolean} | null = null;
   let _lightboxImgSrc='';
-  let _galleryFsState: GalleryZoom=null;
+  let _galleryFsState: GalleryZoom | null = null;
   let _galleryContrastRaf=0;
 
   function ensureLightbox(){
@@ -175,11 +177,11 @@ import GalleryGrid from './components/GalleryGrid.vue';
       <button class="glb-nav glb-next" aria-label="Next">›</button>
       <div class="glb-counter" id="glb-counter">1 / 1</div>`;
     document.body.appendChild(lb);
-    lb.querySelector<HTMLElement>('.glb-backdrop').addEventListener('click',closeLightbox);
-    lb.querySelector<HTMLElement>('.glb-close').addEventListener('click',closeLightbox);
-    lb.querySelector<HTMLElement>('.glb-prev').addEventListener('click',()=>stepLightbox(-1));
-    lb.querySelector<HTMLElement>('.glb-next').addEventListener('click',()=>stepLightbox(1));
-    lb.querySelector<HTMLElement>('#glb-full-btn').addEventListener('click',e=>{
+    requiredChild(lb,'.glb-backdrop').addEventListener('click',closeLightbox);
+    requiredChild(lb,'.glb-close').addEventListener('click',closeLightbox);
+    requiredChild(lb,'.glb-prev').addEventListener('click',()=>stepLightbox(-1));
+    requiredChild(lb,'.glb-next').addEventListener('click',()=>stepLightbox(1));
+    requiredChild(lb,'#glb-full-btn').addEventListener('click',e=>{
       e.stopPropagation();
       openGalleryImageFullscreen();
     });
@@ -190,7 +192,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
   }
 
   let contrastCanvas: HTMLCanvasElement;
-  function _controlContrastLuminance(img: HTMLImageElement,control: HTMLElement){
+  function _controlContrastLuminance(img: HTMLImageElement | null,control: HTMLElement | null){
     if(!img||!control||!img.complete||!img.naturalWidth||!img.naturalHeight) return 24;
     const imgRect=img.getBoundingClientRect();
     const controlRect=control.getBoundingClientRect();
@@ -203,6 +205,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
       const canvas=contrastCanvas||(contrastCanvas=document.createElement('canvas'));
       canvas.width=1;canvas.height=1;
       const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      if(!ctx)return 24;
       let total=0;
       let count=0;
       for(const [px,py] of points){
@@ -223,7 +226,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
     }
   }
 
-  function _applyControlContrast(control: HTMLElement,luminance: number){
+  function _applyControlContrast(control: HTMLElement | null,luminance: number){
     if(!control) return;
     const onDark=luminance<132;
     control.classList.toggle('contrast-on-dark',onDark);
@@ -249,7 +252,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
   }
 
   function _bindLightboxSwipe(lb: HTMLElement){
-    const start=(x: number,y: number,pointerId: number)=>{
+    const start=(x: number,y: number,pointerId: number | null)=>{
       if(!lb.classList.contains('open')) return;
       _lightboxDrag={x,y,dx:0,dy:0,pointerId,moved:false};
     };
@@ -336,7 +339,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
   function _setLightboxImageSize(natW: number,natH: number){
     const lb=_lightboxEl; if(!lb||!natW||!natH) return;
     const card=lb.querySelector<HTMLElement>('.glb-card');
-    const imgArea=document.getElementById('glb-img');
+    const imgArea=requiredElement('glb-img');
     if(!card||!imgArea) return;
     _lightboxNatW=natW;
     _lightboxNatH=natH;
@@ -365,7 +368,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
   function _resetLightboxImageSize(){
     const lb=_lightboxEl; if(!lb) return;
     const card=lb.querySelector<HTMLElement>('.glb-card');
-    const imgArea=document.getElementById('glb-img');
+    const imgArea=requiredElement('glb-img');
     _lightboxNatW=0;
     _lightboxNatH=0;
     if(card) card.style.width='';
@@ -375,8 +378,8 @@ import GalleryGrid from './components/GalleryGrid.vue';
 
   function _positionNavArrows(){
     const lb=_lightboxEl; if(!lb||!lb.classList.contains('open')) return;
-    const prev=lb.querySelector<HTMLElement>('.glb-prev');
-    const next=lb.querySelector<HTMLElement>('.glb-next');
+    const prev=requiredChild(lb,'.glb-prev');
+    const next=requiredChild(lb,'.glb-next');
     if(!prev||!next) return;
     const isPhone=document.documentElement.classList.contains('phone-app')||window.innerWidth<=640;
     const arrowW=prev.getBoundingClientRect().width||52;
@@ -392,10 +395,11 @@ import GalleryGrid from './components/GalleryGrid.vue';
   }
 
   function _applyTileToFrame(tile: HTMLElement, animate: boolean, direction: number){
+    if(!tile.dataset.galleryId)return;
     const [routeSource,routeId]=tile.dataset.galleryId.split('-');
     window.KirunaRoutes.update('gallery',{source:routeSource as 'inside' | 'outside',item:Number(routeId)});
     const lb=_lightboxEl; if(!lb) return;
-    const imgEl=document.getElementById('glb-img');
+    const imgEl=requiredElement('glb-img');
 
     /* Crossfade: create new layer on top, fade out old */
     const newLayer=document.createElement('div');
@@ -456,16 +460,16 @@ import GalleryGrid from './components/GalleryGrid.vue';
     }
 
     /* Update text content */
-    document.getElementById('glb-title').textContent=tile.dataset.galleryTitle||'';
-    document.getElementById('glb-meta').textContent=tile.dataset.galleryMeta||'';
+    requiredElement('glb-title').textContent=tile.dataset.galleryTitle||'';
+    requiredElement('glb-meta').textContent=tile.dataset.galleryMeta||'';
 
     /* Counter */
     const counter=document.getElementById('glb-counter');
     if(counter) counter.textContent=(_lightboxIdx+1)+' / '+_lightboxItems.length;
 
     /* Nav visibility */
-    lb.querySelector<HTMLElement>('.glb-prev').hidden=_lightboxIdx<=0;
-    lb.querySelector<HTMLElement>('.glb-next').hidden=_lightboxIdx>=_lightboxItems.length-1;
+    requiredChild(lb,'.glb-prev').hidden=_lightboxIdx<=0;
+    requiredChild(lb,'.glb-next').hidden=_lightboxIdx>=_lightboxItems.length-1;
     _refreshGalleryControlContrast();
   }
 
@@ -493,17 +497,18 @@ import GalleryGrid from './components/GalleryGrid.vue';
       <button class="gif-close" aria-label="Exit fullscreen" title="Exit fullscreen">✕</button>`;
     document.body.appendChild(overlay);
     const img=overlay.querySelector<HTMLImageElement>('.gif-img');
-    const close=overlay.querySelector<HTMLElement>('.gif-close');
+    if(!img)return overlay;
+    const close=requiredChild(overlay,'.gif-close');
     close.addEventListener('click',closeGalleryImageFullscreen);
-    overlay.querySelector<HTMLElement>('.gif-zoom-in').addEventListener('click',e=>{
+    requiredChild(overlay,'.gif-zoom-in').addEventListener('click',e=>{
       e.stopPropagation();
       if(_galleryFsState) _setGalleryFsTransform({scale:Math.min(5,_galleryFsState.scale*1.18)});
     });
-    overlay.querySelector<HTMLElement>('.gif-zoom-out').addEventListener('click',e=>{
+    requiredChild(overlay,'.gif-zoom-out').addEventListener('click',e=>{
       e.stopPropagation();
       if(_galleryFsState) _setGalleryFsTransform({scale:Math.max(1,_galleryFsState.scale/1.18)});
     });
-    const minimap=overlay.querySelector<HTMLElement>('.gif-minimap');
+    const minimap=requiredChild(overlay,'.gif-minimap');
     const dragMinimap=(e:PointerEvent)=>{
       if(!_galleryFsState?.open) return;
       e.preventDefault();
@@ -512,6 +517,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
     minimap.addEventListener('pointerdown',e=>{
       e.stopPropagation();
       minimap.setPointerCapture?.(e.pointerId);
+      if(!_galleryFsState)return;
       _galleryFsState.minimapDrag=true;
       dragMinimap(e);
     });
@@ -591,7 +597,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
     const overlay=document.getElementById('gallery-img-fullscreen');
     if(!overlay) return;
     const img=overlay.querySelector<HTMLImageElement>('.gif-img');
-    const minimap=overlay.querySelector<HTMLElement>('.gif-minimap');
+    const minimap=requiredChild(overlay,'.gif-minimap');
     if(!img||!minimap) return;
     const w=img.naturalWidth||_lightboxNatW||0;
     const h=img.naturalHeight||_lightboxNatH||0;
@@ -605,9 +611,9 @@ import GalleryGrid from './components/GalleryGrid.vue';
   function _setGalleryFsTransform(next: Partial<GalleryTransform>){
     if(!_galleryFsState) return;
     const renderedScale=Math.max(1,_galleryFsState.scale||1);
-    if(Number.isFinite(next.scale)) _galleryFsState.scale=next.scale;
-    if(Number.isFinite(next.x)) _galleryFsState.x=next.x;
-    if(Number.isFinite(next.y)) _galleryFsState.y=next.y;
+    if(next.scale!=null&&Number.isFinite(next.scale)) _galleryFsState.scale=next.scale;
+    if(next.x!=null&&Number.isFinite(next.x)) _galleryFsState.x=next.x;
+    if(next.y!=null&&Number.isFinite(next.y)) _galleryFsState.y=next.y;
     if(_galleryFsState.scale<=1.0001){
       _galleryFsState.scale=1;
       _galleryFsState.x=0;
@@ -691,10 +697,11 @@ import GalleryGrid from './components/GalleryGrid.vue';
     const overlay=ensureGalleryImageFullscreen();
     const img=overlay.querySelector<HTMLImageElement>('.gif-img');
     const mini=overlay.querySelector<HTMLImageElement>('.gif-minimap-img');
+    if(!img)return;
     _galleryFsState={open:true,scale:1,x:0,y:0,pointers:new Map(),dragStart:null,pinchStart:null};
     img.src=_lightboxImgSrc;
     if(mini) mini.src=_lightboxImgSrc;
-    img.alt=document.getElementById('glb-title')?.textContent||'Fullscreen gallery image';
+    img.alt=requiredElement('glb-title')?.textContent||'Fullscreen gallery image';
     _syncGalleryMinimapRatio();
     _setGalleryFsTransform({scale:1,x:0,y:0});
     overlay.classList.add('open');
@@ -719,8 +726,8 @@ import GalleryGrid from './components/GalleryGrid.vue';
     const source=parts[0];
     const id=Number(parts[1]);
 
-    const btnTime=document.getElementById('glb-btn-time');
-    const btnMap=document.getElementById('glb-btn-map');
+    const btnTime=requiredElement('glb-btn-time');
+    const btnMap=requiredElement('glb-btn-map');
 
     if(source==='inside'){
       const ev=(window.EVS||[]).find(e=>e.id===id);

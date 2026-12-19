@@ -1,3 +1,6 @@
+import { mixHexWithWhite, ensureCalendarGrid, renderCalendarCell, triggerCalDayInteraction } from './core/calendar';
+import { observeHomeSections, observeHTLNodes, observeCards, observeTxtCols, observeRulerTicks } from './archive/reveal';
+import { requiredControl, requiredElement } from './core/dom';
 import MapPopup from './components/MapPopup.vue';
 import { createApp, render, h, nextTick, reactive, shallowRef } from 'vue';
 import type { Page, SearchResult } from './components/types';
@@ -15,16 +18,6 @@ const EL: Record<string,string> ={industrial:'Industrial Era 1900–1950',growth
 window.EVS=EVS;
 window.CL=CL;
 const scheduleResponsiveCollisionHides=window.scheduleResponsiveCollisionHides;
-function mixHexWithWhite(hex: string, colorWeight=0.7){
-  const raw=(hex||'').replace('#','');
-  if(raw.length!==6)return hex;
-  const r=parseInt(raw.slice(0,2),16);
-  const g=parseInt(raw.slice(2,4),16);
-  const b=parseInt(raw.slice(4,6),16);
-  const whiteWeight=1-colorWeight;
-  const mix=(channel: number)=>Math.round(channel*colorWeight + 255*whiteWeight);
-  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
-}
 const CC_BAR=Object.fromEntries(Object.entries(CC).map(([key, value])=>[key, mixHexWithWhite(value, 0.7)]));
 
 /* Sort all events by year ascending — applies globally to all views/platforms */
@@ -42,14 +35,14 @@ function relatedMapEvents(ev: ArchiveEvent,visibleEvents: ArchiveEvent[]){
 
 const currentPage = shallowRef<Page>('home');
 createApp({render: () => h(Navigation, {active: currentPage.value, onNavigate: showPage})}).mount('.nav-tabs');
-let activeId: number=null,eraFilter='all',calYear=2010,cpYear=2010,cpSel: number=null,calYearFilter: number=null;
+let activeId: number | null = null,eraFilter='all',calYear=2010,cpYear=2010,cpSel: number | null = null,calYearFilter: number | null = null;
 let mapSelectionToken=0;
 document.body.classList.add('on-home');
 let leafletMap: L.Map, leafletMarkers: Record<number, L.Marker> = {}, mapAreaLayers: Record<string, L.Layer> = {};
 window.getKirunaLeafletMap=function(){return leafletMap;};
 const mapAreaVisibility: Record<string,boolean> = {};
-let _mapOriginPage: SitePage=null; // track which page launched Map Archive
-let _timeline2OriginPage: SitePage=null; // track which page launched Timeline 2
+let _mapOriginPage: SitePage | null = null; // track which page launched Map Archive
+let _timeline2OriginPage: SitePage | null = null; // track which page launched Timeline 2
 window.chatOriginPage=null; // track which page launched full Chat from floating panel
 const MAP_OVERVIEW_CENTER: L.LatLngTuple =[67.857,20.26];
 const MAP_OVERVIEW_ZOOM=13;
@@ -108,14 +101,15 @@ function renderMapAreaLegend(){
   }).join('');
   list.querySelectorAll<HTMLElement>('.leg-area-toggle').forEach(input=>{
     input.addEventListener('change',e=>{
-      setMapAreaVisibility((e.currentTarget as HTMLInputElement).dataset.areaId, (e.currentTarget as HTMLInputElement).checked);
+      const input=e.currentTarget as HTMLInputElement;
+      if(input.dataset.areaId) setMapAreaVisibility(input.dataset.areaId, input.checked);
     });
   });
 }
 
 function toggleLegendAreaList(){
   const list=document.getElementById('legend-area-list');
-  const toggle=(document.getElementById('legend-area-toggle') as HTMLButtonElement);
+  const toggle=document.querySelector<HTMLButtonElement>('#legend-area-toggle');
   if(!list || !toggle)return;
   const isCollapsed=list.classList.contains('collapsed');
   const LEG_LIST_TRANSITION_MS=280;
@@ -139,14 +133,14 @@ function toggleLegendAreaList(){
     toggle.classList.remove('is-collapsed');
     toggle.setAttribute('aria-expanded','true');
     setTimeout(()=>{
-      refreshPanelBodyHeight(document.getElementById('legend-body'));
+      refreshPanelBodyHeight(requiredElement('legend-body'));
     }, LEG_LIST_TRANSITION_MS+20);
   }else{
     list.classList.add('collapsed');
     toggle.classList.add('is-collapsed');
     toggle.setAttribute('aria-expanded','false');
     setTimeout(()=>{
-      refreshPanelBodyHeight(document.getElementById('legend-body'));
+      refreshPanelBodyHeight(requiredElement('legend-body'));
     }, LEG_LIST_TRANSITION_MS+20);
   }
 }
@@ -180,7 +174,7 @@ function getTimelineFocusState(viewEl: HTMLElement){
   const cols=Array.from(stage.querySelectorAll<HTMLElement>('.dtl-col,.txt-col'));
   if(!cols.length)return null;
   const centerX=viewEl.scrollLeft+viewEl.clientWidth/2;
-  let best: {index:number; year:number; distance:number}=null;
+  let best: {index:number; year:number | null; distance:number} | null = null;
   cols.forEach((col,index)=>{
     const colCenter=col.offsetLeft+col.offsetWidth/2;
     const distance=Math.abs(colCenter-centerX);
@@ -195,18 +189,18 @@ function getTimelineFocusState(viewEl: HTMLElement){
   return best;
 }
 
-function scrollTimelineViewToState(viewEl: HTMLElement,state: {year?:number; index?:number}){
+function scrollTimelineViewToState(viewEl: HTMLElement,state: {year:number | null; index:number}){
   if(!viewEl||!state)return;
   const stage=viewEl.querySelector<HTMLElement>('.dtl-stage,.txt-stage');
   if(!stage)return;
   const cols=Array.from(stage.querySelectorAll<HTMLElement>('.dtl-col,.txt-col'));
   if(!cols.length)return;
   let targetCol=null;
-  if(Number.isFinite(state.year)){
-    let bestMatch: {col:HTMLElement; yearDistance:number; indexDistance:number}=null;
-    cols.forEach((col,index)=>{
+  if(state.year!==null&&Number.isFinite(state.year)){
+    let bestMatch: {col:HTMLElement; yearDistance:number; indexDistance:number} | null = null;
+    for(const [index,col] of cols.entries()){
       const year=getTimelineColumnYear(col);
-      if(!Number.isFinite(year)) return;
+      if(year===null||!Number.isFinite(year)) continue;
       const yearDistance=Math.abs(year-state.year);
       const indexDistance=Math.abs(index-state.index);
       if(!bestMatch
@@ -214,7 +208,7 @@ function scrollTimelineViewToState(viewEl: HTMLElement,state: {year?:number; ind
         || (yearDistance===bestMatch.yearDistance && indexDistance<bestMatch.indexDistance)){
         bestMatch={col,yearDistance,indexDistance};
       }
-    });
+    }
     targetCol=bestMatch?bestMatch.col:null;
   }
   if(!targetCol&&Number.isInteger(state.index)){
@@ -238,8 +232,8 @@ function syncTimelineToggleState(view?: string){
       :(textShown?'text':(_photosOn?'combined':'text'))
   );
   const adaptiveTimeline=isAdaptiveTimelineMode();
-  const combinedBtn=(document.getElementById('tlpv-combined') as HTMLButtonElement);
-  const phaseBtn=(document.getElementById('tlpv-phase') as HTMLButtonElement);
+  const combinedBtn=document.querySelector<HTMLButtonElement>('#tlpv-combined');
+  const phaseBtn=document.querySelector<HTMLButtonElement>('#tlpv-phase');
   const hint=document.getElementById('tlp-hint');
   const lbl=document.querySelector<HTMLElement>('#tlpv-combined .tlpv-label');
   if(combinedBtn)combinedBtn.classList.toggle('on',activeView!=='phase');
@@ -288,7 +282,7 @@ function _setBackLabel(btn: HTMLElement, label: string, opts: {chatReturn?: bool
 }
 
 function updateTimeline2BackButton(){
-  const backBtn=(document.getElementById('timeline2-back-btn') as HTMLButtonElement);
+  const backBtn=document.querySelector<HTMLButtonElement>('#timeline2-back-btn');
   if(!backBtn) return;
   if(_timeline2OriginPage){
     backBtn.style.display='flex';
@@ -302,7 +296,7 @@ function updateTimeline2BackButton(){
   }
 }
 function updateChatBackButton(){
-  const backBtn=(document.getElementById('chat-page-back-btn') as HTMLButtonElement);
+  const backBtn=document.querySelector<HTMLButtonElement>('#chat-page-back-btn');
   if(!backBtn) return;
   if(window.chatOriginPage){
     backBtn.hidden=false;
@@ -312,12 +306,12 @@ function updateChatBackButton(){
   }
 }
 function refreshTimeline2HeaderAlignment(){
-  (document.getElementById('timeline2-frame') as HTMLIFrameElement)?.contentWindow?.alignHeaderCenterToParentTabs?.();
+  requiredControl('timeline2-frame', HTMLIFrameElement)?.contentWindow?.alignHeaderCenterToParentTabs?.();
 }
 window.refreshTimeline2HeaderAlignment=refreshTimeline2HeaderAlignment;
 
 let _timelineViewSwapToken=0;
-function switchTimelineView(targetView: string, opts={}){
+function switchTimelineView(targetView: string){
   const combined=document.getElementById('dtl-body');
   const text=document.getElementById('dtl-text-body');
   const phase=document.getElementById('phase-outer');
@@ -423,7 +417,7 @@ function showPage(p: Page | 'report', fromPage?: Page | 'preserve'){
     if(fromPage&&fromPage!=='preserve'&&fromPage!=='archive'){_mapOriginPage=fromPage;}
     else if(prev&&prev!=='archive'){_mapOriginPage=prev;}
     else if(!_mapOriginPage){_mapOriginPage=null;}
-    const backBtn=(document.getElementById('map-back-btn') as HTMLButtonElement);
+    const backBtn=document.querySelector<HTMLButtonElement>('#map-back-btn');
     if(_mapOriginPage&&backBtn){
       backBtn.style.display='flex';
       _setBackLabel(
@@ -438,7 +432,7 @@ function showPage(p: Page | 'report', fromPage?: Page | 'preserve'){
     },30);
   } else {
     _mapOriginPage=null;
-    const backBtn=(document.getElementById('map-back-btn') as HTMLButtonElement);
+    const backBtn=document.querySelector<HTMLButtonElement>('#map-back-btn');
     if(backBtn)backBtn.style.display='none';
     if(window._resetMapChromeState) window._resetMapChromeState();
   }
@@ -456,11 +450,11 @@ function showPage(p: Page | 'report', fromPage?: Page | 'preserve'){
     }
     updateTimeline2BackButton();
     try{
-      const tlFrame=(document.getElementById('timeline2-frame') as HTMLIFrameElement);
+      const tlFrame=requiredControl('timeline2-frame', HTMLIFrameElement);
       tlFrame?.contentWindow?.forceTimelineLayout?.();
     }catch(e){}
   } else {
-    const tl2BackBtn=(document.getElementById('timeline2-back-btn') as HTMLButtonElement);
+    const tl2BackBtn=document.querySelector<HTMLButtonElement>('#timeline2-back-btn');
     if(tl2BackBtn) tl2BackBtn.style.display='none';
   }
 
@@ -491,6 +485,7 @@ function showPage(p: Page | 'report', fromPage?: Page | 'preserve'){
   }
   /* Re-observe active discourse panel when returning to discourse page */
   if(p==='discourse' && window._discourseInitialized){
+    void window.loadDiscourseCharts();
     setTimeout(()=>{
       const activePanel = document.querySelector<HTMLElement>('#page-discourse .dc-platform-panel.on');
       if(activePanel && window._reObserveDcPanel) window._reObserveDcPanel(activePanel);
@@ -498,7 +493,7 @@ function showPage(p: Page | 'report', fromPage?: Page | 'preserve'){
   }
   /* When entering discourse, start from the hero top. */
   if(p==='discourse'){
-    const btnTop=(document.getElementById('dc-btn-top') as HTMLButtonElement);
+    const btnTop=document.querySelector<HTMLButtonElement>('#dc-btn-top');
     const trigger=document.getElementById('dc-toc-trigger');
     const tocPanel=document.getElementById('dc-toc-panel');
     const edge=document.getElementById('dc-toc-edge');
@@ -610,7 +605,7 @@ function initMap(){
     homeBtn.style.color='var(--accent)';
     setTimeout(()=>{homeBtn.style.borderColor='';homeBtn.style.color='';},1000);
   });
-  document.getElementById('mapwrap').appendChild(homeBtn);
+  requiredElement('mapwrap').appendChild(homeBtn);
 
   // ── Fullscreen map button ──
   const fsBtn=document.createElement('button');
@@ -619,7 +614,7 @@ function initMap(){
   const fsIconExpand=`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" stroke="#424245" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const fsIconCollapse=`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4" stroke="#0066cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   fsBtn.innerHTML=fsIconExpand;
-  const _sidebar=document.getElementById('sidebar');
+  const _sidebar=requiredElement('sidebar');
   const _root=document.documentElement;
   window._mapFsState=false;
   if(typeof window._mapPopupOpen!=='boolean') window._mapPopupOpen=false;
@@ -737,7 +732,7 @@ function initMap(){
     syncMapChromeState();
     setTimeout(()=>leafletMap.invalidateSize({animate:true}),360);
   });
-  document.getElementById('mapwrap').appendChild(fsBtn);
+  requiredElement('mapwrap').appendChild(fsBtn);
 
   var _municipalityLayer = L.geoJSON(window.KirunaMapGeometry.municipality,{style:{color:'#0066cc',weight:1.8,opacity:.45,dashArray:'6 4',fillColor:'#0066cc',fillOpacity:0.04}});  mapAreaLayers['kiruna-municipality']=_municipalityLayer;  mapAreaVisibility['kiruna-municipality']=true;  _municipalityLayer.addTo(leafletMap);
 
@@ -781,7 +776,7 @@ function initMap(){
 }
 
 function buildMapRuler(){
-  const wrap=document.getElementById('mapwrap');
+  const wrap=requiredElement('mapwrap');
   const ruler=document.createElement('div');
   ruler.id='map-ruler';
   const inner=document.createElement('div');
@@ -828,11 +823,11 @@ function buildMapRuler(){
   wrap.appendChild(ruler);
 }
 
-function highlightRulerYear(id: number){
+function highlightRulerYear(id: number | null){
   const ev=EVS.find(e=>e.id===id);
   const targetYear=ev?ev.year:null;
   document.querySelectorAll<HTMLElement>('.ruler-tick').forEach(t=>{
-    const active=targetYear!==null&&+t.dataset.year===targetYear;
+    const active=targetYear!==null&&Number(t.dataset.year)===targetYear;
     const dim=targetYear!==null&&!active;
     t.classList.toggle('active',active);
     t.classList.toggle('ruler-dim',dim);
@@ -854,7 +849,7 @@ const TL2OV_BAR_MAX  = 32;
 const TL2OV_ANCHORS  = [ARCHIVE_RANGE.start, 1950, 2000, ARCHIVE_RANGE.end];
 
 let _tl2ovRailW    = 0;
-let _tl2ovActiveId: number = null;
+let _tl2ovActiveId: number | null = null;
 
 function _tl2ovClamp(v: number,lo: number,hi: number){ return Math.max(lo, Math.min(hi, v)); }
 function _tl2ovYearToPx(year: number, railW: number){
@@ -911,8 +906,8 @@ function renderMapTimelinePreview(){
   // Group events by year
   const yearMap = new Map<number, {count:number;cats:string[];ids:number[]}>();
   events.forEach(ev=>{
-    if(!yearMap.has(ev.year)) yearMap.set(ev.year, {count:0, cats:[], ids:[]});
-    const r = yearMap.get(ev.year);
+    const r = yearMap.get(ev.year) ?? {count:0, cats:[], ids:[]};
+    yearMap.set(ev.year,r);
     r.count++; r.cats.push(ev.cat); r.ids.push(ev.id);
   });
   const maxCount = Math.max(1, ...[...yearMap.values()].map(r=>r.count));
@@ -956,12 +951,12 @@ function renderMapTimelinePreview(){
   _tl2ovApplyTransform(_tl2ovActiveId, {immediate:true});
 }
 
-function updateMapTimelinePreviewSelection(id: number, opts={}){
+function updateMapTimelinePreviewSelection(id: number | null, opts={}){
   _tl2ovActiveId = id;
   _tl2ovApplyTransform(id, opts);
 }
 
-function _tl2ovApplyTransform(id: number, opts: {immediate?: boolean}={}){
+function _tl2ovApplyTransform(id: number | null, opts: {immediate?: boolean}={}){
   const rail = document.getElementById('tl2ov-rail');
   const viewport = document.getElementById('tl2ov-viewport');
   if(!rail||!viewport) return;
@@ -971,7 +966,7 @@ function _tl2ovApplyTransform(id: number, opts: {immediate?: boolean}={}){
   const ev = (id!==null&&id!==undefined) ? EVS.find(e=>e.id===id) : null;
 
   rail.querySelectorAll<HTMLElement>('.tl2ov-bar').forEach(bar=>{
-    const yr = +bar.dataset.year;
+    const yr = Number(bar.dataset.year);
     bar.classList.toggle('is-active', !!ev && yr===ev.year);
     bar.classList.toggle('is-dim',    !!ev && yr!==ev.year);
   });
@@ -988,7 +983,7 @@ function _tl2ovApplyTransform(id: number, opts: {immediate?: boolean}={}){
 
   rail.querySelectorAll<HTMLElement>('.tl2ov-anchor').forEach(a=>{
     if(ev){
-      const sx = _tl2ovYearToPx(+a.dataset.anchorYear, vpW)*scaleX+translateX;
+      const sx = _tl2ovYearToPx(Number(a.dataset.anchorYear), vpW)*scaleX+translateX;
       a.classList.toggle('is-hidden', Math.abs(sx-vpW/2)<30||sx<2||sx>vpW-2);
     } else { a.classList.remove('is-hidden'); }
   });
@@ -1008,7 +1003,7 @@ function updateEdgeIndicators(){
   _edgeEls=[];
   if(window._mapPopupOpen)return;
   const bounds=leafletMap.getBounds();
-  const mapEl=document.getElementById('mapwrap');
+  const mapEl=requiredElement('mapwrap');
   const W=mapEl.clientWidth;
   const filtered=eraFilter==='all'?EVS:EVS.filter(e=>e.cat===eraFilter);
 
@@ -1081,7 +1076,7 @@ function flashGalleryMapMarker(id: number){
   clearTimeout(root._galleryMapArrivalTimer);
   root._galleryMapArrivalTimer=setTimeout(()=>{
     root.classList.remove('gallery-map-arrival');
-    root._galleryMapArrivalTimer=null;
+    root._galleryMapArrivalTimer=undefined;
   },760);
 }
 
@@ -1209,10 +1204,10 @@ function centerMapPopupCard(){
   if(!leafletMap)return;
   const mapEl=leafletMap.getContainer();
   const card=mapEl.querySelector<HTMLElement>('.leaflet-popup');
-  if(!card)return;
+  if(!card?.parentElement)return;
   const mapRect=mapEl.getBoundingClientRect();
   const rulerTop=document.getElementById('map-ruler')?.getBoundingClientRect().top;
-  const bottom=rulerTop>mapRect.top?Math.min(mapRect.bottom,rulerTop):mapRect.bottom;
+  const bottom=rulerTop!==undefined&&rulerTop>mapRect.top?Math.min(mapRect.bottom,rulerTop):mapRect.bottom;
   const visibleTop=mapRect.top+12;
   const visibleBottom=bottom-12;
   mapEl.style.setProperty('--map-popup-max-height',`${Math.max(0,visibleBottom-visibleTop)}px`);
@@ -1225,7 +1220,8 @@ window._togglePopupDetail=function(pid,btn){
   const el=document.getElementById(pid);
   if(!el)return;
   const content=el.closest<HTMLElement>('.leaflet-popup-content');
-  const wrapper=content?.closest<HTMLElement>('.leaflet-popup-content-wrapper');
+  if(!content)return;
+  const wrapper=content.closest<HTMLElement>('.leaflet-popup-content-wrapper');
   wrapper?._detailAnimation?.cancel();
   const before=wrapper?.getBoundingClientRect();
   const open=!el.classList.contains('open');
@@ -1255,7 +1251,7 @@ window._togglePopupDetail=function(pid,btn){
   animation.onfinish=()=>{
     if(wrapper._detailAnimation!==animation||!wrapper.isConnected)return;
     if(!open)showDetails(false);
-    wrapper._detailAnimation=null;
+    wrapper._detailAnimation=undefined;
   };
 };
 
@@ -1268,7 +1264,7 @@ window._selectAndOpenPopover = selectEvent;
 
 // #region 05-timelines
 function buildHTL(){
-  const cont=document.getElementById('htl-nodes');
+  const cont=requiredElement('htl-nodes');
   EVS.forEach((ev,i)=>{
     const above=i%2===0;
     const nd=document.createElement('div');
@@ -1283,7 +1279,7 @@ function buildHTL(){
 }
 
 function buildCards(){
-  const g=document.getElementById('cards-grid');
+  const g=requiredElement('cards-grid');
   EVS.filter(e=>e.featured).forEach(ev=>{
     const d=document.createElement('div');d.className='card';
     d.innerHTML=`<div class="card-era"><span class="card-cat-dot" style="background:${CC[ev.cat]}"></span>${CL[ev.cat]}</div><div class="card-yr">${ev.year}</div><div class="card-title">${window.KirunaText.escape(ev.title)}</div><div class="card-desc">${window.KirunaText.escape(ev.desc)}</div><div class="card-arr">→</div>`;
@@ -1294,7 +1290,7 @@ function buildCards(){
 
 let _photosOn=true;
 function buildCombinedTimeline(){
-  const body=document.getElementById('dtl-body');
+  const body=requiredElement('dtl-body');
   if(body.dataset.built)return;
   body.dataset.built='1';
   const stage=document.createElement('div');
@@ -1326,7 +1322,7 @@ function buildCombinedTimeline(){
 }
 
 function buildTextTimeline(){
-  const body=document.getElementById('dtl-text-body');
+  const body=requiredElement('dtl-text-body');
   if(body.dataset.built)return;
   body.dataset.built='1';
   const stage=document.createElement('div');
@@ -1359,7 +1355,7 @@ function buildTextTimeline(){
 }
 
 function buildPhaseView(){
-  const outer=document.getElementById('phase-outer');
+  const outer=requiredElement('phase-outer');
   outer.innerHTML='';  // always rebuild fresh
   outer.dataset.built='1';
   const eras=[
@@ -1373,7 +1369,7 @@ function buildPhaseView(){
     const block=document.createElement('div');
     block.className='phase-era-block';
     block.innerHTML=`<div class="peb-head"><div class="peb-info"><div class="peb-era-name">${era.label}</div><div class="peb-era-range">${era.range} · ${evs.length} events archived</div></div></div><div class="peb-events" style="gap:1px">${evs.map((ev,ei)=>`<div class="peb-event" data-id="${ev.id}" style="transition-delay:${.15+ei*.06}s"><div class="peb-evt-dot" style="background:${CC[ev.cat]}"></div><div><div class="peb-evt-yr">${ev.year}</div><div class="peb-evt-title">${window.KirunaText.escape(ev.title)}${ev.featured?'<span class="peb-evt-feat">★</span>':''}</div></div></div>`).join('')}</div>`;
-    block.querySelectorAll<HTMLElement>('.peb-event').forEach(r=>r.addEventListener('click',()=>{showPage('archive',currentPage.value);setTimeout(()=>selectEvent(+r.getAttribute('data-id')),80);}));
+    block.querySelectorAll<HTMLElement>('.peb-event').forEach(r=>r.addEventListener('click',()=>{showPage('archive',currentPage.value);setTimeout(()=>selectEvent(Number(r.dataset.id)),80);}));
     // Store fill-width as CSS var for animation
     outer.appendChild(block);
   });
@@ -1393,7 +1389,7 @@ function animatePhaseBlocks(){
 }
 
 function renderSidebarTL(){
-  const pane=document.getElementById('pane-tl');
+  const pane=requiredElement('pane-tl');
   const filtered=eraFilter==='all'?EVS:EVS.filter(e=>e.cat===eraFilter);
   let html='';
   ['urban','mine','infra','social'].forEach(era=>{
@@ -1405,7 +1401,7 @@ function renderSidebarTL(){
   // Suppress calRowSelectIn on initial render for already-selected rows
   pane.querySelectorAll<HTMLElement>('.tl-row.on').forEach(r=>r.classList.add('no-select-anim'));
   requestAnimationFrame(()=>{ pane.querySelectorAll<HTMLElement>('.tl-row.no-select-anim').forEach(r=>r.classList.remove('no-select-anim')); });
-  pane.querySelectorAll<HTMLElement>('.tl-row').forEach(r=>r.addEventListener('click',e=>{(e.currentTarget as HTMLElement).blur();selectEvent(+r.getAttribute('data-id'));}));
+  pane.querySelectorAll<HTMLElement>('.tl-row').forEach(r=>r.addEventListener('click',e=>{(e.currentTarget as HTMLElement).blur();selectEvent(Number(r.dataset.id));}));
   // Stable hover: use mouseenter/mouseleave on the pane to avoid flicker from child elements
   pane.onmouseover = e=>{
     const row=(e.target as HTMLElement).closest<HTMLElement>('.tl-row');
@@ -1446,10 +1442,10 @@ function syncSidebarTLSelection(opts: {scroll?: boolean; behavior?: ScrollBehavi
 function _updateCalNavBtns(){
   const sStart = Math.floor((calYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
   const cStart = Math.floor((cpYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
-  const prev = (document.getElementById('cal-prev') as HTMLButtonElement);
-  const next = (document.getElementById('cal-next') as HTMLButtonElement);
-  const cpPrev = (document.getElementById('cpnav-prev') as HTMLButtonElement);
-  const cpNext = (document.getElementById('cpnav-next') as HTMLButtonElement);
+  const prev = document.querySelector<HTMLButtonElement>('#cal-prev');
+  const next = document.querySelector<HTMLButtonElement>('#cal-next');
+  const cpPrev = document.querySelector<HTMLButtonElement>('#cpnav-prev');
+  const cpNext = document.querySelector<HTMLButtonElement>('#cpnav-next');
   if(prev) prev.disabled = sStart <= ARCHIVE_RANGE.start;
   if(next) next.disabled = sStart >= ARCHIVE_RANGE.start+Math.floor((ARCHIVE_RANGE.end-ARCHIVE_RANGE.start)/35)*35;
   if(cpPrev) cpPrev.disabled = cStart <= ARCHIVE_RANGE.start;
@@ -1469,12 +1465,12 @@ function renderSidebarCal(dir?: string){
   const filteredYears=new Set(rangeEvents.map(e=>e.year));
   const filteredFeaturedYears=new Set(rangeEvents.filter(e=>e.featured).map(e=>e.year));
   const label=`${start} – ${end}`;
-  _calAnimLabel(document.getElementById('cal-label'), label, dir||null);
-  document.getElementById('cal-dow').innerHTML=["'00","'05","'10","'15","'20","'25","'30"].map(d=>`<div class="dow-cell">${d}</div>`).join('');
+  _calAnimLabel(requiredElement('cal-label'), label, dir||null);
+  requiredElement('cal-dow').innerHTML=["'00","'05","'10","'15","'20","'25","'30"].map(d=>`<div class="dow-cell">${d}</div>`).join('');
 
-  const grid=document.getElementById('cal-days');
+  const grid=requiredElement('cal-days');
   // Ensure 35 button cells exist
-  _ensureCalGrid(grid, 35, 'day-cell');
+  ensureCalendarGrid(grid, 35, 'day-cell');
 
   const cells=grid.children as HTMLCollectionOf<HTMLElement>;
   const animDir=dir||null;
@@ -1491,7 +1487,7 @@ function renderSidebarCal(dir?: string){
     btn.className=cls.join(' ');
     btn.title=String(y);
     btn.dataset.year=String(y);
-    _animCellContent(btn, (c)=>{ c.textContent=String(y).slice(2); });
+    renderCalendarCell(btn, (c)=>{ c.textContent=String(y).slice(2); });
   }
   if(animDir)animateStaggerIn(Array.from(cells),{axis:'x',distance:animDir==='left'?16:-16,step:8,duration:200});
 
@@ -1500,8 +1496,8 @@ function renderSidebarCal(dir?: string){
   scheduleResponsiveCollisionHides();
 }
 
-function renderCalEvList(evs: ArchiveEvent[],sel: number){
-  const c=document.getElementById('cal-evs');
+function renderCalEvList(evs: ArchiveEvent[],sel: number | null){
+  const c=requiredElement('cal-evs');
   if(!evs.length){
     c.innerHTML='<div class="cal-ev-head" style="color:var(--g3);font-size:var(--text-small);padding:14px 0">No events recorded for this year</div>';
     scheduleResponsiveCollisionHides();
@@ -1511,7 +1507,7 @@ function renderCalEvList(evs: ArchiveEvent[],sel: number){
   evs.forEach(ev=>{h+=`<div class="cal-ev-row${activeId===ev.id?' is-active':''}" data-id="${ev.id}"><div class="cal-ev-d" style="background:${CC[ev.cat]}"></div><div><div class="cal-ev-title">${window.KirunaText.escape(ev.title)}</div><div class="cal-ev-yr">${ev.year} · ${CL[ev.cat]}</div></div></div>`;});
   c.innerHTML=h;
   c.querySelectorAll<HTMLElement>('.cal-ev-row').forEach(r=>r.addEventListener('click',()=>{
-    const id=+r.getAttribute('data-id');
+    const id=Number(r.dataset.id);
     // Highlight on map WITHOUT leaving the calendar tab
     activeId=id;
     const ev=EVS.find(e=>e.id===id);
@@ -1537,35 +1533,8 @@ function renderCalEvList(evs: ArchiveEvent[],sel: number){
 /* ── Calendar: static grid, animate cell content in-place ── */
 
 // Build the grid once; subsequent calls only update cell content
-function _ensureCalGrid(container: HTMLElement, count: number, cellClass: string){
-  if(container.children.length === count) return; // already built
-  container.innerHTML = '';
-  for(let i=0;i<count;i++){
-    const cell = document.createElement('div');
-    cell.className = cellClass;
-    cell.dataset.idx = String(i);
-    container.appendChild(cell);
-  }
-}
 
-function _animCellContent(cell: HTMLElement, buildFn: (cell: HTMLElement) => void){
-  cell.innerHTML = '';
-  buildFn(cell);
-}
-
-function triggerCalDayInteraction(cell: HTMLElement){
-  if(!cell)return;
-  cell.classList.remove('cp-click-anim');
-  void cell.offsetWidth;
-  cell.classList.add('cp-click-anim');
-  if(cell._cpClickAnimTimer) clearTimeout(cell._cpClickAnimTimer);
-  cell._cpClickAnimTimer=setTimeout(()=>{
-    cell.classList.remove('cp-click-anim');
-    cell._cpClickAnimTimer=null;
-  },540);
-}
-
-function _calAnimLabel(el: HTMLElement, newText: string, dir: string){
+function _calAnimLabel(el: HTMLElement, newText: string, dir?: string | null){
   if(!el){ return; }
   if(el.id === 'cph-title' || el.id === 'cpn-label'){
     el.style.transition = 'none';
@@ -1599,13 +1568,13 @@ function renderCalPage(dir?: string){
   const end=Math.min(start+34,ARCHIVE_RANGE.end);
   const label=`${start} – ${end}`;
 
-  _calAnimLabel(document.getElementById('cph-title'), label, dir);
-  _calAnimLabel(document.getElementById('cpn-label'), label, dir);
-  document.getElementById('cpdow').innerHTML=['00s','05s','10s','15s','20s','25s','30s'].map(d=>`<div class="cpdow-cell">'${d}</div>`).join('');
+  _calAnimLabel(requiredElement('cph-title'), label, dir);
+  _calAnimLabel(requiredElement('cpn-label'), label, dir);
+  requiredElement('cpdow').innerHTML=['00s','05s','10s','15s','20s','25s','30s'].map(d=>`<div class="cpdow-cell">'${d}</div>`).join('');
 
-  const grid=document.getElementById('cpdays');
+  const grid=requiredElement('cpdays');
   // Ensure exactly 35 cells exist (build once, reuse)
-  _ensureCalGrid(grid, 35, 'cp-day');
+  ensureCalendarGrid(grid, 35, 'cp-day');
 
   const cells=grid.children as HTMLCollectionOf<HTMLElement>;
   for(let i=0;i<35;i++){
@@ -1664,7 +1633,7 @@ function renderCalPage(dir?: string){
 
       c.innerHTML=`${barHtml}<div class="cp-yr-label">${y}${featMark}</div>${evHtml}${dotsHtml}`;
     };
-    _animCellContent(cell, buildContent);
+    renderCalendarCell(cell, buildContent);
   }
   if(dir)animateStaggerIn(Array.from(cells),{axis:'x',distance:dir==='left'?18:-18,step:10,duration:220});
 
@@ -1698,13 +1667,13 @@ function renderCalPage(dir?: string){
   });
 }
 
-function renderCepList(evs: ArchiveEvent[],sel: number){
-  document.getElementById('cpe-yr').textContent=String(sel||'All events this period');
-  document.getElementById('cpe-count').textContent=evs.length?`${evs.length} event${evs.length!==1?'s':''}`:sel?'No archived events':'';
-  const list=document.getElementById('cpe-list');
+function renderCepList(evs: ArchiveEvent[],sel: number | null){
+  requiredElement('cpe-yr').textContent=String(sel||'All events this period');
+  requiredElement('cpe-count').textContent=evs.length?`${evs.length} event${evs.length!==1?'s':''}`:sel?'No archived events':'';
+  const list=requiredElement('cpe-list');
   if(!evs.length){list.innerHTML=`<div class="cpe-empty">No events recorded<br>for this year.</div>`;return;}
   list.innerHTML=evs.map(ev=>`<div class="cpe-ev" data-id="${ev.id}"><div class="cpe-ev-row"><div class="cpe-ev-d" style="background:${CC[ev.cat]}"></div><div style="flex:1"><div class="cpe-ev-title">${window.KirunaText.escape(ev.title)}${ev.featured?'<span class="cpe-feat">★ Featured</span>':''}</div><div class="cpe-ev-meta">${ev.year} · ${CL[ev.cat]}</div><div class="cpe-ev-desc">${window.KirunaText.escape(ev.desc)}</div></div></div></div>`).join('');
-  list.querySelectorAll<HTMLElement>('.cpe-ev').forEach(r=>r.addEventListener('click',()=>{showPage('archive',currentPage.value);setTimeout(()=>selectEvent(+r.getAttribute('data-id')),80);}));
+  list.querySelectorAll<HTMLElement>('.cpe-ev').forEach(r=>r.addEventListener('click',()=>{showPage('archive',currentPage.value);setTimeout(()=>selectEvent(Number(r.dataset.id)),80);}));
   animateStaggerIn(list.querySelectorAll<HTMLElement>('.cpe-ev'),{axis:'y',distance:10,step:20,duration:220});
 }
 
@@ -1736,24 +1705,25 @@ window.applyArchiveRoute=async function(state){
   await new Promise(resolve=>setTimeout(resolve,60));
   if(currentPage.value!=='archive')return;
   initMap();
-  eraFilter=state.type;
+  eraFilter=state.type??'all';
   document.querySelectorAll<HTMLElement>('.era-opt').forEach(btn=>btn.classList.toggle('on',btn.dataset.era===eraFilter));
   activeId=null;
   leafletMap.closePopup();
   renderMarkers();renderSidebarTL();renderSidebarCal();updateRulerFilter();
   const calendar=state.view==='calendar';
-  document.getElementById('sbtab-cal').classList.toggle('on',calendar);
-  document.getElementById('sbtab-tl').classList.toggle('on',!calendar);
-  document.querySelector<HTMLElement>('.sb-tabs').dataset.active=calendar?'cal':'tl';
-  for(const pane of ['tl','cal'])document.getElementById('pane-'+pane).classList.toggle('on',calendar===(pane==='cal'));
-  document.getElementById(calendar?'pane-cal':'pane-tl').classList.add('pane-visible');
-  if(!EVS.some(ev=>ev.id===state.event))return;
-  selectEvent(state.event);
+  requiredElement('sbtab-cal').classList.toggle('on',calendar);
+  requiredElement('sbtab-tl').classList.toggle('on',!calendar);
+  const tabs=document.querySelector<HTMLElement>('.sb-tabs');
+  if(tabs) tabs.dataset.active=calendar?'cal':'tl';
+  for(const pane of ['tl','cal'])requiredElement('pane-'+pane).classList.toggle('on',calendar===(pane==='cal'));
+  requiredElement(calendar?'pane-cal':'pane-tl').classList.add('pane-visible');
+  const ev=EVS.find(ev=>ev.id===state.event);
+  if(!ev)return;
+  selectEvent(ev.id);
   if(state.details){
-    const marker=leafletMarkers[state.event];
+    const marker=leafletMarkers[ev.id];
     marker?.once('popupopen',()=>{
       const button=document.querySelector<HTMLElement>('.popup-btn');
-      const ev=EVS.find(ev=>ev.id===state.event);
       if(button)window._togglePopupDetail('ppx-'+ev.id,button);
     });
   }
@@ -1769,7 +1739,7 @@ function openGalleryToMap(id: number){
 
   /* Step 2: poll until map + marker are ready, then animate */
   let attempts=0;
-  function tryOpen(){
+  const tryOpen=()=>{
     attempts++;
     /* Ensure map is initialised */
     if(!leafletMap){ initMap(); }
@@ -1814,8 +1784,8 @@ window.openGalleryToMap=openGalleryToMap;
 
 // #region 07-search
 /* Search */
-const searchInput=(document.getElementById('nav-search') as HTMLInputElement);
-const searchDrop=document.getElementById('search-dropdown');
+const searchInput=requiredControl('nav-search', HTMLInputElement);
+const searchDrop=requiredElement('search-dropdown');
 const searchVm = reactive<{items: SearchResult[]; query: string}>({items: [], query: ''});
 function openResult(item: SearchResult) {
   setSearchDropdownOpen(false);
@@ -1830,13 +1800,13 @@ const navTabsEl=document.querySelector<HTMLElement>('#nav .nav-tabs');
 const navToolsEl=document.querySelector<HTMLElement>('#nav .nav-r');
 const navSearchWrapEl=document.querySelector<HTMLElement>('#nav .nav-search-wrap');
 const navSecondaryBadgeEl=document.querySelector<HTMLElement>('#nav .nav-r .nbadge:not(.filled)');
-const navPrimaryCtaEl=(document.getElementById('btn-explore') as HTMLButtonElement);
+const navPrimaryCtaEl=document.querySelector<HTMLButtonElement>('#btn-explore');
 function setSearchDropdownOpen(open: boolean){
   searchDrop.classList.toggle('open',!!open);
 }
 function getOutsideSearchWindow(){
   try{
-    const tlFrame=(document.getElementById('timeline2-frame') as HTMLIFrameElement);
+    const tlFrame=requiredControl('timeline2-frame', HTMLIFrameElement);
     const tlDoc=tlFrame?.contentDocument||tlFrame?.contentWindow?.document;
     const outsideFrame=(tlDoc?.getElementById('outside-frame') as HTMLIFrameElement);
     return outsideFrame?.contentWindow||null;
@@ -1847,18 +1817,18 @@ function getOutsideSearchWindow(){
 function getOutsideSearchIndex(){
   return window.KirunaOutsideData.DOCS;
 }
-async function openOutsideDoc(docIdx: number, year: number, fromGallery: boolean){
+async function openOutsideDoc(docIdx: number, year: number | null, fromGallery: boolean){
   const timeline=await openTimeline2View('overview', Number.isFinite(year)?year:null);
   await timeline?.applyTimeRoute?.({
     source:'outside', view:fromGallery?'cards':'overview', event:docIdx, year
   });
 }
-function openOutsideSearchResult(docIdx: number, year: number){
+function openOutsideSearchResult(docIdx: number, year: number | null){
   openOutsideDoc(docIdx, year, false);
 }
 window.openOutsideSearchResult=openOutsideSearchResult;
 window.getOutsideSearchWindow=getOutsideSearchWindow;
-function openOutsideFromGallery(docIdx: number, year: number){
+function openOutsideFromGallery(docIdx: number, year: number | null){
   openOutsideDoc(docIdx, year, true);
 }
 window.openOutsideFromGallery=openOutsideFromGallery;
@@ -1901,8 +1871,8 @@ function doSearch(q: string){
   if(res.length) nextTick(()=>{if(searchInput.value===q)animateStaggerIn(searchDrop.querySelectorAll<HTMLElement>('.srd-item'),{axis:'y',distance:6,step:18,duration:180});});
   setSearchDropdownOpen(true);
 }
-searchInput.addEventListener('input',e=>doSearch(searchInput.value));
-searchInput.addEventListener('focus',e=>{if(searchInput.value)doSearch(searchInput.value);});
+searchInput.addEventListener('input',()=>doSearch(searchInput.value));
+searchInput.addEventListener('focus',()=>{if(searchInput.value)doSearch(searchInput.value);});
 searchInput.addEventListener('keydown',e=>{if(e.key==='Escape'){setSearchDropdownOpen(false);searchInput.blur();}});
 document.addEventListener('click',e=>{if(!(e.target as HTMLElement).closest<HTMLElement>('.nav-search-wrap'))setSearchDropdownOpen(false);});
 
@@ -1939,7 +1909,7 @@ function updateNavTabsCentering(){
     refreshTimeline2HeaderAlignment();
     return;
   }
-  if(!isSearchEventsVisible()||!navLogoEl){
+  if(!isSearchEventsVisible()||!navLogoEl||!navSearchWrapEl){
     navTabsEl.style.removeProperty('--nav-tabs-left');
     navTabsEl.style.removeProperty('--nav-tabs-max-width');
     syncMainNavCenterVar();
@@ -2085,7 +2055,7 @@ function finishPanelBodyOpen(body: HTMLElement){
       body.classList.remove('is-animating');
       body.classList.remove('skip-height-transition');
     }
-    body._panelBodyTimer=null;
+    body._panelBodyTimer=undefined;
   }, PANEL_BODY_TRANSITION_MS + 40);
 }
 
@@ -2111,7 +2081,7 @@ function openPanelBody(body: HTMLElement, opts: {skipHeight?: boolean}={}){
   body._panelBodyOpenRaf=requestAnimationFrame(()=>{
     body.style.maxHeight=body.scrollHeight+'px';
     finishPanelBodyOpen(body);
-    body._panelBodyOpenRaf=null;
+    body._panelBodyOpenRaf=undefined;
   });
 }
 
@@ -2174,8 +2144,9 @@ function handlePanelHeaderKeydown(event: KeyboardEvent, which: string){
 }
 window.handlePanelHeaderKeydown=handlePanelHeaderKeydown;
 for (const name of ['era','legend']) {
-  const button = document.getElementById(name+'-toggle');
+  const button = requiredElement(name+'-toggle');
   const header = button.closest<HTMLElement>('.panel-header');
+  if(!header)continue;
   header.addEventListener('click', () => togglePanel(name));
   header.addEventListener('keydown', event => handlePanelHeaderKeydown(event,name));
   button.addEventListener('click', event => {
@@ -2183,11 +2154,11 @@ for (const name of ['era','legend']) {
     togglePanel(name);
   });
 }
-document.getElementById('legend-area-toggle').addEventListener('click', toggleLegendAreaList);
-document.getElementById('era-filter-btns').addEventListener('click',e=>{
+requiredElement('legend-area-toggle').addEventListener('click', toggleLegendAreaList);
+requiredElement('era-filter-btns').addEventListener('click',e=>{
   const btn=(e.target as HTMLElement).closest<HTMLElement>('.era-opt');if(!btn)return;
   document.querySelectorAll<HTMLElement>('.era-opt').forEach(b=>b.classList.remove('on'));
-  btn.classList.add('on');eraFilter=btn.getAttribute('data-era');
+  btn.classList.add('on');eraFilter=btn.dataset.era??'all';
   activeId=null;
   ++mapSelectionToken;
   leafletMap?.closePopup();
@@ -2199,7 +2170,7 @@ document.getElementById('era-filter-btns').addEventListener('click',e=>{
 });
 
 /* Tabs — animated switch */
-function switchSidebarTab(to: string, opts={}){
+function switchSidebarTab(to: string){
   ++mapSelectionToken;
   leafletMap?.closePopup();
   window.KirunaRoutes.update('archive',{view:to==='cal'?'calendar':'timeline',event:null,details:false});
@@ -2245,8 +2216,8 @@ function switchSidebarTab(to: string, opts={}){
     scheduleResponsiveCollisionHides();
   },200);
 }
-document.getElementById('sbtab-tl').addEventListener('click',()=>switchSidebarTab('tl'));
-document.getElementById('sbtab-cal').addEventListener('click',()=>switchSidebarTab('cal'));
+requiredElement('sbtab-tl').addEventListener('click',()=>switchSidebarTab('tl'));
+requiredElement('sbtab-cal').addEventListener('click',()=>switchSidebarTab('cal'));
 
 // ── One-time delegated click handler for the sidebar calendar grid ──
 // Registered once here; works regardless of how many times renderSidebarCal runs.
@@ -2256,7 +2227,7 @@ document.getElementById('sbtab-cal').addEventListener('click',()=>switchSidebarT
   grid.addEventListener('click',(e)=>{
     const cell=(e.target as HTMLElement).closest<HTMLElement>('.day-cell');
     if(!cell||cell.classList.contains('dim'))return;
-    const clickedYear=+cell.dataset.year;
+    const clickedYear=Number(cell.dataset.year);
     if(!clickedYear)return;
 
     // Toggle: click same year again → clear filter
@@ -2274,7 +2245,7 @@ document.getElementById('sbtab-cal').addEventListener('click',()=>switchSidebarT
     const allCells=grid.children as HTMLCollectionOf<HTMLElement>;
     for(let j=0;j<allCells.length;j++){
       const cb=allCells[j];
-      const cy=+cb.dataset.year;
+      const cy=Number(cb.dataset.year);
       const cc=['day-cell'];
       if(cy===activeId)cc.push('selected');
       // Only apply 'today' highlight when no year-filter is active AND we haven't just deselected this cell
@@ -2306,36 +2277,36 @@ requestAnimationFrame(()=>{
 });
 
 /* Calendar nav */
-(document.getElementById('cal-prev') as HTMLButtonElement).addEventListener('click',()=>{
+requiredElement('cal-prev').addEventListener('click',()=>{
   const curStart=Math.floor((calYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
   if(curStart<=ARCHIVE_RANGE.start)return;
   calYear=curStart-35;calYearFilter=null;activeId=null;renderMarkers();renderSidebarCal('right');highlightRulerYear(null);updateMapTimelinePreviewSelection(null);
 });
-(document.getElementById('cal-next') as HTMLButtonElement).addEventListener('click',()=>{
+requiredElement('cal-next').addEventListener('click',()=>{
   const curStart=Math.floor((calYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
   if(curStart>=ARCHIVE_RANGE.start+Math.floor((ARCHIVE_RANGE.end-ARCHIVE_RANGE.start)/35)*35)return;
   calYear=curStart+35;calYearFilter=null;activeId=null;renderMarkers();renderSidebarCal('left');highlightRulerYear(null);updateMapTimelinePreviewSelection(null);
 });
-(document.getElementById('cal-expand') as HTMLButtonElement).addEventListener('click',()=>{
+requiredElement('cal-expand').addEventListener('click',()=>{
   const targetYear=activeId!==null?(EVS.find(e=>e.id===activeId)?.year??calYear):calYear;
   openTimeline2View('calendar', targetYear, 'archive');
 });
-(document.getElementById('cpnav-prev') as HTMLButtonElement).addEventListener('click',()=>{
+requiredElement('cpnav-prev').addEventListener('click',()=>{
   const curStart=Math.floor((cpYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
   if(curStart<=ARCHIVE_RANGE.start)return;
   cpYear=curStart-35;cpSel=null;
   renderCalPage('right');
 });
-(document.getElementById('cpnav-next') as HTMLButtonElement).addEventListener('click',()=>{
+requiredElement('cpnav-next').addEventListener('click',()=>{
   const curStart=Math.floor((cpYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
   if(curStart>=ARCHIVE_RANGE.start+Math.floor((ARCHIVE_RANGE.end-ARCHIVE_RANGE.start)/35)*35)return;
   cpYear=curStart+35;cpSel=null;
   renderCalPage('left');
 });
-(document.getElementById('cp-back') as HTMLButtonElement).addEventListener('click',()=>showPage('archive'));
+requiredElement('cp-back').addEventListener('click',()=>showPage('archive'));
 
 /* Timeline view toggle */
-(document.getElementById('tlpv-combined') as HTMLButtonElement).addEventListener('click',()=>{
+requiredElement('tlpv-combined').addEventListener('click',()=>{
   buildCombinedTimeline();
   buildTextTimeline();
   const adaptiveTimeline=isAdaptiveTimelineMode();
@@ -2349,8 +2320,8 @@ requestAnimationFrame(()=>{
   if(stage)stage.classList.toggle('photos-off',!_photosOn);
   switchTimelineView(_photosOn?'combined':'text');
 });
-function showPhaseView(opts={}){
-  switchTimelineView('phase',opts);
+function showPhaseView(){
+  switchTimelineView('phase');
 }
 window.showPhaseView=showPhaseView;
 
@@ -2368,12 +2339,12 @@ function getTimelinePreviewTargetYear(){
   return preferredEvent ? preferredEvent.year : 2004;
 }
 
-function buildTimeline2Src(view='overview', year: number=null){
-  const frame=(document.getElementById('timeline2-frame') as HTMLIFrameElement);
+function buildTimeline2Src(view='overview', year: number | null = null){
+  const frame=requiredControl('timeline2-frame', HTMLIFrameElement);
   const baseSrc=frame?.dataset.baseSrc||'./timeline.html';
   const params=new URLSearchParams();
   if(view) params.set('view', view);
-  if(Number.isFinite(year)) params.set('year', String(Math.round(year)));
+  if(year!=null&&Number.isFinite(year)) params.set('year', String(Math.round(year)));
   return `${baseSrc}?${params.toString()}`;
 }
 
@@ -2396,7 +2367,7 @@ function resetArchiveOverviewState(opts: {recenter?: boolean}={}){
 }
 
 function resetTimeline2OverviewState(){
-  const frame=(document.getElementById('timeline2-frame') as HTMLIFrameElement);
+  const frame=requiredControl('timeline2-frame', HTMLIFrameElement);
   if(!frame) return;
   frame.dataset.currentView='overview';
   delete frame.dataset.currentYear;
@@ -2414,29 +2385,29 @@ function resetTimeline2OverviewState(){
   if(!frame.hasAttribute('src')) frame.src=buildTimeline2Src('overview', null);
 }
 
-function ensureTimeline2FrameLoaded(view='overview', year: number=null){
-  const frame=(document.getElementById('timeline2-frame') as HTMLIFrameElement);
+function ensureTimeline2FrameLoaded(view='overview', year: number | null = null){
+  const frame=requiredControl('timeline2-frame', HTMLIFrameElement);
   if(!frame) return;
   const lastView=frame.dataset.currentView||view;
   const parsedStoredYear=Number(frame.dataset.currentYear);
-  const targetYear=Number.isFinite(year)
+  const targetYear=year!=null&&Number.isFinite(year)
     ? year
     : (Number.isFinite(parsedStoredYear) ? parsedStoredYear : getTimelinePreviewTargetYear());
   if(frame.getAttribute('src')||frame.getAttribute('srcdoc')) return;
   frame.dataset.currentView=lastView;
-  if(Number.isFinite(targetYear)) frame.dataset.currentYear=String(Math.round(targetYear));
+  if(targetYear!=null&&Number.isFinite(targetYear)) frame.dataset.currentYear=String(Math.round(targetYear));
   frame.src=buildTimeline2Src(lastView, Number.isFinite(targetYear) ? targetYear : null);
 }
 
-async function openTimeline2View(view='overview', year: number=null, originPage: SitePage | 'preserve'=null, eventId: number=null){
-  const frame=(document.getElementById('timeline2-frame') as HTMLIFrameElement);
+async function openTimeline2View(view='overview', year: number | null = null, originPage: SitePage | 'preserve' | null = null, eventId: number | null = null){
+  const frame=requiredControl('timeline2-frame', HTMLIFrameElement);
   const targetView=view||'overview';
-  const targetYear=Number.isFinite(year)?Math.round(year):null;
+  const targetYear=year!=null&&Number.isFinite(year)?Math.round(year):null;
   const timelineOrigin=originPage||(currentPage.value!=='timeline2'?currentPage.value:'preserve');
 
   if(frame){
     frame.dataset.currentView=targetView;
-    if(Number.isFinite(targetYear)) frame.dataset.currentYear=String(targetYear);
+    if(targetYear!=null&&Number.isFinite(targetYear)) frame.dataset.currentYear=String(targetYear);
     else delete frame.dataset.currentYear;
   }
 
@@ -2452,7 +2423,7 @@ async function openTimeline2View(view='overview', year: number=null, originPage:
         if(eventId&&typeof tlWin._selectAndOpenPopover==='function'){
           setTimeout(()=>{try{tlWin._selectAndOpenPopover(eventId);}catch(e){}}, 520);
         } else if(eventId&&typeof tlWin.flashEvent==='function'){
-          setTimeout(()=>{try{tlWin.flashEvent(eventId);}catch(e){}}, 480);
+          setTimeout(()=>{try{tlWin.flashEvent?.(eventId);}catch(e){}}, 480);
         }
         return true;
       }
@@ -2472,10 +2443,10 @@ async function openTimeline2View(view='overview', year: number=null, originPage:
 }
 window.openTimeline2View=openTimeline2View;
 
-(document.getElementById('tlpv-phase') as HTMLButtonElement).addEventListener('click',()=>{
+requiredElement('tlpv-phase').addEventListener('click',()=>{
   showPhaseView();
 });
-(document.getElementById('tlp-back') as HTMLButtonElement).addEventListener('click',()=>showPage('home'));
+requiredElement('tlp-back').addEventListener('click',()=>showPage('home'));
 
 /* Align View: left edge with Search box left edge */
 function alignTlpControls(){
@@ -2503,7 +2474,7 @@ setTimeout(alignTlpControls, 100);
 
 /* Re-align whenever timeline2 iframe loads */
 (function(){
-  const frame=(document.getElementById('timeline2-frame') as HTMLIFrameElement);
+  const frame=requiredControl('timeline2-frame', HTMLIFrameElement);
   if(!frame) return;
   frame.addEventListener('load',()=>{
     window.applyAdaptiveAppMode?.();
@@ -2512,31 +2483,31 @@ setTimeout(alignTlpControls, 100);
 })();
 
 /* Nav */
-document.getElementById('logo-btn').addEventListener('click',()=>showPage('home'));
+requiredElement('logo-btn').addEventListener('click',()=>showPage('home'));
 // Home → Archive buttons pass 'home' as origin
-(document.getElementById('btn-explore') as HTMLButtonElement).addEventListener('click',()=>showPage('archive','home'));
-(document.getElementById('btn-map') as HTMLButtonElement).addEventListener('click',()=>showPage('archive','home'));
-document.getElementById('cards-map-link').addEventListener('click',()=>showPage('archive','home'));
+requiredElement('btn-explore').addEventListener('click',()=>showPage('archive','home'));
+requiredElement('btn-map').addEventListener('click',()=>showPage('archive','home'));
+requiredElement('cards-map-link').addEventListener('click',()=>showPage('archive','home'));
 // Update total event count dynamically
 (()=>{const el=document.getElementById('cards-map-link');if(el)el.textContent=`All ${EVS.length} events →`;})();
-(document.getElementById('btn-scroll') as HTMLButtonElement).addEventListener('click',()=>document.getElementById('tl-anchor').scrollIntoView({behavior:'smooth'}));
-(document.getElementById('tl-full-link') as HTMLButtonElement).addEventListener('click',e=>{
+requiredElement('btn-scroll').addEventListener('click',()=>requiredElement('tl-anchor').scrollIntoView({behavior:'smooth'}));
+requiredElement('tl-full-link').addEventListener('click',e=>{
   e.preventDefault();
   e.stopPropagation();
   openTimeline2View('overview', getTimelinePreviewTargetYear(), 'home');
 });
 
 // Map back button — returns to origin page
-(document.getElementById('map-back-btn') as HTMLButtonElement).addEventListener('click',()=>{
+requiredElement('map-back-btn').addEventListener('click',()=>{
   if(_mapOriginPage==='timeline2'){openTimeline2View('overview', null, 'preserve');}
   else if(_mapOriginPage)showPage(_mapOriginPage);
   else showPage('home');
 });
-(document.getElementById('timeline2-back-btn') as HTMLButtonElement).addEventListener('click',()=>{
+requiredElement('timeline2-back-btn').addEventListener('click',()=>{
   if(_timeline2OriginPage)showPage(_timeline2OriginPage);
   else showPage('home');
 });
-(document.getElementById('chat-page-back-btn') as HTMLButtonElement).addEventListener('click',()=>{
+requiredElement('chat-page-back-btn').addEventListener('click',()=>{
   if(window.chatOriginPage) showPage(window.chatOriginPage,'chat');
   else showPage('home');
 });
@@ -2549,155 +2520,6 @@ syncTimelineToggleState();
 
 // #endregion
 
-// #region 09-home-reveal
-/* ══════════════════════════════════════════
-   SCROLL-DRIVEN INTERSECTION ANIMATIONS
-══════════════════════════════════════════ */
-
-// ── Home sections: pure scroll-driven reveal ──
-// Uses scroll position directly — works regardless of screen height
-// or how many sections fit in the viewport at once.
-let _homeScrollInit=false;
-function observeHomeSections(){
-  const homeEl=document.getElementById('page-home');
-  if(!homeEl) return;
-
-  const sections=Array.from(document.querySelectorAll<HTMLElement>('.home-section'));
-  if(!sections.length) return;
-
-  // First call: start invisible with stagger
-  if(!_homeScrollInit){
-    _homeScrollInit=true;
-    sections.forEach((el,i)=>{
-      el.classList.remove('reveal-in','reveal-out');
-      el.dataset.secDelay=String(i*120);
-    });
-    // Trigger initial entrance after a short frame
-    setTimeout(()=>_updateHomeSections(homeEl,sections,true),60);
-  }
-
-  // Attach scroll listener (once)
-  if(homeEl._scrollBound) return;
-  homeEl._scrollBound=true;
-  homeEl.addEventListener('scroll',()=>_updateHomeSections(homeEl,sections,false),{passive:true});
-}
-
-function _updateHomeSections(homeEl: HTMLElement,sections: HTMLElement[],isFirst: boolean){
-  const vH=homeEl.clientHeight;
-  // Zone: a section is "active" when its centre is within a band
-  // Upper edge: 15% from top of viewport
-  // Lower edge: 88% from top of viewport
-  const ENTER_TOP=vH*0.88;
-  const EXIT_TOP=vH*0.05;
-
-  sections.forEach(el=>{
-    const r=el.getBoundingClientRect();
-    // getBoundingClientRect is relative to viewport, not scroll container.
-    // Convert to be relative to homeEl:
-    const homeR=homeEl.getBoundingClientRect();
-    const top=r.top-homeR.top;
-    const bottom=r.bottom-homeR.top;
-
-    const visible=(top < ENTER_TOP) && (bottom > EXIT_TOP);
-
-    if(visible){
-      if(!el.classList.contains('reveal-in')){
-        el.classList.remove('reveal-out');
-        const delay=isFirst?(+el.dataset.secDelay||0):0;
-        setTimeout(()=>el.classList.add('reveal-in'),delay);
-      }
-    } else {
-      if(el.classList.contains('reveal-in')){
-        el.classList.remove('reveal-in');
-        el.classList.add('reveal-out');
-      }
-    }
-  });
-}
-
-// ── Home mini-timeline nodes — 50ms stagger, in+out ──
-let _htlObs: IntersectionObserver=null;
-function observeHTLNodes(){
-  const root=document.querySelector<HTMLElement>('.htl-scroll-area');
-  if(!root)return;
-  const nodes=document.querySelectorAll<HTMLElement>('.htl-node');
-  if(!nodes.length)return;
-  nodes.forEach(el=>el.classList.remove('in-view'));
-  if(_htlObs)_htlObs.disconnect();
-  _htlObs=new IntersectionObserver((entries)=>{
-    entries.forEach(entry=>{
-      if(entry.isIntersecting){
-        setTimeout(()=>entry.target.classList.add('in-view'),+(entry.target as HTMLElement).dataset.obsDelay||0);
-      } else {
-        entry.target.classList.remove('in-view');
-      }
-    });
-  },{root,threshold:0.1,rootMargin:'0px 60px 0px 60px'});
-  nodes.forEach((el,i)=>{el.dataset.obsDelay=String(i*50);_htlObs.observe(el);});
-}
-
-// ── Featured cards — 70ms stagger, spring pop ──
-let _cardObs: IntersectionObserver=null;
-function observeCards(){
-  const root=document.getElementById('page-home');
-  if(!root)return;
-  const cards=document.querySelectorAll<HTMLElement>('#page-home .card');
-  if(!cards.length)return;
-  cards.forEach(el=>{el.classList.remove('in-view');el.style.transition='';});
-  if(_cardObs)_cardObs.disconnect();
-  _cardObs=new IntersectionObserver((entries)=>{
-    entries.forEach(entry=>{
-      if(entry.isIntersecting){
-        setTimeout(()=>{
-          (entry.target as HTMLElement).style.transition='opacity .38s cubic-bezier(.4,0,.2,1),transform .38s cubic-bezier(.4,0,.2,1),box-shadow .2s';
-          entry.target.classList.add('in-view');
-        },+(entry.target as HTMLElement).dataset.obsDelay||0);
-      }
-    });
-  },{root,threshold:0.08});
-  cards.forEach((el,i)=>{el.dataset.obsDelay=String(i*70);_cardObs.observe(el);});
-}
-
-// ── Text timeline txt-cols (Images Off) — stagger, in+out with out-view ──
-let _txtObs: IntersectionObserver=null;
-function observeTxtCols(){
-  const root=document.getElementById('dtl-text-body');
-  if(!root)return;
-  const cols=root.querySelectorAll<HTMLElement>('.txt-col');
-  if(!cols.length)return;
-  if(_txtObs)_txtObs.disconnect();
-  _txtObs=new IntersectionObserver((entries)=>{
-    entries.forEach(entry=>{
-      if(entry.isIntersecting){
-        entry.target.classList.remove('out-view');
-        setTimeout(()=>entry.target.classList.add('in-view'),+(entry.target as HTMLElement).dataset.obsDelay||0);
-      } else {
-        if(entry.target.classList.contains('in-view')){
-          entry.target.classList.remove('in-view');
-          entry.target.classList.add('out-view');
-        }
-      }
-    });
-  },{root,threshold:0.08,rootMargin:'0px 20px 0px 20px'});
-  cols.forEach((el,i)=>{el.dataset.obsDelay=String(i*35);_txtObs.observe(el);});
-}
-
-// ── Ruler ticks — 30ms stagger ──
-let _rulerObs: IntersectionObserver=null;
-function observeRulerTicks(){
-  const root=document.getElementById('map-ruler-inner');
-  if(!root)return;
-  const ticks=root.querySelectorAll<HTMLElement>('.ruler-tick:not(.era-hidden)');
-  if(!ticks.length)return;
-  if(_rulerObs)_rulerObs.disconnect();
-  _rulerObs=new IntersectionObserver((entries)=>{
-    entries.forEach(entry=>{
-      if(entry.isIntersecting)setTimeout(()=>entry.target.classList.add('in-view'),+(entry.target as HTMLElement).dataset.obsDelay||0);
-    });
-  },{root,threshold:0.1});
-  ticks.forEach((el,i)=>{el.dataset.obsDelay=String(i*30);_rulerObs.observe(el);});
-}
-
 // ── Ruler era filter ──
 function updateRulerFilter(){
   const inner=document.getElementById('map-ruler-inner');
@@ -2705,7 +2527,7 @@ function updateRulerFilter(){
   const ticks=inner.querySelectorAll<HTMLElement>('.ruler-tick');
   let visIdx=0;
   ticks.forEach(t=>{
-    const tickYear=+t.dataset.year;
+    const tickYear=Number(t.dataset.year);
     // Check if any event in this year matches the filter
     const eventsThisYear=EVS.filter(e=>e.year===tickYear);
     const hide=eraFilter!=='all'&&!eventsThisYear.some(e=>e.cat===eraFilter);
@@ -2726,5 +2548,3 @@ requestAnimationFrame(()=>{
   observeCards();
 });
 })();
-
-// #endregion

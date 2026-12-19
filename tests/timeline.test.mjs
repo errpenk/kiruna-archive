@@ -1,3 +1,4 @@
+import { createTimelineAxis } from '../src/site/timeline/axis.ts';
 import { section } from './view-source.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -23,6 +24,7 @@ test('panning keeps distinct positions between events that share the same year',
     ypv:10,
     animateToPosition:pos=>ui.clampCenter(pos)
   };
+  ui.seqToYear = createTimelineAxis(ui.EVS, 2035, 10).seqToYear;
   vm.runInNewContext(canvas,ui);
   ui.clampCenter(10);
   ui.animatePanByPosition(4);
@@ -34,4 +36,17 @@ test('panning keeps distinct positions between events that share the same year',
   assert.equal(ui.centerSeq,1.4);
   ui.animatePanByPosition(100);
   assert.equal(ui.centerSeq,3.5);
+});
+
+test('timeline positions round-trip across duplicate years and long gaps', () => {
+  const events = [1900,1900,1910,2000].map(year => ({year}));
+  const axis = createTimelineAxis(events, 2035, 12);
+  for (const seq of [0,0.5,1,1.8,2,3,3.2]) {
+    const pos = axis.seqToTimelinePos(seq);
+    assert.ok(Math.abs(axis.timelinePosToSeq(pos) - seq) < 1e-8);
+  }
+  assert.equal(axis.seqToYear(0.5), 1900);
+  assert.ok(axis.seqToTimelinePos(1) > axis.seqToTimelinePos(0));
+  assert.equal(axis.yearToTimelinePos(2035), axis.getTimelineAxisSpan());
+  assert.equal(createTimelineAxis([],2035,12).getTimelineAxisSpan(), 12);
 });

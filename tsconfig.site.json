@@ -2,7 +2,8 @@
   "extends": "./tsconfig.ui.json",
   "compilerOptions": {
     "allowImportingTsExtensions": true,
-    "strictNullChecks": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "types": [
       "vite/client",
       "leaflet",

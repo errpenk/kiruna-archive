@@ -1,3 +1,5 @@
+import { requiredElement } from '../core/dom';
+import Chart from 'chart.js/auto';
 
 /* ═══════════════════════════════════════════════════════════════
    CHART LIGHTBOX ENGINE v2
@@ -10,13 +12,12 @@
 (function(){
   'use strict';
 
-  const lb      = document.getElementById('dc-lightbox');
-  const lbInner = document.getElementById('dc-lightbox-inner');
-  const lbClose = (document.getElementById('dc-lightbox-close') as HTMLButtonElement);
-  const lbTitle = document.getElementById('dc-lightbox-title');
-  const lbDesc  = document.getElementById('dc-lightbox-desc');
-  const lbCont  = document.getElementById('dc-lightbox-content');
-  if(!lb) return;
+  const lb = requiredElement('dc-lightbox');
+  const lbInner = requiredElement('dc-lightbox-inner');
+  const lbClose = requiredElement('dc-lightbox-close');
+  const lbTitle = requiredElement('dc-lightbox-title');
+  const lbDesc = requiredElement('dc-lightbox-desc');
+  const lbCont = requiredElement('dc-lightbox-content');
 
   /* ── Chart registry ── */
   const _chartMap: Record<string, ChartInstance> = {};
@@ -24,7 +25,7 @@
 
   /* ── State ── */
   let _isOpen   = false;
-  let _lbChart: ChartInstance  = null;
+  let _lbChart: ChartInstance | null = null;
   let _allItems: HTMLElement[] = [];   /* ordered list of zoomable visual elements in current panel */
   let _curIdx   = -1;
 
@@ -167,7 +168,7 @@
   }
 
   /* ── Render a single item ── */
-  function _renderItem(el: HTMLElement, onReady: () => void){
+  function _renderItem(el: HTMLElement, onReady: (() => void) | null){
     /* Get the card (or el itself) for meta */
     const card = el.closest<HTMLElement>('.dc-chart-card') || el;
     const meta = _extractMeta(card);
@@ -310,7 +311,7 @@
     /* For spoke charts: only clone the spoke-wrap div (the SVG), not the whole card */
     let source = el;
     if(!el.classList.contains('dc-spoke-wrap') && el.querySelector<HTMLElement>('.dc-spoke-wrap')){
-      source = el.querySelector<HTMLElement>('.dc-spoke-wrap');
+      source = el.querySelector<HTMLElement>('.dc-spoke-wrap') ?? el;
     }
 
     const clone = source.cloneNode(true) as HTMLElement;
@@ -433,13 +434,4 @@
   }
 
   window._lbBindZoom = bindZoom;
-
-  document.addEventListener('DOMContentLoaded', ()=>{
-    const p = document.getElementById('page-discourse');
-    if(p) bindZoom(p);
-  });
-  setTimeout(()=>{
-    const p = document.getElementById('page-discourse');
-    if(p) bindZoom(p);
-  }, 1200);
 })();

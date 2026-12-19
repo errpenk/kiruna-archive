@@ -1,3 +1,4 @@
+import { requiredElement } from '../core/dom';
 import { h, render } from 'vue';
 import ComparisonGrid from '../components/ComparisonGrid.vue';
 import ComparisonTabs from '../components/ComparisonTabs.vue';
@@ -54,10 +55,10 @@ const CMP_MODULES: Record<string,Comparison> = {
 
 window.CMP_MODULES = CMP_MODULES;
 // #endregion
-let _currentModule: string = null;
+let _currentModule: string | null = null;
 window._getCurrentModule = function(){ return _currentModule; };
 let _compareOpen = false;
-let _compareHideTimer: ReturnType<typeof setTimeout> = null;
+let _compareHideTimer: ReturnType<typeof setTimeout> | null = null;
 
 function renderCmpTabs(){
   const tabsEl = document.getElementById('cmp-module-tabs');
@@ -74,8 +75,8 @@ window.selectCmpModule = function(key){
   renderCmpBody(key, prevKey);
 };
 
-function renderCmpBody(key: string, prevKey: string){
-  const body = document.getElementById('cmp-body');
+function renderCmpBody(key: string, prevKey: string | null){
+  const body = requiredElement('cmp-body');
   if(!body) return;
   const mod = CMP_MODULES[key];
   if(!mod){ render(null, body); body.replaceChildren(); return; }
@@ -91,7 +92,7 @@ function renderCmpBody(key: string, prevKey: string){
     render(h(ComparisonGrid, {module: mod, fullscreen: false, key}), body);
     body.querySelectorAll<HTMLElement>('.cmp-viz-bar[data-w]').forEach(b=>{ b.style.width = b.dataset.w + '%'; });
     body.querySelectorAll<HTMLElement>('.cmp-pill[data-cmp-pill-delay]').forEach(pill=>{
-      pill.style.opacity = pill.dataset.cmpPillOp;
+      pill.style.opacity = pill.dataset.cmpPillOp??'';
       pill.style.transform = 'none';
     });
     body.querySelectorAll<HTMLElement>('.cmp-viz-card').forEach(card=>{
@@ -165,7 +166,7 @@ function renderCmpBody(key: string, prevKey: string){
 
 
 function updateCompareBodyOffset(){
-  const btn = (document.getElementById('rpt-compare-btn') as HTMLButtonElement);
+  const btn = document.querySelector<HTMLButtonElement>('#rpt-compare-btn');
   const panel = document.getElementById('rpt-compare-panel');
   if(!panel) return;
 
@@ -179,7 +180,7 @@ function updateCompareBodyOffset(){
 }
 
 function setCompareButtonState(isOpen: boolean){
-  const btn = (document.getElementById('rpt-compare-btn') as HTMLButtonElement);
+  const btn = document.querySelector<HTMLButtonElement>('#rpt-compare-btn');
   if(btn) btn.innerHTML = isOpen ? '<span class="cmp-icon">✕</span>Close' : '<span class="cmp-icon">⇄</span>Compare';
 }
 
@@ -197,7 +198,7 @@ window.closeComparePanel = function(opts = {}){
   panel.classList.remove('open');
   panel.style.setProperty('--cmp-btn-offset', '0px');
   /* Restore back-to-top button */
-  const btnTop = (document.getElementById('dc-btn-top') as HTMLButtonElement);
+  const btnTop = document.querySelector<HTMLButtonElement>('#dc-btn-top');
   if(btnTop){ btnTop.style.opacity=''; btnTop.style.pointerEvents=''; }
   setCompareButtonState(false);
 
@@ -235,7 +236,7 @@ window.openComparePanel = function(){
     });
   }
   /* Hide back-to-top button so it doesn't overlap compare panel */
-  const btnTop = (document.getElementById('dc-btn-top') as HTMLButtonElement);
+  const btnTop = document.querySelector<HTMLButtonElement>('#dc-btn-top');
   if(btnTop){ btnTop.style.opacity='0'; btnTop.style.pointerEvents='none'; }
 
   if(!_currentModule) window.selectCmpModule('Sentiment');
@@ -251,7 +252,7 @@ window.toggleCompare = function(){
 
 window.addEventListener('resize', updateCompareBodyOffset);
 
-document.getElementById('rpt-compare-btn').addEventListener('click', () => window.toggleCompare());
+requiredElement('rpt-compare-btn').addEventListener('click', () => window.toggleCompare());
 window.addEventListener('kiruna-page-change', (event: CustomEvent<SitePage>) => {
   if (event.detail === 'discourse') return;
   if (_compareOpen) window.closeComparePanel({immediate:true});

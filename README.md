@@ -42,13 +42,13 @@ Run `npm run dev` for the Express site with Vite watching the Vue components and
 - `npm run build:code` compiles the server, checks Vue components and builds the browser scripts with Vite.
 - `npm run build` also validates the archive and generates HTML, data scripts and the search index. The existing `npm run build:js` command still works.
 
-The archive and research workspace use Vue 3 single-file components and TypeScript. Vite builds the six archive entries, shared Vue runtime and support modules. Existing HTML keeps the static text available to the chat index. Leaflet, Chart.js and the canvas controllers handle drawing, gestures and layout. The workspace and Vue components use strict checking. The site controllers also reject implicit any types, with strict null checks relaxed for the existing DOM lookups. The Node build emits JavaScript next to the server and library sources.
+The archive and research workspace use Vue 3 single-file components and TypeScript. Vite builds the six archive entries, shared Vue runtime and support modules. Existing HTML keeps the static text available to the chat index. Leaflet, Chart.js and the canvas controllers handle drawing, gestures and layout. All TypeScript projects use strict checking, including null checks. Site scripts also reject unused local variables and parameters. Use the helpers in `src/site/core/dom.ts` for required template elements and guard optional lookups before use. The Node build emits JavaScript next to the server and library sources.
 
 The embedded Time and Outside documents load their own entry modules. Keep their IDs and cross-frame callbacks in sync with `src/site/browser.d.ts`. Scripts that set up global data, early page loading and routing must run in document order. Publish the HTML and all generated assets together. Serve over HTTP so that browsers can load the ES modules.
 
 ### Loading and previews
 
-Time and its embedded Outside Map start on first use. Production builds minify the six view scripts and combine adjacent local stylesheets in their original order. Run the build again after changing CSS. The Express server negotiates Brotli or gzip for compressible site assets.
+Time and its embedded Outside Map start on first use. Discourse loads its local Chart.js bundle, chart data renderers and lightbox on the first visit. Chat loads the local search index only when it needs archive excerpts. Keep the generated `assets/` directory and `archive-index.js` alongside the entry scripts when deploying. Production builds minify the six view scripts and combine adjacent local stylesheets in their original order. Run the build again after changing CSS. The Express server negotiates Brotli or gzip for compressible site assets.
 
 Gallery tiles use small WebP previews. Opening an image still loads the original JPG. Static builds generate previews in `public/previews/` using Sharp. Compose creates them on demand inside the container. Keep Sharp’s optional platform packages when installing dependencies. Generated previews and `public/css/generated/` are ignored build output.
 
@@ -75,7 +75,10 @@ Use the actual ID printed by `add` when updating or deleting. IDs are permanent 
 | `src/index.html` | Main page template and authored narrative |
 | `src/site/*.ts` | Map and home navigation, Time, Outside, Discourse, Gallery and Chat controllers |
 | `src/site/components/` | Vue components for navigation, search, popups, gallery, chat, filters and comparisons |
-| `src/site/support/` | Typed routing, gestures, intro, charts and responsive layout |
+| `src/site/support/` | Typed routing, gestures, intro and responsive layout |
+| `src/site/core/` | Shared template lookups and calendar rendering |
+| `src/site/archive/`, `src/site/timeline/` | Scroll effects and timeline positioning |
+| `src/site/discourse/`, `src/site/chat/` | Charts, lightbox, chat API, guide and search index loading |
 | `public/js/generated/` | Build output including data, view entries and shared runtime chunks |
 | `public/css/` | Existing component and device-specific styles |
 | `lib/` | Typed records, data validation, normalization and route adapter |

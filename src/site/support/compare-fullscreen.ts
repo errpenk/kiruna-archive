@@ -1,3 +1,4 @@
+import { requiredElement } from '../core/dom';
 import { h, render } from 'vue';
 import ComparisonGrid from '../components/ComparisonGrid.vue';
 import ComparisonTabs from '../components/ComparisonTabs.vue';
@@ -7,12 +8,12 @@ import ComparisonTabs from '../components/ComparisonTabs.vue';
 
   const overlay   = document.getElementById('cmp-fullscreen-overlay');
   const fsInner   = document.getElementById('cmp-fullscreen-inner');
-  const fsBody    = document.getElementById('cmp-fs-body');
+  const fsBody    = requiredElement('cmp-fs-body');
   const fsTabs    = document.getElementById('cmp-fs-tabs');
   if(!overlay) return;
 
   let _fsOpen = false;
-  let _fsModule: string = null;
+  let _fsModule: string | null = null;
 
   /* Build the tab bar inside fullscreen header */
   function _buildFsTabs(activeKey: string){
@@ -23,7 +24,7 @@ import ComparisonTabs from '../components/ComparisonTabs.vue';
   }
 
   /* Render content into fullscreen body — reuses renderCmpBody logic */
-  function _renderFsContent(key: string, prevKey: string){
+  function _renderFsContent(key: string, prevKey: string | null){
     const mods = window.CMP_MODULES || {};
     if(!mods[key]) return;
     const mod = mods[key];

@@ -1,3 +1,6 @@
+import { createTimelineAxis, eventYear as evFractionalYear, lerp, TIMELINE_MIN_EVENT_GAP } from './timeline/axis';
+import { mixHexWithWhite, ensureCalendarGrid, renderCalendarCell, triggerCalDayInteraction } from './core/calendar';
+import { requiredControl, requiredElement, requiredChild } from './core/dom';
 interface TimelineColumn {
   col: HTMLElement; x: number; index: number;
   above: boolean; featured: boolean; viewportVisible: boolean; fullyVisible: boolean;
@@ -49,8 +52,6 @@ const RIBBON_DRAG_RESISTANCE = 1;
 const YEAR_STAGE_FREE_DRAG_MULTIPLIER = 2.05;
 const YEAR_RIBBON_FREE_DRAG_MULTIPLIER = 2;
 const RIBBON_EDGE_PAD = 18;
-const TIMELINE_MIN_EVENT_GAP = 3.15;
-const TIMELINE_MAX_EVENT_GAP = 9.2;
 const DEFAULT_OVERVIEW_CENTER = YR_MIN;
 const OVERVIEW_MAX_SPAN = LEVELS[0].ypv;
 const overviewLayout = {lanes:3,step:72,gap:118,offset:44};
@@ -95,35 +96,35 @@ let ypv = LEVELS[0].ypv;               // current years-per-viewport
 let centerYear = DEFAULT_OVERVIEW_CENTER;  // start on the earliest overview window
 let stageW = 0;
 let centerSeq = 0;
-let timelineAxisPositions: number[] = [];
-let timelineAxisSpan = 0;
+const { getTimelineAxisSpan, seqToTimelinePos, timelinePosToSeq, yearToTimelinePos, seqToYear } =
+  createTimelineAxis(EVS, YR_MAX, LEVELS[0].ypv);
 let railWidth = 0;
 let ribbonBasePxById = new Map();
 let ribbonBasePctById = new Map();
 let ribbonBaseLayoutWidth = 0;
 
-const stage = document.getElementById('stage');
-const shell = document.getElementById('shell');
-const canvas = document.getElementById('canvas');
-const centerLine = document.getElementById('center-line');
-const calOverlay = document.getElementById('cal-overlay');
-const cpdaysEl  = document.getElementById('cpdays');
-const cphTitle  = document.getElementById('cph-title');
-const cpeYr     = document.getElementById('cpe-yr');
-const cpeCount  = document.getElementById('cpe-count');
-const cpeList   = document.getElementById('cpe-list');
-const cpnavPrev = (document.getElementById('cpnav-prev') as HTMLButtonElement);
-const cpnavNext = (document.getElementById('cpnav-next') as HTMLButtonElement);
-const ribbonTrack = document.getElementById('ribbon-track');
-const ribbonViewport = document.getElementById('ribbon-viewport');
+const stage = requiredElement('stage');
+const shell = requiredElement('shell');
+const canvas = requiredElement('canvas');
+const centerLine = requiredElement('center-line');
+const calOverlay = requiredElement('cal-overlay');
+const cpdaysEl  = requiredElement('cpdays');
+const cphTitle  = requiredElement('cph-title');
+const cpeYr     = requiredElement('cpe-yr');
+const cpeCount  = requiredElement('cpe-count');
+const cpeList   = requiredElement('cpe-list');
+const cpnavPrev = requiredControl('cpnav-prev', HTMLButtonElement);
+const cpnavNext = requiredControl('cpnav-next', HTMLButtonElement);
+const ribbonTrack = requiredElement('ribbon-track');
+const ribbonViewport = requiredElement('ribbon-viewport');
 const ribbonLabelEl = document.getElementById('ribbon-label');
 const ribbonHoverYearEl = document.getElementById('ribbon-hover-year');
 const cpePanel = document.querySelector<HTMLElement>('.cpevs-panel');
-const cpeFullscreenBtn = (document.getElementById('cpe-fullscreen-btn') as HTMLButtonElement);
-const viewRangeEl = document.getElementById('view-range');
-const viewCountEl = document.getElementById('view-count');
+const cpeFullscreenBtn = document.querySelector<HTMLButtonElement>('#cpe-fullscreen-btn');
+const viewRangeEl = requiredElement('view-range');
+const viewCountEl = requiredElement('view-count');
 const zoomBtns = document.querySelectorAll<HTMLElement>('.zoom-btn');
-const hint = document.getElementById('stage-hint');
+const hint = requiredElement('stage-hint');
 
 function updateCpeScrollIndicator(){
   if(!cpeList || !cpePanel) return;
@@ -288,7 +289,7 @@ function isCpeFullscreenOpen(){
 ['click','pointerdown','pointerup','touchstart','touchmove','touchend','wheel'].forEach(type => {
   document.addEventListener(type, e => {
     if(!isCpeFullscreenOpen()) return;
-    const insidePanel = cpePanel.contains(e.target as Node);
+    const insidePanel = cpePanel?.contains(e.target as Node);
     if(insidePanel && ((e.target as HTMLElement).closest<HTMLElement>('.cpe-list') || (e.target as HTMLElement).closest<HTMLElement>('.cpe-fullscreen-btn') || (e.target as HTMLElement).closest<HTMLElement>('.cpe-ev'))) return;
     if((e.target as HTMLElement).closest('#popover, .pop-card, #pop-close, .pop-close')) return;
     if((e.target as HTMLElement).closest('#hdr, .hdr-center, .zoom-tabs, .map-tabs, .zoom-btn, .map-tab')) return;
@@ -300,7 +301,7 @@ function isCpeFullscreenOpen(){
 
 function getOutsideHudState(){
   try{
-    const outsideFrame = (document.getElementById('outside-frame') as HTMLIFrameElement);
+    const outsideFrame = requiredControl('outside-frame', HTMLIFrameElement);
     if(!outsideFrame) return null;
     return outsideFrame.contentWindow?.getOutsideHudState?.() || null;
   }catch(e){
@@ -416,90 +417,9 @@ function ribbonXToPos(clientX: number){
   return t * getTimelineAxisSpan();
 }
 
-/* Timeline hit-testing stays anchored to the visible year label. */
-function evFractionalYear(ev: ArchiveEvent){
-  return ev.year;
-}
-
-function buildTimelineAxis(){
-  timelineAxisPositions = new Array(EVS.length);
-  if(!EVS.length){
-    timelineAxisSpan = LEVELS[0].ypv;
-    return;
-  }
-
-  let pos = 0;
-  timelineAxisPositions[0] = 0;
-  for(let i = 1; i < EVS.length; i++){
-    const prev = evFractionalYear(EVS[i - 1]);
-    const next = evFractionalYear(EVS[i]);
-    const actualGap = Math.max(0.15, next - prev);
-    const displayGap = Math.max(TIMELINE_MIN_EVENT_GAP, Math.min(TIMELINE_MAX_EVENT_GAP, actualGap));
-    pos += displayGap;
-    timelineAxisPositions[i] = pos;
-  }
-
-  timelineAxisSpan = Math.max(pos, LEVELS[0].ypv + 6);
-}
-
-function getTimelineAxisSpan(){
-  // Extend axis to encompass the space from last event to YR_MAX
-  if(EVS.length > 0){
-    const lastYear = evFractionalYear(EVS[EVS.length - 1]);
-    const extraYears = Math.max(0, YR_MAX - lastYear);
-    const extraPos = (extraYears / Math.max(TIMELINE_MAX_EVENT_GAP, 1)) * TIMELINE_MAX_EVENT_GAP;
-    return Math.max(timelineAxisSpan + extraPos, 1);
-  }
-  return Math.max(timelineAxisSpan, 1);
-}
-
-function seqToTimelinePos(seq: number){
-  if(!timelineAxisPositions.length) return 0;
-  const lastIdx = timelineAxisPositions.length - 1;
-  if(seq >= lastIdx){
-    const extraSeq = seq - lastIdx;
-    return timelineAxisPositions[lastIdx] + extraSeq * TIMELINE_MAX_EVENT_GAP;
-  }
-  const lo = Math.max(0, Math.min(lastIdx, Math.floor(seq)));
-  const hi = Math.max(0, Math.min(lastIdx, Math.ceil(seq)));
-  if(lo === hi) return timelineAxisPositions[lo];
-  const t = seq - lo;
-  return lerp(timelineAxisPositions[lo], timelineAxisPositions[hi], t);
-}
-
-function timelinePosToSeq(pos: number){
-  if(!timelineAxisPositions.length) return 0;
-  const lastIdx = timelineAxisPositions.length - 1;
-  const lastPos = timelineAxisPositions[lastIdx];
-
-  if(pos >= lastPos){
-    const extraPos = pos - lastPos;
-    return lastIdx + extraPos / Math.max(TIMELINE_MAX_EVENT_GAP, 0.0001);
-  }
-
-  const clamped = Math.max(0, pos);
-  if(clamped <= timelineAxisPositions[0]) return 0;
-
-  for(let i = 0; i < lastIdx; i++){
-    const p1 = timelineAxisPositions[i];
-    const p2 = timelineAxisPositions[i + 1];
-    if(clamped <= p2){
-      const span = Math.max(p2 - p1, 0.0001);
-      const t = (clamped - p1) / span;
-      return i + t;
-    }
-  }
-
-  return lastIdx;
-}
-
-function yearToTimelinePos(year: number){
-  return seqToTimelinePos(yearToSeq(year));
-}
-
-let lastTimelineActivationId: number = null;
+let lastTimelineActivationId: number | null = null;
 let lastTimelineActivationAt = 0;
-let popoverReturnView: {centerYear:number;ypv:number;pos:number} = null;
+let popoverReturnView: {centerYear:number;ypv:number;pos:number} | null = null;
 
 function activateTimelineEvent(ev: ArchiveEvent, e: MouseEvent){
   const now = performance.now();
@@ -564,8 +484,8 @@ function buildCanvas(){
       </div>
     `;
     bindTimelineInteractiveTargets(txtCol, [
-      txtCol.querySelector<HTMLElement>('.txt-dot'),
-      txtCol.querySelector<HTMLElement>('.txt-label')
+      requiredChild(txtCol, '.txt-dot'),
+      requiredChild(txtCol, '.txt-label')
     ], ev);
     canvas.appendChild(txtCol);
 
@@ -588,8 +508,8 @@ function buildCanvas(){
       </div>
     `;
     bindTimelineInteractiveTargets(dtlCol, [
-      dtlCol.querySelector<HTMLElement>('.dtl-dot'),
-      dtlCol.querySelector<HTMLElement>('.dtl-card')
+      requiredChild(dtlCol, '.dtl-dot'),
+      requiredChild(dtlCol, '.dtl-card')
     ], ev);
     canvas.appendChild(dtlCol);
   });
@@ -604,51 +524,6 @@ function getMode(): 'calendar' | 'overview' | 'year' {
 function getModeIndex(mode = getMode()){
   if(mode === 'overview') return 0;
   return 2;
-}
-
-function seqToYear(seq: number){
-  const lastIdx = EVS.length - 1;
-  if(seq >= lastIdx && EVS.length > 0){
-    const lastYear = evFractionalYear(EVS[lastIdx]);
-    if(seq === lastIdx) return lastYear;
-    // Linear extension beyond last event
-    const extraSeq = seq - lastIdx;
-    return lastYear + extraSeq * TIMELINE_MAX_EVENT_GAP;
-  }
-  const lo = Math.max(0, Math.min(lastIdx, Math.floor(seq)));
-  const hi = Math.max(0, Math.min(lastIdx, Math.ceil(seq)));
-  if(lo === hi) return evFractionalYear(EVS[lo]);
-  const t = seq - lo;
-  const y1 = evFractionalYear(EVS[lo]);
-  const y2 = evFractionalYear(EVS[hi]);
-  return y1 + (y2 - y1) * t;
-}
-
-function yearToSeq(year: number){
-  if(!EVS.length) return 0;
-  const firstYear = evFractionalYear(EVS[0]);
-  const lastYear = evFractionalYear(EVS[EVS.length - 1]);
-  if(year <= firstYear) return 0;
-  if(year >= lastYear){
-    // Extend linearly beyond last event toward YR_MAX
-    const lastSeq = EVS.length - 1;
-    if(lastYear >= YR_MAX) return lastSeq;
-    const extraFrac = (year - lastYear) / Math.max(YR_MAX - lastYear, 1);
-    // Use TIMELINE_MAX_EVENT_GAP as the unit to extend
-    return lastSeq + extraFrac * ((YR_MAX - lastYear) / TIMELINE_MAX_EVENT_GAP);
-  }
-
-  for(let i = 0; i < EVS.length - 1; i++){
-    const y1 = evFractionalYear(EVS[i]);
-    const y2 = evFractionalYear(EVS[i + 1]);
-    if(year <= y2){
-      const span = Math.max(y2 - y1, 0.0001);
-      const t = Math.max(0, Math.min(1, (year - y1) / span));
-      return i + t;
-    }
-  }
-
-  return EVS.length - 1;
 }
 
 function boundedPosition(pos: number,span: number){
@@ -731,10 +606,6 @@ function getRibbonViewportDragDeltaPos(deltaX: number, mode = getMode()){
   return (deltaX / innerWidth) * getTimelineAxisSpan() * RIBBON_DRAG_RESISTANCE * dragMultiplier;
 }
 
-function lerp(a: number, b: number, t: number){
-  return a + (b - a) * t;
-}
-
 function isEntryWithinViewport(x: number, halfWidth: number, bleed = 12){
   return x >= -halfWidth - bleed && x <= stageW + halfWidth + bleed;
 }
@@ -744,7 +615,7 @@ function assignVisibleLanes(entries: TimelineColumn[], maxLanes: number, minGap:
   const ends = new Array(maxLanes).fill(-Infinity);
   for(const entry of entries){
     entry.lane = ends.findIndex(x=>entry.x-x >= minGap-0.01);
-    if(entry.lane >= 0) ends[entry.lane] = entry.x;
+    if((entry.lane??-1) >= 0) ends[entry.lane] = entry.x;
   }
 }
 
@@ -816,7 +687,7 @@ function getDisplayedTimelineRange(){
   const selector = mode === 'overview' ? '.txt-col.show' : '.dtl-col.show';
   const entries = Array.from(canvas.querySelectorAll<HTMLElement>(selector))
     .map(node => EV_BY_ID.get(Number(node.dataset.id)))
-    .filter(Boolean)
+    .filter(ev=>ev!==undefined)
     .sort((a,b) => evFractionalYear(a) - evFractionalYear(b) || a.id - b.id);
 
   if(!entries.length) return null;
@@ -905,10 +776,10 @@ function layoutTimelineMode(){
       viewportVisible,
       fullyVisible,
       above: col.classList.contains('above'),
-      dot: col.querySelector<HTMLElement>('.txt-dot'),
-      connector: col.querySelector<HTMLElement>('.txt-connector'),
-      label: col.querySelector<HTMLElement>('.txt-label'),
-      guide: col.querySelector<HTMLElement>('.tl-guide'),
+      dot: requiredChild(col, '.txt-dot'),
+      connector: requiredChild(col, '.txt-connector'),
+      label: requiredChild(col, '.txt-label'),
+      guide: requiredChild(col, '.tl-guide'),
       lane: -1,
       showGuide: false,
       showLabel: false,
@@ -929,9 +800,9 @@ function layoutTimelineMode(){
       viewportVisible,
       fullyVisible,
       above: col.classList.contains('above'),
-      dot: col.querySelector<HTMLElement>('.dtl-dot'),
-      card: col.querySelector<HTMLElement>('.dtl-card'),
-      guide: col.querySelector<HTMLElement>('.tl-guide'),
+      dot: requiredChild(col, '.dtl-dot'),
+      card: requiredChild(col, '.dtl-card'),
+      guide: requiredChild(col, '.tl-guide'),
       showGuide: false,
       featured: !!EVS[index].featured
     });
@@ -940,7 +811,7 @@ function layoutTimelineMode(){
   if(isOverview){
     assignVisibleLanes(txtEntries.filter(entry => entry.above), overviewLayout.lanes, overviewLayout.gap);
     assignVisibleLanes(txtEntries.filter(entry => !entry.above), overviewLayout.lanes, overviewLayout.gap);
-    const visibleOverviewEntries = txtEntries.filter(entry => entry.viewportVisible && entry.lane >= 0);
+    const visibleOverviewEntries = txtEntries.filter(entry => entry.viewportVisible && (entry.lane??-1) >= 0);
     visibleOverviewEntries.forEach(entry => {
       entry.showLabel = entry.fullyVisible;
     });
@@ -954,7 +825,7 @@ function layoutTimelineMode(){
   txtEntries.forEach(entry => {
     const {col, x, dot, connector, label, guide, lane, above} = entry;
     const canShow = isOverview && entry.showLabel;
-    const laneOffset = isOverview ? Math.max(0,lane) * overviewLayout.step : 0;
+    const laneOffset = isOverview ? Math.max(0,lane??0) * overviewLayout.step : 0;
     const baseOffset = isOverview ? overviewLayout.offset : 22;
 
     col.style.left = x + 'px';
@@ -996,7 +867,7 @@ function layoutTimelineMode(){
     const canShow = cardOpacity > 0.02 && viewportVisible;
     // Transparent cards still fetch CSS backgrounds. Attach one only on first display.
     if(canShow && card && !card.dataset.previewLoaded){
-      card.querySelector<HTMLElement>('.dtl-card-img').style.cssText = archiveImageBackground('inside', Number(col.dataset.id), true);
+      requiredChild(card, '.dtl-card-img').style.cssText = archiveImageBackground('inside', Number(col.dataset.id), true);
       card.dataset.previewLoaded = '1';
     }
 
@@ -1082,10 +953,10 @@ function _updateRibbonViewportFast(){
 }
 
 /* ──────── STAGE NAV ARROWS ──────── */
-const stageNavLeft  = document.getElementById('stage-nav-left');
-const stageNavRight = document.getElementById('stage-nav-right');
-const stageNavBtnL  = (document.getElementById('stage-nav-btn-left') as HTMLButtonElement);
-const stageNavBtnR  = (document.getElementById('stage-nav-btn-right') as HTMLButtonElement);
+const stageNavLeft  = requiredElement('stage-nav-left');
+const stageNavRight = requiredElement('stage-nav-right');
+const stageNavBtnL  = requiredControl('stage-nav-btn-left', HTMLButtonElement);
+const stageNavBtnR  = requiredControl('stage-nav-btn-right', HTMLButtonElement);
 
 function getCurrentTimelineViewPosRange(){
   const halfSpan = ypv / 2;
@@ -1186,16 +1057,6 @@ stageNavBtnR.addEventListener('click', e => { e.stopPropagation(); stageNavPan( 
 const CC = {mine:'#b07070',urban:'#6e9ab8',infra:'#9b7fb3',social:'#6a9e7f',env:'#b8a868'};
 const CL = {mine:'Mining History',urban:'Urban Planning',infra:'Infrastructure',social:'Social Culture',env:'Environment'};
 
-function mixHexWithWhite(hex: string, colorWeight = 0.7){
-  const raw = (hex || '').replace('#','');
-  if(raw.length !== 6) return hex;
-  const r = parseInt(raw.slice(0,2),16);
-  const g = parseInt(raw.slice(2,4),16);
-  const b = parseInt(raw.slice(4,6),16);
-  const whiteWeight = 1 - colorWeight;
-  const mix = (channel: number) => Math.round(channel * colorWeight + 255 * whiteWeight);
-  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
-}
 const CC_BAR = Object.fromEntries(Object.entries(CC).map(([key, value]) => [key, mixHexWithWhite(value, 0.7)]));
 
 function animateStaggerIn(nodes: ArrayLike<HTMLElement>, opts: StaggerOptions = {}){
@@ -1226,9 +1087,9 @@ function formatEventDate(ev: ArchiveEvent){
 
 const BLOCK_SIZE = 35;
 let cpYear = YR_MIN;
-let cpSel: number = null;
-let cpActiveId: number = null;
-let lastCalBlockStart: number = null;
+let cpSel: number | null = null;
+let cpActiveId: number | null = null;
+let lastCalBlockStart: number | null = null;
 
 function cpBlock(year: number){
   const start = Math.floor((year - YR_MIN) / BLOCK_SIZE) * BLOCK_SIZE + YR_MIN;
@@ -1236,35 +1097,7 @@ function cpBlock(year: number){
   return {start, end};
 }
 
-function _ensureCalGrid(container: HTMLElement, count: number, cellClass: string){
-  if(container.children.length === count) return;
-  container.innerHTML = '';
-  for(let i = 0; i < count; i++){
-    const cell = document.createElement('div');
-    cell.className = cellClass;
-    cell.dataset.idx = String(i);
-    container.appendChild(cell);
-  }
-}
-
-function _animCellContent(cell: HTMLElement, buildFn: (cell: HTMLElement) => void){
-  cell.innerHTML = '';
-  buildFn(cell);
-}
-
-function triggerCalDayInteraction(cell: HTMLElement){
-  if(!cell) return;
-  cell.classList.remove('cp-click-anim');
-  void cell.offsetWidth;
-  cell.classList.add('cp-click-anim');
-  if(cell._cpClickAnimTimer) clearTimeout(cell._cpClickAnimTimer);
-  cell._cpClickAnimTimer = setTimeout(() => {
-    cell.classList.remove('cp-click-anim');
-    cell._cpClickAnimTimer = null;
-  }, 540);
-}
-
-function _calAnimLabel(el: HTMLElement, newText: string, dir: string){
+function _calAnimLabel(el: HTMLElement, newText: string, dir: string | null){
   if(!el) return;
   if(!dir || el.textContent === newText){
     el.textContent = newText;
@@ -1301,14 +1134,14 @@ function showCalendar(){
   }
 }
 
-function renderCalPage(dir?: string){
+function renderCalPage(dir?: string | null){
   const {start, end} = cpBlock(cpYear);
   const label = `${start} – ${end}`;
 
   _calAnimLabel(cphTitle, label, dir || null);
-  document.getElementById('cpdow').innerHTML = ["'00","'05","'10","'15","'20","'25","'30"].map(d => `<div class="cpdow-cell">${d}</div>`).join('');
+  requiredElement('cpdow').innerHTML = ["'00","'05","'10","'15","'20","'25","'30"].map(d => `<div class="cpdow-cell">${d}</div>`).join('');
 
-  _ensureCalGrid(cpdaysEl, 35, 'cp-day');
+  ensureCalendarGrid(cpdaysEl, 35, 'cp-day');
   const cells = cpdaysEl.children as HTMLCollectionOf<HTMLElement>;
   const rangeEvents = EVS.filter(e => e.year >= start && e.year <= end);
 
@@ -1336,7 +1169,7 @@ function renderCalPage(dir?: string){
       };
     }
 
-    _animCellContent(cell, container => {
+    renderCalendarCell(cell, container => {
       let evHtml = '';
       evs.slice(0,2).forEach(ev => {
         evHtml += `<span class="cp-ev-tag" style="color:${CC[ev.cat]}">${window.KirunaText.escape(ev.title.split(' ').slice(0,4).join(' '))}</span>`;
@@ -1397,7 +1230,7 @@ function renderCalPage(dir?: string){
   });
 }
 
-function renderCpeList(evs: ArchiveEvent[], sel: number){
+function renderCpeList(evs: ArchiveEvent[], sel: number | null){
   const sorted = [...evs].sort((a,b) => a.year - b.year || a.month - b.month || a.day - b.day || a.id - b.id);
   cpeYr.textContent = String(sel || 'All events this period');
   cpeCount.textContent = sorted.length ? `${sorted.length} event${sorted.length !== 1 ? 's' : ''}` : sel ? 'No archived events' : '';
@@ -1552,7 +1385,7 @@ function isAdaptiveCalendarPanelScroll(){
       || html.classList.contains('embedded-tablet');
 }
 
-let calendarPanelTouchProxy: {startY:number;startScrollTop:number;moved:boolean} = null;
+let calendarPanelTouchProxy: {startY:number;startScrollTop:number;moved:boolean} | null = null;
 
 function startCalendarPanelTouchProxy(touch: Touch){
   if(!touch || !cpeList) return;
@@ -1576,7 +1409,7 @@ function stopCalendarPanelTouchProxy(){
   calendarPanelTouchProxy = null;
 }
 
-let calDragStartX: number = null;
+let calDragStartX: number | null = null;
 calOverlay.addEventListener('wheel', e => {
   if(isCalendarPanelInteractionTarget(e.target as HTMLElement)) return;
   const axis = getLockedWheelGestureAxis(e.deltaX, e.deltaY);
@@ -1600,8 +1433,8 @@ window.addEventListener('mouseup', e => {
   navigateCalendarBy(dx < 0 ? 1 : -1);
 });
 
-let calTouchStartX: number = null;
-let calTouchStartY: number = null;
+let calTouchStartX: number | null = null;
+let calTouchStartY: number | null = null;
 calOverlay.addEventListener('touchstart', e => {
   if(!canSwipeCalendarTarget(e.target as HTMLElement)) return;
   if(!e.touches[0]) return;
@@ -1613,7 +1446,7 @@ calOverlay.addEventListener('touchend', e => {
   if(calTouchStartX === null) return;
   const touch = e.changedTouches[0];
   const dx = touch.clientX - calTouchStartX;
-  const dy = touch.clientY - calTouchStartY;
+  const dy = touch.clientY - (calTouchStartY??touch.clientY);
   calTouchStartX = null;
   calTouchStartY = null;
   if(Math.abs(dy) >= TOUCH_MODE_SWIPE_THRESHOLD && Math.abs(dy) > Math.abs(dx) * TOUCH_GESTURE_DIRECTION_RATIO){
@@ -1697,11 +1530,11 @@ function updateHud(){
   viewCountEl.textContent = String(displayedRange.entries.length);
 }
 
-let routeUpdateTimer: ReturnType<typeof setTimeout>=null;
+let routeUpdateTimer: ReturnType<typeof setTimeout> | null = null;
 function updateZoomButtons(){
   const current = getModeIndex();
   zoomBtns.forEach((b,i) => b.classList.toggle('on', i === current));
-  clearTimeout(routeUpdateTimer);
+  if(routeUpdateTimer!=null) clearTimeout(routeUpdateTimer);
   routeUpdateTimer=setTimeout(()=>{
     if(shell.dataset.mapView==='outside')return;
     const route=window.parent.KirunaRoutes?.parse(new URL(window.parent.location.href));
@@ -1714,7 +1547,7 @@ function updateZoomButtons(){
   },600);
 }
 
-window.refreshTimeline2Hud = function(outsideState = null){
+window.refreshTimeline2Hud = function(outsideState){
   if((shell.dataset.mapView || 'inside') === 'outside' && outsideState){
     viewRangeEl.textContent = Number.isFinite(outsideState.startYear) && Number.isFinite(outsideState.endYear)
       ? `${outsideState.startYear}–${outsideState.endYear}`
@@ -1730,14 +1563,14 @@ function getCalendarCellByYear(year: number){
   return cpdaysEl.querySelector<HTMLElement>(`.cp-day[data-year="${year}"]`);
 }
 
-let linkedHoverId: number = null;
+let linkedHoverId: number | null = null;
 let ribbonViewportLeftPct = 0;
 let ribbonViewportRightPct = 100;
-let ribbonViewportLastLeftPct: number = null;
-let ribbonViewportLastWidthPct: number = null;
+let ribbonViewportLastLeftPct: number | null = null;
+let ribbonViewportLastWidthPct: number | null = null;
 let ribbonViewportAnimTimer = 0;
 
-function setLinkedHover(id: number){
+function setLinkedHover(id: number | null){
   if(linkedHoverId === id) return;
 
   if(linkedHoverId !== null){
@@ -1776,7 +1609,7 @@ function getRibbonDotLeftPct(id: number){
 function animateRibbonViewportIfNeeded(leftPct: number, widthPct: number){
   const moved = ribbonViewportLastLeftPct === null
     || Math.abs(leftPct - ribbonViewportLastLeftPct) > 0.12
-    || Math.abs(widthPct - ribbonViewportLastWidthPct) > 0.12;
+    || ribbonViewportLastWidthPct===null || Math.abs(widthPct - ribbonViewportLastWidthPct) > 0.12;
   ribbonViewportLastLeftPct = leftPct;
   ribbonViewportLastWidthPct = widthPct;
   if(!moved || ribbonViewportDragging) return;
@@ -1791,13 +1624,13 @@ function getNearestRibbonDot(clientX: number){
   const rect = ribbonTrack.getBoundingClientRect();
   if(rect.width <= 0) return null;
   const localX = clientX - rect.left;
-  let bestDot: HTMLElement = null;
+  let bestDot: HTMLElement | null = null;
   let bestDistance = Infinity;
 
-  ribbonTrack.querySelectorAll<HTMLElement>('.ribbon-dot').forEach(dot => {
+  for(const dot of ribbonTrack.querySelectorAll<HTMLElement>('.ribbon-dot')){
     const style = getComputedStyle(dot);
-    if(style.opacity === '0' || style.visibility === 'hidden' || style.display === 'none') return;
-    if(dot.style.pointerEvents === 'none') return;
+    if(style.opacity === '0' || style.visibility === 'hidden' || style.display === 'none') continue;
+    if(dot.style.pointerEvents === 'none') continue;
     const leftPct = Number(dot.dataset.currentLeft ?? dot.dataset.baseLeft ?? 0);
     const dotX = (leftPct / 100) * rect.width;
     const distance = Math.abs(localX - dotX);
@@ -1805,7 +1638,7 @@ function getNearestRibbonDot(clientX: number){
       bestDistance = distance;
       bestDot = dot;
     }
-  });
+  }
 
   if(!bestDot || bestDistance > RIBBON_HOVER_SNAP_PX) return null;
   return {dot: bestDot, distance: bestDistance};
@@ -1982,7 +1815,7 @@ function updateRibbonViewport(){
   ensureRibbonBaseLayout();
 
   dots.forEach(d => {
-    d.dataset.baseLeft = String(ribbonPctForId(parseInt(d.dataset.id)));
+    d.dataset.baseLeft = String(ribbonPctForId(Number(d.dataset.id)));
     d.dataset.currentLeft = d.dataset.baseLeft;
     d.style.left = d.dataset.baseLeft + '%';
   });
@@ -2195,7 +2028,7 @@ stage.addEventListener('wheel', e=>{
   handleTimelineZoom(axisDelta, e.clientX);
 }, {passive: false});
 
-let embeddedPinchGesture: {distance:number;startYpv:number} = null;
+let embeddedPinchGesture: {distance:number;startYpv:number} | null = null;
 const isEmbeddedTouch = () => document.documentElement.classList.contains('embedded-tablet') || document.documentElement.classList.contains('embedded-phone');
 stage.addEventListener('touchstart', e => {
   if(!isEmbeddedTouch() || e.touches.length !== 2) return;
@@ -2234,12 +2067,12 @@ stage.addEventListener('touchcancel', () => {
 }, {passive:true});
 
 // Drag to pan (stage)
-let dragging = false, dragStartX = 0, dragStartCenterPos = 0, dragPointerId: number = null;
+let dragging = false, dragStartX = 0, dragStartCenterPos = 0, dragPointerId: number | null = null;
 let dragStartY = 0, dragPointerType = '';
 let stageTouchIntentPending = false;
 let dragDistance = 0;
 let suppressTimelineEventClicksUntil = 0;
-function stopStageDrag(pointerId: number = null){
+function stopStageDrag(pointerId: number | null = null){
   if(pointerId !== null && dragPointerId !== null && pointerId !== dragPointerId) return;
   if(dragging && dragDistance >= TIMELINE_DRAG_CLICK_SUPPRESS_DISTANCE){
     suppressTimelineEventClicksUntil = performance.now() + 120;
@@ -2407,7 +2240,7 @@ function ribbonJumpTo(e: MouseEvent){
 // Zoom buttons
 zoomBtns.forEach(b=>{
   b.addEventListener('click', ()=>{
-    const lvl = parseInt(b.dataset.lvl);
+    const lvl = Number(b.dataset.lvl);
     const route=window.parent.KirunaRoutes?.parse(new URL(window.parent.location.href));
     window.parent.KirunaRoutes?.update('timeline2',{
       source:'inside',view:['overview','year','calendar'][lvl],
@@ -2424,9 +2257,9 @@ zoomBtns.forEach(b=>{
 // #region 07-map-integration
 // ── Map-view two-tier tab logic ──
 (function(){
-  const shell = document.getElementById('shell');
-  const zoomWrap = document.getElementById('zoom-scale-wrap');
-  const mapTabs = document.getElementById('map-tabs');
+  const shell = requiredElement('shell');
+  const zoomWrap = requiredElement('zoom-scale-wrap');
+  const mapTabs = requiredElement('map-tabs');
 
   function setMapView(view: 'inside' | 'outside'){
     window.parent.KirunaRoutes?.update('timeline2',{source:view,view:'overview',year:null,event:null});
@@ -2458,7 +2291,7 @@ zoomBtns.forEach(b=>{
 
 // Popover
 function fitPopoverCard(){
-  const pop = document.getElementById('popover');
+  const pop = requiredElement('popover');
   const card = pop?.querySelector<HTMLElement>('.pop-card');
   if(!card) return;
   if(!pop.classList.contains('show')){
@@ -2483,17 +2316,17 @@ function schedulePopoverFit(){
 }
 function openPopover(ev: ArchiveEvent){
   window.parent.KirunaRoutes?.update('timeline2',{event:ev.id,year:getMode()==='calendar'?cpBlock(cpYear).start:ev.year});
-  const pop = document.getElementById('popover');
-  const mapBtn = (document.getElementById('pop-map-link') as HTMLButtonElement);
-  const hero = document.getElementById('pop-hero');
+  const pop = requiredElement('popover');
+  const mapBtn = requiredControl('pop-map-link', HTMLButtonElement);
+  const hero = requiredElement('pop-hero');
   hero.textContent = '';
   hero.removeAttribute('style');
   hero.style.cssText = archiveImageBackground('inside', ev.id);
-  document.getElementById('pop-yr').textContent = formatEventDate(ev);
-  document.getElementById('pop-title').textContent = ev.title;
-  document.getElementById('pop-desc').textContent = ev.desc;
-  document.getElementById('pop-loc').textContent = '◉ ' + ev.loc;
-  document.getElementById('pop-cat').textContent = CL[ev.cat] || ev.cat;
+  requiredElement('pop-yr').textContent = formatEventDate(ev);
+  requiredElement('pop-title').textContent = ev.title;
+  requiredElement('pop-desc').textContent = ev.desc;
+  requiredElement('pop-loc').textContent = '◉ ' + ev.loc;
+  requiredElement('pop-cat').textContent = CL[ev.cat] || ev.cat;
   mapBtn.hidden = false;
   mapBtn.onclick = ()=>{
     closePopover(false);
@@ -2503,7 +2336,7 @@ function openPopover(ev: ArchiveEvent){
       }
     }catch(err){}
   };
-  const galleryBtn = (document.getElementById('pop-gallery-link') as HTMLButtonElement);
+  const galleryBtn = document.querySelector<HTMLButtonElement>('#pop-gallery-link');
   if(galleryBtn){
     galleryBtn.hidden = false;
     galleryBtn.onclick = ()=>{
@@ -2515,7 +2348,7 @@ function openPopover(ev: ArchiveEvent){
   schedulePopoverFit();
 }
 function closePopover(restoreOverview = (getMode() !== 'calendar')){
-  const pop = document.getElementById('popover');
+  const pop = requiredElement('popover');
   if(!pop.classList.contains('show')) return;
   const returnView=restoreOverview?(popoverReturnView||{centerYear,pos:undefined,ypv:LEVELS[0].ypv}):null;
   const view=returnView?(returnView.ypv<=3?'calendar':returnView.ypv<=24?'year':'overview'):getMode();
@@ -2523,7 +2356,7 @@ function closePopover(restoreOverview = (getMode() !== 'calendar')){
   window.parent.KirunaRoutes?.update('timeline2',{view,year,event:null});
   pop.classList.remove('show');
   fitPopoverCard();
-  if(restoreOverview){
+  if(returnView){
     animateToPosition(returnView.pos ?? yearToTimelinePos(returnView.centerYear), returnView.ypv, 500);
   }
   popoverReturnView = null;
@@ -2545,13 +2378,13 @@ function closePopoverFromControl(e: Event){
   if(typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
   closePopover();
 }
-document.getElementById('pop-close').addEventListener('click', ()=>{
+requiredElement('pop-close').addEventListener('click', ()=>{
   closePopover();
 });
 ['pointerdown','touchstart','click'].forEach(type => {
-  document.getElementById('pop-close').addEventListener(type, closePopoverFromControl, {capture:true, passive:false});
+  requiredElement('pop-close').addEventListener(type, closePopoverFromControl, {capture:true, passive:false});
 });
-document.getElementById('popover').addEventListener('click', e=>{
+requiredElement('popover').addEventListener('click', e=>{
   if((e.target as HTMLElement).id === 'popover'){
     closePopover();
   }
@@ -2572,7 +2405,7 @@ function handlePopoverBackdropControl(e: Event){
   }
 }
 ['pointerdown','touchstart','click'].forEach(type => {
-  document.getElementById('popover').addEventListener(type, handlePopoverBackdropControl, {capture:true, passive:false});
+  requiredElement('popover').addEventListener(type, handlePopoverBackdropControl, {capture:true, passive:false});
 });
 window.addEventListener('resize', schedulePopoverFit, {passive:true});
 window.addEventListener('orientationchange', ()=>setTimeout(schedulePopoverFit, 80), {passive:true});
@@ -2620,7 +2453,7 @@ function flashEvent(id: number){
 }
 
 // Keep the animation on the event axis. A year is not a unique position.
-let tweenRAF: number = null;
+let tweenRAF: number | null = null;
 function animateTo(targetYear: number, targetYpv: number, duration: number, done?: () => void){
   animateToPosition(yearToTimelinePos(targetYear),targetYpv,duration,done);
 }
@@ -2725,9 +2558,9 @@ function syncTimelineHeaderMetaVisibility(){
 // The outside view lives in a separate frame. Only its year and hint follow the tabs.
 function alignOutsideTimelineGuide(){
   const tabs=document.getElementById('map-tabs');
-  const frame=(document.getElementById('outside-frame') as HTMLIFrameElement);
+  const frame=requiredControl('outside-frame', HTMLIFrameElement);
   const root=frame?.contentDocument?.documentElement;
-  if(!root || !tabs || !document.getElementById('map-tab-outside').classList.contains('on')) return;
+  if(!root || !tabs || !document.getElementById('map-tab-outside')?.classList.contains('on')) return;
   const rect=tabs.getBoundingClientRect();
   const offset=rect.left+rect.width/2-window.innerWidth/2;
   root.style.setProperty('--map-tabs-offset',offset+'px');
@@ -2757,7 +2590,7 @@ function alignHeaderCenterToParentTabs(){
       ? window.parent.getKirunaMainNavTabsCenterX()
       : null;
     const frameRect=window.frameElement?.getBoundingClientRect?.();
-    const desiredCenter=Number.isFinite(parentCenter)&&frameRect
+    const desiredCenter=parentCenter!=null&&Number.isFinite(parentCenter)&&frameRect
       ? parentCenter-frameRect.left
       : hdrRect.left+(hdrRect.width/2);
     const localCenter=hdrRect.left+(hdrRect.width/2);
@@ -2778,7 +2611,7 @@ window.addEventListener('resize', ()=>{ syncEmbeddedAppMode(); window.forceTimel
 
 window.applyExternalViewState = function(view = 'overview', year = null){
   const normalizedView = String(view || 'overview').trim().toLowerCase();
-  const targetYear = Number.isFinite(year)
+  const targetYear = year!=null&&Number.isFinite(year)
     ? Math.max(YR_MIN, Math.min(YR_MAX, Math.round(year)))
     : Math.round(centerYear);
   let targetYpv = LEVELS[0].ypv;
@@ -2809,25 +2642,25 @@ window.forceTimelineLayout = function(){
   alignHeaderCenterToParentTabs();
 };
 window.applyTimeRoute=async function(state){
-  document.getElementById('map-tab-'+state.source).click();
+  requiredElement('map-tab-'+(state.source??'inside')).click();
   if(state.source==='outside'){
-    const frame=(document.getElementById('outside-frame') as HTMLIFrameElement);
+    const frame=requiredControl('outside-frame', HTMLIFrameElement);
     if(!frame.contentWindow?.applyOutsideYearRoute){
       await new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));
     }
-    if(state.event!==null){
+    if(state.event!=null){
       if(state.view==='cards')frame.contentWindow?.openOutsideDocFromGallery?.(state.event);
       else frame.contentWindow?.openOutsideDocSearch?.(state.event);
-    }else if(state.year!==null){
-      frame.contentWindow?.applyOutsideYearRoute?.(state.year,state.view);
+    }else if(state.year!=null){
+      frame.contentWindow?.applyOutsideYearRoute?.(state.year,state.view??'overview');
     }else if(state.view==='cards'){
       frame.contentWindow?.openOutsideCards?.();
     }
     return;
   }
-  document.getElementById('popover').classList.remove('show');
+  requiredElement('popover').classList.remove('show');
   window.applyExternalViewState(state.view,state.year);
-  if(state.event!==null){
+  if(state.event!=null){
     const ev=EV_BY_ID.get(state.event);
     if(ev)openPopover(ev);
   }
@@ -2855,7 +2688,6 @@ window._selectAndOpenPopover = function(id){
 };
 
 // ─── Init ───
-buildTimelineAxis();
 buildCanvas();
 measure();
 if(initialViewState.year !== null){
