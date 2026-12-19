@@ -2,21 +2,6 @@
   const INTRO_MIN_MS=320;
   const INTRO_EXIT_MS=300;
 
-  function isAdaptiveEntryDevice(){
-    return true;
-  }
-
-  function hasSeenIntro(){
-    return window.__kirunaIsReload;
-  }
-
-  function markIntroSeen(){
-  }
-
-  function clearIntroClasses(){
-    document.body.classList.remove('kiruna-intro-pending','kiruna-intro-active','kiruna-intro-exiting','kiruna-intro-revealing','kiruna-intro-logo-ready');
-  }
-
   function finishIntro(){
     const body=document.body;
     if(body.dataset.introFinishing==='1') return;
@@ -24,7 +9,6 @@
     window.__kirunaIntroUpdateProgress?.();
     const fill=document.getElementById('mobile-intro-progress-fill');
     if(fill) fill.style.transform='scaleX(1)';
-    markIntroSeen();
     body.classList.remove('kiruna-intro-active','kiruna-intro-pending');
     body.classList.add('kiruna-intro-exiting');
     setTimeout(()=>{
@@ -42,14 +26,8 @@
   }
 
   function startIntro(){
-    const overlay=document.getElementById('mobile-intro');
-    const logo=document.getElementById('kiruna-intro-logo');
-    const video=(document.getElementById('kiruna-intro-video') as HTMLVideoElement);
-    if(!overlay || !logo || !isAdaptiveEntryDevice() || hasSeenIntro()){
-      clearIntroClasses();
-      return;
-    }
-
+    if(!document.getElementById('mobile-intro')) return;
+    const video=document.querySelector<HTMLVideoElement>('#kiruna-intro-video');
     const body=document.body;
     const earlyStarted=window.__kirunaIntroEarlyStarted===true;
     body.classList.remove('kiruna-intro-pending');
@@ -97,23 +75,11 @@
     }
   }
 
-  function scheduleIntroAttempt(attempt: number){
-    setTimeout(()=>{
-      if(hasSeenIntro()){
-        clearIntroClasses();
-        return;
-      }
-      if(isAdaptiveEntryDevice() || attempt>=6){
-        startIntro();
-        return;
-      }
-      scheduleIntroAttempt(attempt+1);
-    }, attempt===0 ? 80 : 180);
-  }
-
+  if (!document.getElementById('mobile-intro')) return;
+  const schedule = () => setTimeout(startIntro, 80);
   if(document.readyState==='loading'){
-    document.addEventListener('DOMContentLoaded',()=>scheduleIntroAttempt(0),{once:true});
+    document.addEventListener('DOMContentLoaded',schedule,{once:true});
   }else{
-    scheduleIntroAttempt(0);
+    schedule();
   }
 })();

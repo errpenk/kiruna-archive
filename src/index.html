@@ -35,9 +35,8 @@
 <link rel="stylesheet" href="./css/adaptive/final.css">
 </head>
 <body>
-<script src="./js/generated/loading.js"></script>
 <div id="mobile-intro" aria-hidden="true">
-  <video id="kiruna-intro-video" muted playsinline preload="auto" src="./videos/kiruna-mobile-intro.mov"></video>
+  <video id="kiruna-intro-video" muted playsinline preload="auto" data-src="./videos/kiruna-mobile-intro.mov"></video>
   <div id="mobile-intro-inner">
     <div id="mobile-intro-logo-frame" aria-hidden="true">
       <div id="kiruna-intro-logo" aria-label="Kiruna Archive">
@@ -59,7 +58,7 @@
     <div id="mobile-intro-progress" aria-hidden="true"><span id="mobile-intro-progress-fill"></span></div>
   </div>
 </div>
-<script type="module" src="./js/generated/intro.js"></script>
+<script src="./js/generated/loading.js"></script>
 <div id="shell">
   <div id="nav">
     <div class="logo" id="logo-btn" aria-label="Kiruna Archive">
@@ -340,21 +339,6 @@
           <div class="dc-hs"><span class="dc-hs-n">{{archive.rrTotal}}</span><span class="dc-hs-l">Reddit Replies</span></div>
           <div class="dc-hs"><span class="dc-hs-n">{{archive.discourseTotal}}</span><span class="dc-hs-l">Total Records</span></div>
         </div>
-        <details class="dc-coverage">
-          <summary>How the records were counted</summary>
-          <p>Each nonempty title or text in the four cleaned sheets counts once. Repeated texts remain separate rows. The paired platform files contain the same two sheets, so we count each sheet once.</p>
-          <table>
-            <thead><tr><th>Dataset</th><th>Platform file</th><th>Cleaned</th><th>Scored</th></tr></thead>
-            <tbody>
-              <tr><th>X posts</th><td>{{archive.xpSource}}</td><td>{{archive.xpTotal}}</td><td>{{archive.xpScored}}</td></tr>
-              <tr><th>X replies</th><td>{{archive.xrSource}}</td><td>{{archive.xrTotal}}</td><td>{{archive.xrScored}}</td></tr>
-              <tr><th>Reddit titles</th><td>{{archive.rpSource}}</td><td>{{archive.rpTotal}}</td><td>{{archive.rpScored}}</td></tr>
-              <tr><th>Reddit replies</th><td>{{archive.rrSource}}</td><td>{{archive.rrTotal}}</td><td>{{archive.rrScored}}</td></tr>
-            </tbody>
-          </table>
-          <p>The cleaned workbook retains {{archive.xrFlagged}} X replies and {{archive.rrFlagged}} Reddit replies flagged for deletion. Sentiment and keyword analysis skip those rows, removal notices and texts the language detector does not identify as English. Short texts may be misidentified.</p>
-          <p>Facebook is separate. Its platform sheets contain {{archive.fpSource}} post records and {{archive.facebookReplyRows}} replies, including {{archive.frSource}} with text. The workbook has no corresponding cleaned Facebook sheets.</p>
-        </details>
       </div>
 
       <!-- Platform nav -->

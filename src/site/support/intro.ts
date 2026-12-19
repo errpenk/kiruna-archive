@@ -6,7 +6,7 @@ import { animate, svg, utils } from '../../../public/vendor/anime.esm.min.js';
   const markPath=document.getElementById('kiruna-mark-path');
   const title=document.getElementById('kiruna-title');
   if(!body || !logo || !markPath || !title) return;
-  if(window.__kirunaIsReload) return;
+  if(!body.classList.contains('kiruna-intro-pending') && !body.classList.contains('kiruna-intro-active')) return;
   var INTRO_TOTAL_MS=1830;
   var motionQuery=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   var reduceMotion=!!motionQuery?.matches;

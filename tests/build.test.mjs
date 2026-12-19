@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -34,5 +35,33 @@ test('all pages load compiled assets without inline JavaScript or the runtime te
     for (const [,file] of html.matchAll(/<script[^>]+src="\.\/(js\/[^"]+)"/g)) {
       assert.ok((await readFile(new URL('../public/' + file, import.meta.url))).length, file);
     }
+  }
+});
+
+test('archive entry only requests the opening video and animation on a fresh visit', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /<video[^>]+\ssrc=|<script[^>]+\/intro\.js|How the records were counted/);
+  const loader = await readFile(new URL('../public/js/generated/loading.js', import.meta.url), 'utf8');
+  const origin = 'https://archive.test';
+  for (const [type, referrer, play] of [
+    ['navigate', '', true],
+    ['navigate', 'https://external.test/workspace', true],
+    ['navigate', origin + '/workspace', false],
+    ['navigate', origin + '/workspace/?tab=1', false],
+    ['back_forward', '', false],
+    ['reload', '', false]
+  ]) {
+    const video = {dataset:{src:'intro.mov'}};
+    const requests = [];
+    let removed = false;
+    const document = {
+      referrer, getElementById:()=>({remove(){removed=true;}}), querySelector:()=>video,
+      createElement:()=>({}), body:{classList:{add(){}}, append(script){requests.push(script.src);}}
+    };
+    vm.runInNewContext(loader, {document, location:{origin}, window:{}, URL,
+      performance:{getEntriesByType:()=>[{type}]}});
+    assert.equal(removed, !play);
+    assert.equal(video.src, play ? 'intro.mov' : undefined);
+    assert.deepEqual(requests, play ? ['./js/generated/intro.js'] : []);
   }
 });
