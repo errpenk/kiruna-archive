@@ -1,0 +1,38 @@
+services:
+  archive:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:${ARCHIVE_PORT:-3000}:3000"
+    environment:
+      ARK_API_KEY: "${ARK_API_KEY:-}"
+      ARK_MODEL: "${ARK_MODEL:-}"
+      ARK_ENDPOINT_ID: "${ARK_ENDPOINT_ID:-}"
+      ARK_BASE_URL: "${ARK_BASE_URL:-}"
+    volumes:
+      - type: bind
+        source: ${ARCHIVE_DATA_DIR:-./data}
+        target: /app/data
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ARCHIVE_IMAGES_DIR:-./public/images}
+        target: /app/public/images
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ARCHIVE_VIDEOS_DIR:-./public/videos}
+        target: /app/public/videos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3

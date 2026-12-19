@@ -2,7 +2,17 @@
 
 A geographic archive with Map, Time, Gallery, Discourse, and Chat views. Chat uses Ark to answer questions with relevant archive records when configured. Static and offline sessions can still search the archive.
 
-## Start locally
+## Start with Docker Compose
+
+With Docker running, open a terminal in this repository and run:
+
+```sh
+docker compose up -d --build --wait
+```
+
+Open [Kiruna Archive](http://127.0.0.1:3000/). The default setup is local to this computer and works without an API key. Stop it with `docker compose down`. See [Docker setup](docs/DOCKER.md) to change the port, use your own archive and media, or enable Ark.
+
+## Start locally with Node.js
 
 Requires Node.js 20 or newer.
 

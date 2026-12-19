@@ -1,0 +1,19 @@
+# Compose mounts the archive and media at runtime.
+**
+!package.json
+!package-lock.json
+!lib/
+!server/
+!server.js
+!scripts/
+!src/
+!public/
+public/images/
+public/videos/
+public/_redirects
+public/index.html
+public/js/generated/
+public/js/archive-data.js
+public/js/outside-data.js
+**/.DS_Store
+**/.env*
