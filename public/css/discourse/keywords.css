@@ -17,13 +17,14 @@
 /* Bubble tier */
 .dc-wf-bubbles{
   display:flex;flex-wrap:wrap;gap:10px 8px;
-  align-items:flex-end;margin-bottom:22px;
+  align-items:flex-start;margin-bottom:22px;
   justify-content:center;
   overflow:visible;
 }
 .dc-wf-bubbles::-webkit-scrollbar{display:none;}
 .dc-wf-bubble-item{
-  display:flex;flex-direction:column;align-items:center;gap:5px;cursor:default;
+  /* Reserve the largest bubble diameter above every label, even when it wraps. */
+  display:grid;grid-template-rows:118px auto;place-items:center;gap:5px;cursor:default;
 }
 .dc-wf-bubble{
   border-radius:50%;display:flex;align-items:center;justify-content:center;
