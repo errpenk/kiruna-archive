@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { ArrowUpRight, Download } from "@lucide/vue";
 import { download, request, type Result } from "./api";
 import Report from "./Report.vue";
+import SheetGuide from "./SheetGuide.vue";
 
 defineProps<{online?:boolean}>();
 defineEmits<{retry:[]}>();
@@ -94,11 +95,12 @@ function exportRows() {
       <p v-else>Connecting to the analysis service…</p>
     </div>
     <div v-else class="drop" @dragover.prevent @drop.prevent="inspect($event.dataTransfer?.files[0])">
+      <SheetGuide v-if="!file"/>
       <h2>{{ file ? file.name + ' · ' + total + ' rows' : 'Drop CSV / XLSX' }}</h2>
-      <p>UTF-8 CSV or first Excel sheet with headers. Up to 2 MiB and 2,000 rows.</p>
+      <p>Up to 2 MiB and 2,000 rows.</p>
       <input hidden ref="input" type="file" accept=".csv,.xlsx" @change="inspect(input?.files?.[0])">
       <button :disabled="busy" @click="input?.click()">{{ file ? 'Change file' : 'Choose file' }}</button>
-      <button class="plain" :disabled="busy" @click="demo">Try example data</button>
+      <button :disabled="busy" @click="demo">Try example data</button>
     </div>
     <a class="method" href="https://github.com/errpenk/KirunaMediaData_Analysis_Visualization#readme" target="_blank" rel="noopener noreferrer">
       View analysis methods on GitHub <ArrowUpRight :size="16" aria-hidden="true"/>

@@ -1799,8 +1799,7 @@ const navLogoEl=document.getElementById('logo-btn');
 const navTabsEl=document.querySelector<HTMLElement>('#nav .nav-tabs');
 const navToolsEl=document.querySelector<HTMLElement>('#nav .nav-r');
 const navSearchWrapEl=document.querySelector<HTMLElement>('#nav .nav-search-wrap');
-const navSecondaryBadgeEl=document.querySelector<HTMLElement>('#nav .nav-r .nbadge:not(.filled)');
-const navPrimaryCtaEl=document.querySelector<HTMLButtonElement>('#btn-explore');
+const navSecondaryBadges=document.querySelectorAll<HTMLElement>('#nav .nav-r .nbadge:not(.filled)');
 function setSearchDropdownOpen(open: boolean){
   searchDrop.classList.toggle('open',!!open);
 }
@@ -1885,31 +1884,10 @@ function getCssGapPx(value: string){
   const parsed=parseFloat(value);
   return Number.isFinite(parsed)?parsed:0;
 }
-function isSearchEventsVisible(){
-  if(!navSearchWrapEl||!searchInput) return false;
-  const wrapStyles=getComputedStyle(navSearchWrapEl);
-  const inputStyles=getComputedStyle(searchInput);
-  if(
-    wrapStyles.display==='none'||
-    inputStyles.display==='none'||
-    wrapStyles.visibility==='hidden'||
-    inputStyles.visibility==='hidden'||
-    Number(wrapStyles.opacity)===0
-  ) return false;
-  const rect=navSearchWrapEl.getBoundingClientRect();
-  return rect.width>0&&rect.height>0&&rect.right>0&&rect.left<window.innerWidth;
-}
 function updateNavTabsCentering(){
   if(!navEl||!navTabsEl) return;
   const html=document.documentElement;
-  if(html.classList.contains('phone-app')||html.classList.contains('tablet-app')){
-    navTabsEl.style.removeProperty('--nav-tabs-left');
-    navTabsEl.style.removeProperty('--nav-tabs-max-width');
-    syncMainNavCenterVar();
-    refreshTimeline2HeaderAlignment();
-    return;
-  }
-  if(!isSearchEventsVisible()||!navLogoEl||!navSearchWrapEl){
+  if(html.classList.contains('compact-nav')||!navLogoEl||!navToolsEl||!navToolsEl.offsetWidth){
     navTabsEl.style.removeProperty('--nav-tabs-left');
     navTabsEl.style.removeProperty('--nav-tabs-max-width');
     syncMainNavCenterVar();
@@ -1918,8 +1896,8 @@ function updateNavTabsCentering(){
   }
   const navRect=navEl.getBoundingClientRect();
   const logoRect=navLogoEl.getBoundingClientRect();
-  const searchRect=navSearchWrapEl.getBoundingClientRect();
-  const gapWidth=searchRect.left-logoRect.right;
+  const toolsRect=navToolsEl.getBoundingClientRect();
+  const gapWidth=toolsRect.left-logoRect.right;
   if(gapWidth<=180){
     navTabsEl.style.removeProperty('--nav-tabs-left');
     navTabsEl.style.removeProperty('--nav-tabs-max-width');
@@ -1927,7 +1905,7 @@ function updateNavTabsCentering(){
     refreshTimeline2HeaderAlignment();
     return;
   }
-  const center=((logoRect.right+searchRect.left)/2)-navRect.left;
+  const center=((logoRect.right+toolsRect.left)/2)-navRect.left;
   navTabsEl.style.setProperty('--nav-tabs-left',center.toFixed(2)+'px');
   navTabsEl.style.setProperty('--nav-tabs-max-width',Math.max(220,gapWidth-18).toFixed(2)+'px');
   syncMainNavCenterVar();
@@ -1955,8 +1933,9 @@ function getNavSecondaryToolsFootprint(){
     footprint+=getElementOuterWidth(navSearchWrapEl);
     visibleCount+=1;
   }
-  if(navSecondaryBadgeEl&&getComputedStyle(navSecondaryBadgeEl).display!=='none'){
-    footprint+=getElementOuterWidth(navSecondaryBadgeEl);
+  for(const badge of navSecondaryBadges){
+    if(getComputedStyle(badge).display==='none') continue;
+    footprint+=getElementOuterWidth(badge);
     visibleCount+=1;
   }
   return footprint + (visibleCount ? toolGap * visibleCount : 0);
@@ -1971,8 +1950,8 @@ function getNavTabsOverflowPx(){
   return Math.max(scrollOverflow,lastTabRect.right-tabsRect.right);
 }
 function shouldHideNavSecondaryTools(){
-  if(!navEl||!navTabsEl||!navToolsEl||!navPrimaryCtaEl) return false;
-  if(document.documentElement.classList.contains('phone-app')||document.documentElement.classList.contains('tablet-app')) return false;
+  if(!navEl||!navTabsEl||!navToolsEl) return false;
+  if(document.documentElement.classList.contains('compact-nav')) return false;
   const currentlyHidden=navEl.classList.contains('nav-auto-hide-secondary');
   const tabsOverflow=getNavTabsOverflowPx();
   if(!currentlyHidden){
@@ -1980,7 +1959,8 @@ function shouldHideNavSecondaryTools(){
   }
   const secondaryFootprint=getNavSecondaryToolsFootprint();
   if(!secondaryFootprint) return false;
-  const projectedTabsWidth=navTabsEl.clientWidth-secondaryFootprint;
+  const available = navToolsEl.getBoundingClientRect().left - (navLogoEl?.getBoundingClientRect().right ?? 0);
+  const projectedTabsWidth=available-secondaryFootprint;
   const requiredTabsWidth=Math.ceil(navTabsEl.scrollWidth||0)+NAV_SECONDARY_SHOW_BUFFER;
   return projectedTabsWidth < requiredTabsWidth;
 }
@@ -2028,7 +2008,7 @@ searchInput.addEventListener('blur',()=>{
 });
 if(window.ResizeObserver){
   const navAdaptiveObserver=new ResizeObserver(()=>scheduleNavSecondaryToolsVisibility());
-  [navEl,navLogoEl,navTabsEl,navToolsEl,navSearchWrapEl,navSecondaryBadgeEl,navPrimaryCtaEl].forEach(el=>{
+  [navEl,navLogoEl,navTabsEl,navToolsEl,navSearchWrapEl,...navSecondaryBadges,navToolsEl?.querySelector(".workspace-link")].forEach(el=>{
     if(el) navAdaptiveObserver.observe(el);
   });
 }

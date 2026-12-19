@@ -204,8 +204,7 @@ html:is(.phone-app,.tablet-app) #page-discourse .dc-data-aside{display:none!impo
 
 /* ── Stat cards (inline 3-col) ── */
 .dc-cards{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
-  background:var(--db);border:1px solid #eaecf0;
+  display:grid;grid-template-columns:repeat(3,1fr);
   margin:24px 0 32px;
 }
 .dc-card-stat{background:#fff;padding:18px 16px;}

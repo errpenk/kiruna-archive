@@ -29,15 +29,13 @@ html.phone-app #page-discourse .dc-hs:nth-child(5),
 html.phone-app #page-discourse .dc-card-stat:last-child:nth-child(odd){
   grid-column:1 / -1!important;
 }
-html.phone-app #page-discourse .dc-hs,
-html.phone-app #page-discourse .dc-card-stat{
+html.phone-app #page-discourse .dc-hs{
 
   border-top:1px solid rgba(15,23,42,.08)!important;
   padding:12px 0 10px!important;
   text-align:left!important;
 }
-html.phone-app #page-discourse .dc-hs:nth-child(odd),
-html.phone-app #page-discourse .dc-card-stat:nth-child(odd){
+html.phone-app #page-discourse .dc-hs:nth-child(odd){
   padding-right:12px!important;
   border-right:1px solid rgba(15,23,42,.08)!important;
 }
@@ -346,21 +344,22 @@ html.phone-app .leaflet-popup-pane {
 }
 
 /* 8. Discourse stats: match stat-cell / image-3 design (serif, normal weight, centered, neutral) */
-html.phone-app #page-discourse .dc-hero-stats,
-html.phone-app #page-discourse .dc-cards {
+html.phone-app #page-discourse .dc-hero-stats {
   border-radius:18px!important;
   overflow:hidden!important;
   background:rgba(245,245,247,.96)!important;
   border:.5px solid rgba(0,0,0,.09)!important;
   margin:16px 0 0!important;
 }
-html.phone-app #page-discourse .dc-hs,
-html.phone-app #page-discourse .dc-card-stat {
+html.phone-app #page-discourse .dc-hs {
   background:transparent!important;
   border:none!important;
   border-top:.5px solid rgba(0,0,0,.08)!important;
   padding:18px 10px!important;
   text-align:center!important;
+}
+html.phone-app #page-discourse .dc-card-stat {
+  padding:18px 10px!important;
 }
 /* No top border for first row */
 html.phone-app #page-discourse .dc-hs:nth-child(-n+2),
@@ -368,8 +367,7 @@ html.phone-app #page-discourse .dc-card-stat:nth-child(-n+2) {
   border-top:none!important;
 }
 /* Right divider for odd cells */
-html.phone-app #page-discourse .dc-hs:nth-child(odd),
-html.phone-app #page-discourse .dc-card-stat:nth-child(odd) {
+html.phone-app #page-discourse .dc-hs:nth-child(odd) {
   border-right:.5px solid rgba(0,0,0,.08)!important;
   padding-right:10px!important;
 }

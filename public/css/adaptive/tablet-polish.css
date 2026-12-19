@@ -139,9 +139,6 @@ html.tablet-app #page-discourse .dc-card-stat{
   padding:8px 18px 10px!important;
   min-width:0!important;
 }
-html.tablet-app #page-discourse .dc-cards > .dc-card-stat + .dc-card-stat{
-  border-left:1px solid var(--db)!important;
-}
 html.tablet-app #page-discourse .dc-card-stat:last-child:nth-child(odd){
   grid-column:auto!important;
 }

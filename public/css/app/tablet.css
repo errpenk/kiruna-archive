@@ -71,14 +71,13 @@ html.tablet-app .ntab.on{
   color:#111827;
   box-shadow:0 8px 18px rgba(15,23,42,.08);
 }
-html.tablet-app .nav-search-wrap,
-html.tablet-app .nav-r .nbadge:not(.filled){
+html.tablet-app .nav-search-wrap{
   display:none;
 }
 html.tablet-app .nav-r{
   margin-left:12px;
 }
-html.tablet-app .nav-r .nbadge.filled{
+html.tablet-app .nav-r .nbadge{
   height:42px;
   padding:0 18px;
   display:inline-flex;

@@ -1,6 +1,6 @@
 (function(){
 const navEl=document.getElementById('nav');
-const navPrimaryCtaEl=(document.getElementById('btn-explore') as HTMLButtonElement);
+const navPrimaryCtaEl=document.querySelector<HTMLElement>('#nav .workspace-link');
 var _responsiveCollisionRAF=0;
 function getVisibleRect(el: HTMLElement | null | undefined){
   if(!el) return null;
@@ -41,8 +41,8 @@ function updateResponsiveCollisionHides(){
   const chatTab=document.getElementById('ntab-chat');
   const ctaRect=getVisibleRect(navPrimaryCtaEl);
   const chatRect=getVisibleRect(chatTab);
-  const hideExploreCta=!!(navEl&&ctaRect&&chatRect&&rectsOverlap(ctaRect,chatRect,4));
-  if(navEl) navEl.classList.toggle('nav-hide-primary-cta',hideExploreCta);
+  const hideWorkspaceCta=!!(navEl&&ctaRect&&chatRect&&rectsOverlap(ctaRect,chatRect,4));
+  if(navEl) navEl.classList.toggle('nav-hide-primary-cta',hideWorkspaceCta);
 
   if(!pageArchive || !isArchivePageActive(pageArchive)) return;
 

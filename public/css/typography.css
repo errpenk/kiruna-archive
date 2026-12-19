@@ -1,0 +1,13 @@
+:root{
+  --serif:-apple-system-ui-serif,'New York','Georgia',serif;
+  --font-text:"Times New Roman",Times,serif;
+  --text-small:12px;
+  --text-compact:11px;
+  --text-nav:13px;
+  --text-action:15px;
+  --text-body:16px;
+  --text-section:clamp(24px,3.2vw,36px);
+  --text-year:38px;
+  --text-card-title:13px;
+  --text-card-body:12px;
+}

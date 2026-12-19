@@ -42,7 +42,12 @@ check();
 
 <template>
   <header><div class="wrap line">
-    <a href="/"><img src="/images/brand/kiruna-archive-logo.png" alt="Kiruna Archive" width="130"></a>
+    <a href="/" class="brand">
+      <picture>
+        <source media="(max-width: 600px)" srcset="/images/brand/kiruna-mark.svg">
+        <img src="/images/brand/kiruna-archive-logo.png" alt="Kiruna Archive" width="119">
+      </picture>
+    </a>
     <a href="/" class="back"><ArrowLeft :size="16" aria-hidden="true"/>Back to archive</a>
   </div></header>
   <main class="wrap" aria-label="Research workspace">
