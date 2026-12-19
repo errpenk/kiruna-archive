@@ -85,7 +85,7 @@ for (const provider of ["ark", "openai", "gemini", "deepseek", "ollama", "compat
     await new Promise(resolve => probe.close(resolve));
     const app = spawn(process.execPath, ["server.js"], {
       cwd: new URL("..", import.meta.url), stdio: "ignore",
-      env: { ...process.env, PORT: String(port), AI_PROVIDER: provider, AI_MODEL: "test-model",
+      env: { ...process.env, ARCHIVE_DB: ":memory:", PORT: String(port), AI_PROVIDER: provider, AI_MODEL: "test-model",
         AI_API_KEY: "fixture-secret", AI_BASE_URL: base, AI_WEB_SEARCH: "true", ARK_API_KEY: "old-key" }
     });
     t.after(() => app.kill());

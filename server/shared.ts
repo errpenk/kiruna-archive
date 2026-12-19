@@ -1,3 +1,4 @@
+import type { Source } from "../public/js/archive-search.js";
 import { BLOCKED_WEB_DOMAINS } from "./config.js";
 import { tokenize } from "../public/js/archive-search.js";
 const KIRUNA_CONTEXT_TOKENS = new Set([
@@ -16,11 +17,11 @@ const KIRUNA_CONTEXT_TOKENS = new Set([
 const KIRUNA_TOPIC_REGEX = /\b(kiruna|kirunavaara|lkab|norrbotten|geijer)\b/i;
 const SWEDEN_CONTEXT_REGEX = /\b(sweden|swedish|sverige|swiden|sami|sapmi)\b/i;
 
-function normalizeWhitespace(value) {
+function normalizeWhitespace(value: unknown) {
   return String(value || "").replace(/\s+/g, " ").trim();
 }
 
-function safeDomain(url) {
+function safeDomain(url: string) {
   try {
     const parsed = new URL(url);
     return ["http:", "https:"].includes(parsed.protocol) && !parsed.username && !parsed.password ? parsed.hostname.replace(/^www\./, "") : "";
@@ -29,7 +30,7 @@ function safeDomain(url) {
   }
 }
 
-function isBlockedWebDomain(value) {
+function isBlockedWebDomain(value: string) {
   const domain = safeDomain(value).toLowerCase();
   if (!domain) return false;
   return BLOCKED_WEB_DOMAINS.some(
@@ -37,7 +38,7 @@ function isBlockedWebDomain(value) {
   );
 }
 
-function uniqueBy(items, keyFn) {
+function uniqueBy<T>(items: T[], keyFn: (item: T) => string) {
   const seen = new Set();
   return items.filter((item) => {
     const key = keyFn(item);
@@ -47,7 +48,7 @@ function uniqueBy(items, keyFn) {
   });
 }
 
-function getSourceTargetKey(source) {
+function getSourceTargetKey(source: Source) {
   if (source?.url) return `url:${source.url}`;
   const locator = source?.locator || {};
   if (locator.type === "event") {
@@ -63,7 +64,7 @@ function getSourceTargetKey(source) {
   return `text:${pageId}:${heading || "page-root"}`;
 }
 
-function needsFreshWebContext(question) {
+function needsFreshWebContext(question: string) {
   return /\b(latest|recent|current|today|now|newest|this year|updated)\b/i.test(
     question
   );

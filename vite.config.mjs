@@ -1,3 +1,4 @@
+import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -6,14 +7,16 @@ const views = ["archive", "chat", "discourse", "timeline", "outside-map", "galle
 const input = Object.fromEntries(views.map(view => [view, "view:" + view]));
 const absolute = path => fileURLToPath(new URL(path, import.meta.url));
 
+input.workspace = absolute("./src/workspace/main.ts");
+
 // A numbered fragment can start or end inside a function. Give Vite a complete
 // entry for each view, preserving the existing script tags and global callbacks.
 export default defineConfig({
   publicDir: false,
-  plugins: [{
+  plugins: [vue({template: {transformAssetUrls: false}}), {
     name: "kiruna-views",
     resolveId(id) {
-      if (Object.values(input).includes(id)) return "\0" + id;
+      if (id.startsWith("view:") && Object.values(input).includes(id)) return "\0" + id;
       if (id === "../archive-search.js") return absolute("./public/js/archive-search.js");
     },
     async load(id) {
@@ -37,7 +40,7 @@ export default defineConfig({
     rolldownOptions: {
       input,
       treeshake: false,
-      output: { format: "es", entryFileNames: "[name].js" }
+      output: { format: "es", entryFileNames: "[name].js", assetFileNames: "[name][extname]" }
     }
   }
 });

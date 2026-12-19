@@ -10,6 +10,12 @@ Open [the archive](http://127.0.0.1:3000/) and try searching for “Kiruna Churc
 
 This setup listens on the local computer only. It has no login or quota controls. Keep the local binding for the trial, especially if you enable a paid API key.
 
+## Optional text analysis
+
+For the Research edition, run `docker compose --profile research up -d --build --wait`. Open the [workspace](http://127.0.0.1:3000/workspace) and choose **Text analysis**. This adds an internal Python container with no published port. Use `docker compose --profile research stop research` to return to Standard. The catalogue and saved summaries remain available. Running the Standard start command alone leaves a previously started worker running.
+
+SQLite lives in the `archive-db` volume. The catalogue is refreshed at startup from the mounted JSON. Saved studies remain separate. See [Research guide](RESEARCH.md) before sharing access or removing any volumes.
+
 ## Configure a copy
 
 If you don't already have a `.env` file, copy `.env.example` to `.env` next to `compose.yaml`. Change only the settings you need. For example, to keep your files outside the repository and preview the site on port 8080, first copy the three original directories to the locations below. Then edit `.env`:
@@ -52,4 +58,4 @@ The first request for a gallery thumbnail creates a WebP copy up to 512 pixels o
 
 Run `docker compose ps` to check health and `docker compose logs --tail=50 archive` to inspect startup errors. If startup fails after a data edit, run `docker compose run --rm --no-deps archive npm run data:validate`, correct the reported files and run the start command again.
 
-Run `docker compose down` before switching to a version without Compose. It removes the container and its network. Your files stay on the host. If you previously used the local Node.js setup, run `npm start` to resume it. The Docker-specific folder and port settings only apply to Compose.
+Run `docker compose --profile research down` before switching to a version without Compose. It removes the container and its network. Your files stay on the host. If you previously used the local Node.js setup, run `npm start` to resume it. The Docker-specific folder and port settings only apply to Compose.

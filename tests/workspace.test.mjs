@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+import express from 'express';
+import { ArchiveStore } from '../server/database.js';
+import { workspace } from '../server/workspace.js';
+import { loadArchiveData } from '../lib/archive-data.mjs';
+
+const data = await loadArchiveData();
+const all = {source:'', from:1800, to:2199, q:'', page:1};
+test('catalogue rebuilds atomically and saved summaries survive a restart and changed records', async t => {
+  const folder = await mkdtemp(join(tmpdir(),'kiruna-db-'));
+  const path = join(folder,'test.sqlite');
+  let store = new ArchiveStore(path,data);
+  t.after(async () => {
+    store.db.close();
+    await rm(folder,{recursive:true,force:true});
+  });
+  assert.deepEqual(store.snapshot(data),data);
+  assert.equal(store.catalog(all).total,data.inside.EVENTS.length+data.outside.DOCS.length);
+  assert.equal(store.catalog({...all,q:"' OR 1=1 --"}).total,0);
+  assert.equal(store.catalog({...all,source:'outside'}).total,data.outside.DOCS.length);
+  const title = "Researcher's summary";
+  const id = store.save(title,{total:2});
+  store.db.close();
+  const changed = structuredClone(data);
+  changed.inside.EVENTS[0].title = 'Revised title';
+  changed.inside.EVENTS.push(changed.inside.EVENTS[0]);
+  assert.throws(() => new ArchiveStore(path,changed), /UNIQUE/);
+  changed.inside.EVENTS.pop();
+  store = new ArchiveStore(path,changed);
+  assert.equal(store.catalog({...all,q:'REVISED TITLE'}).total,1);
+  assert.equal(store.history()[0].title,title);
+  assert.deepEqual(store.history()[0].summary,{total:2});
+  assert.equal(store.remove(id),true);
+  assert.equal(store.remove(id),false);
+  assert.deepEqual(store.history(),[]);
+});
+
+async function serve(t, app) {
+  const server = app.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(() => server.close());
+  return 'http://127.0.0.1:' + server.address().port;
+}
+const headers = {'X-Kiruna-Workspace':'1','Content-Type':'application/octet-stream'};
+const upload = {method:'POST',headers,body:'text\nhello'};
+test('Standard mode supports search and history without Python', async t => {
+  const store = new ArchiveStore(':memory:',data);
+  t.after(() => store.db.close());
+  const base = await serve(t,express().use(workspace(store,'')));
+  assert.deepEqual(await fetch(base+'/status').then(r=>r.json()),{research:false});
+  assert.equal((await fetch(base+'/analyze?fmt=csv',upload)).status,503);
+  for (const q of ['from=2010&to=1900','source=invalid','page=0','q=x&q=y']) {
+    assert.equal((await fetch(base+'/records?'+q)).status,400);
+  }
+  const page = await fetch(base+'/records?source=inside&page=2').then(r=>r.json());
+  assert.equal(page.total,data.inside.EVENTS.length);
+  assert.equal(page.page,2);
+  assert.deepEqual(await fetch(base+'/studies').then(r=>r.json()),[]);
+});
+
+test('Research forwards file bytes, requires explicit save and keeps only summary fields', async t => {
+  const store = new ArchiveStore(':memory:',data);
+  t.after(() => store.db.close());
+  const worker = express().use(express.raw());
+  worker.get('/health',(_req,res)=>res.json({ok:true}));
+  worker.post('/analyze',(req,res)=>{
+    if (req.body.toString() !== upload.body || req.query.title) return res.sendStatus(400);
+    res.json(req.query.column ? {summary:{total:1},rows:[{row:2}]} : {headers:['text'],total:1});
+  });
+  const workerUrl = await serve(t,worker);
+  const base = await serve(t,express().use(workspace(store,workerUrl)));
+  assert.equal((await fetch(base+'/status').then(r=>r.json())).research,true);
+  const url = base+'/analyze?fmt=csv';
+  assert.equal((await fetch(url,{...upload,headers:{}})).status,403);
+  assert.equal((await fetch(url+'&title=foo',upload)).status,200);
+  assert.equal((await fetch(url+'&column=text',upload)).status,200);
+  assert.equal(store.history().length,0);
+  const result = await fetch(url+'&column=text&title=foo',upload).then(r=>r.json());
+  const [study] = await fetch(base+'/studies').then(r=>r.json());
+  assert.equal(study.id,result.id);
+  assert.equal(study.title,'foo');
+  assert.deepEqual(study.summary,{total:1});
+  assert.ok(!('rows' in study));
+  const path = base+'/studies/'+study.id;
+  assert.equal((await fetch(path,{method:'DELETE'})).status,403);
+  assert.equal((await fetch(path,{method:'DELETE',headers})).status,200);
+  assert.equal((await fetch(path,{method:'DELETE',headers})).status,404);
+});

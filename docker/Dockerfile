@@ -2,10 +2,10 @@ FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY tsconfig.json vite.config.mjs ./
+COPY tsconfig.json tsconfig.ui.json vite.config.mjs server.ts ./
 COPY lib/ lib/
 COPY server/ server/
-COPY src/js/ src/js/
+COPY src/ src/
 COPY public/js/ public/js/
 RUN npm run build:code && npm prune --omit=dev --no-audit --no-fund
 
@@ -13,7 +13,9 @@ FROM node:24-bookworm-slim
 WORKDIR /app
 # TypeScript and Vite ran in the build stage. Skip the local CLI's predata hooks.
 ENV NODE_ENV=production npm_config_ignore_scripts=true
-COPY package.json server.js ./
+COPY package.json workspace.html ./
+COPY --from=build /app/server.js ./
+RUN mkdir -p storage && touch storage/.keep && chown -R node:node storage
 COPY --from=build /app/node_modules/ node_modules/
 COPY --from=build /app/lib/*.mjs lib/
 COPY --from=build /app/server/*.js server/

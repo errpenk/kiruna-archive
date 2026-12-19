@@ -7,5 +7,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["server/*.ts", "lib/*.mts"]
+  "include": ["server.ts", "server/*.ts", "lib/*.mts"]
 }

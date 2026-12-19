@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { download, type Summary, type Counts } from "./api";
+
+const props = defineProps<{summary: Summary}>();
+const groups = computed(() => {
+  const s = props.summary;
+  function group(label:string, counts:Counts) {
+    const rows = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+    return {label, rows, max:Math.max(label === "Frequent words" ? 1 : s.total, rows[0]?.[1] || 0)};
+  }
+  return [
+    group("Sentiment",s.sentiment), group("Kiruna relevance",s.relevance),
+    group("Languages",s.languages), group("Topics",s.topics), group("Frequent words",s.keywords)
+  ];
+});
+</script>
+
+<template>
+  <div class="report">
+    <div class="line"><h2>{{ summary.total }} rows · {{ summary.scored }} scored</h2>
+      <button @click="download('kiruna-summary.json', JSON.stringify(summary,null,2), 'application/json')">Download JSON</button>
+    </div>
+    <p class="note">VADER scores only text detected as English. Short texts may be misidentified. Relevance and topics use keyword lists. A row can match several topics. Word counts include repeated words.</p>
+    <div class="charts">
+      <article v-for="g in groups" :key="g.label">
+        <h3>{{ g.label }}</h3>
+        <p v-if="!g.rows.length">No matches</p>
+        <div class="bar" v-for="[name,n] in g.rows" :key="name">
+          <span>{{ name }}</span><div><i :style="{width: n/g.max*100 + '%'}"></i></div><b>{{ n }}</b>
+        </div>
+      </article>
+    </div>
+  </div>
+</template>

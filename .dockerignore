@@ -4,7 +4,6 @@
 !package-lock.json
 !lib/
 !server/
-!server.js
 !scripts/
 !src/
 !public/
@@ -25,3 +24,7 @@ lib/archive-data.mjs
 lib/route-state.mjs
 public/previews/
 public/css/generated/
+!server.ts
+!tsconfig.ui.json
+!workspace.html
+server/*.js

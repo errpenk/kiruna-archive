@@ -1,3 +1,4 @@
+interface WebResult { title: string; url: string; domain: string; snippet: string; seendate?: string }
 import { extractQuestionYears } from "../public/js/archive-search.js";
 import * as cheerio from "cheerio";
 import { MAX_WEAK_WEB_SOURCES } from "./config.js";
@@ -5,19 +6,19 @@ import {
   KIRUNA_CONTEXT_TOKENS, KIRUNA_TOPIC_REGEX, SWEDEN_CONTEXT_REGEX,
   normalizeWhitespace, tokenize, safeDomain, uniqueBy, isBlockedWebDomain
 } from "./shared.js";
-function questionHasKirunaContext(question) {
+function questionHasKirunaContext(question: string) {
   return /\b(kiruna|kirunavaara|lkab|norrbotten|sweden|swedish|sverige|swiden|sami|sapmi)\b/i.test(
     String(question || "")
   );
 }
 
-function getRelevantTokens(question) {
+function getRelevantTokens(question: string) {
   const tokens = tokenize(question);
   const discriminative = tokens.filter((token) => !KIRUNA_CONTEXT_TOKENS.has(token));
   return discriminative.length ? discriminative : tokens;
 }
 
-function buildNewsQueries(question) {
+function buildNewsQueries(question: string) {
   const normalized = normalizeWhitespace(question);
   const keywordQuery = getRelevantTokens(question).slice(0, 6).join(" ");
   const questionYears = extractQuestionYears(question).join(" ");
@@ -51,7 +52,7 @@ function buildNewsQueries(question) {
   )].slice(0, 4);
 }
 
-function splitHeadlineAndSource(rawTitle) {
+function splitHeadlineAndSource(rawTitle: string) {
   const title = normalizeWhitespace(rawTitle);
   const dividerIndex = title.lastIndexOf(" - ");
   if (dividerIndex > 0) {
@@ -66,17 +67,17 @@ function splitHeadlineAndSource(rawTitle) {
   };
 }
 
-function stripHtml(html) {
+function stripHtml(html: string) {
   const $ = cheerio.load(String(html || ""));
   return normalizeWhitespace($.text());
 }
 
-function sourceHasKirunaContext(source) {
+function sourceHasKirunaContext(source: WebResult) {
   const haystack = normalizeWhitespace([source?.title, source?.snippet, source?.domain].join(" ")).toLowerCase();
   return KIRUNA_TOPIC_REGEX.test(haystack);
 }
 
-function scoreWeakWebSource(question, source) {
+function scoreWeakWebSource(question: string, source: WebResult) {
   const normalizedQuestion = normalizeWhitespace(question).toLowerCase();
   const queryTokens = [...new Set(getRelevantTokens(question))];
   const questionYears = extractQuestionYears(question);
@@ -102,7 +103,7 @@ function scoreWeakWebSource(question, source) {
   return score;
 }
 
-async function requestNewsArticles(query) {
+async function requestNewsArticles(query: string) {
   const encodedQuery = encodeURIComponent(query);
   const rssUrl = `https://news.google.com/rss/search?q=${encodedQuery}&hl=en-US&gl=SE&ceid=SE:en`;
   const controller = new AbortController();
@@ -123,7 +124,7 @@ async function requestNewsArticles(query) {
   }
   const xml = await response.text();
   const $ = cheerio.load(xml, { xmlMode: true });
-  const items = [];
+  const items: WebResult[] = [];
   $("item").each((_, el) => {
     const rawTitle = normalizeWhitespace($(el).find("title").first().text());
     const link = normalizeWhitespace($(el).find("link").first().text());
@@ -142,7 +143,7 @@ async function requestNewsArticles(query) {
   return items;
 }
 
-function decodeDuckDuckGoUrl(url) {
+function decodeDuckDuckGoUrl(url: string) {
   const raw = String(url || "").replace(/^\/\//, "https://");
   try {
     const parsed = new URL(raw);
@@ -153,7 +154,7 @@ function decodeDuckDuckGoUrl(url) {
   }
 }
 
-async function requestDuckDuckGoResults(query) {
+async function requestDuckDuckGoResults(query: string) {
   const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 9000);
@@ -172,7 +173,7 @@ async function requestDuckDuckGoResults(query) {
     throw new Error(`DuckDuckGo request failed with status ${response.status}`);
   }
   const html = await response.text();
-  const results = [];
+  const results: WebResult[] = [];
   const anchorRegex = /<a rel="nofollow" class="result__a" href="([^"]+)">([\s\S]*?)<\/a>/gi;
   let match;
   while ((match = anchorRegex.exec(html))) {
@@ -195,7 +196,7 @@ async function requestDuckDuckGoResults(query) {
   return results;
 }
 
-async function searchWeakWeb(question) {
+async function searchWeakWeb(question: string) {
   const queries = buildNewsQueries(question);
   const seenUrls = new Set();
   const collected = [];

@@ -2,6 +2,16 @@
 
 A geographic archive with Map, Time, Gallery, Discourse, and Chat views. Chat can use a [configurable AI provider](docs/AI.md) to answer questions with relevant archive records. Static and offline sessions can still search the archive.
 
+## Choose a deployment
+
+| Edition | Start | Includes |
+| --- | --- | --- |
+| Lite | Build with `npm ci && npm run build` and serve `public/` with static routing | Archive views and local search from generated JSON data |
+| Standard | `docker compose up -d --build --wait` | Node.js, SQLite catalogue, saved studies and optional AI chat |
+| Research | `docker compose --profile research up -d --build --wait` | Standard plus local Python analysis for CSV and Excel |
+
+Open the [research workspace](http://127.0.0.1:3000/workspace) in either Docker edition. [Research guide](docs/RESEARCH.md) covers examples, limits, storage, privacy and rollback.
+
 ## Start with Docker Compose
 
 With Docker running, open a terminal in this repository and run:
@@ -14,7 +24,7 @@ Open [Kiruna Archive](http://127.0.0.1:3000/). The default setup is local to thi
 
 ## Start locally with Node.js
 
-Use Node.js 22.12+ or 20.19.x. Install development dependencies for local builds.
+Use Node.js 22.13+ (Node.js 24 recommended). Install development dependencies for local builds.
 
 ```sh
 npm ci
@@ -26,13 +36,13 @@ Open `http://localhost:3000/`. No API key is required. To enable AI answers, cop
 
 ### Development
 
-Run `npm run dev` for the Express site with Vite watching the six view scripts. After editing a numbered fragment under `src/js/`, wait for the rebuild and refresh the browser. Restart the dev command after changing server code, HTML, JSON or the list of fragments. The default port is 3000. Use `PORT=3001 npm run dev` on macOS or Linux to run alongside Docker.
+Run `npm run dev` for the Express site with Vite watching the six view scripts and the Vue workspace. After editing a numbered fragment under `src/js/`, wait for the rebuild and refresh the browser. Restart the dev command after changing server code, HTML, JSON or the list of fragments. The default port is 3000. Use `PORT=3001 npm run dev` on macOS or Linux to run alongside Docker.
 
 - `npm run typecheck` checks the TypeScript modules without writing files.
-- `npm run build:code` compiles the AI provider, configuration, archive data and route adapter, then builds the browser scripts with Vite.
+- `npm run build:code` compiles the server, checks Vue components and builds the browser scripts with Vite.
 - `npm run build` also validates the archive and generates HTML, data scripts and the search index. The existing `npm run build:js` command still works.
 
-Edit `server/ai.ts`, `server/config.ts`, `lib/archive-data.mts`, `lib/records.d.mts` and `lib/route-state.mts` for the typed modules. TypeScript emits ignored JS files next to their sources so existing runtime imports keep working. The remaining Express handlers and UI fragments use JavaScript. Some fragments span function boundaries, so Vite loads each view in numeric filename order. Keep the existing script URLs and callbacks used by the templates.
+Edit `server.ts`, `server/*.ts`, `lib/*.mts` and `src/workspace/` for the typed modules. TypeScript emits ignored JS files next to their sources so existing runtime imports keep working. The original UI fragments and shared browser search still use JavaScript. Some fragments span function boundaries, so Vite loads each view in numeric filename order. Keep the existing script URLs and callbacks used by the templates.
 
 ### Loading and previews
 
@@ -65,7 +75,9 @@ Use the actual ID printed by `add` when updating or deleting. IDs are permanent 
 | `public/js/` | Shared browser utilities and independent components |
 | `public/css/` | Existing component and device-specific styles |
 | `lib/` | Typed records, data validation, normalization and route adapter |
-| `server/`, `server.js` | Optional API, retrieval, model answers, and server routes |
+| `server/`, `server.ts` | TypeScript API, SQLite storage, retrieval, chat and worker integration |
+| `src/workspace/`, `workspace.html` | Vue 3 and TypeScript workspace |
+| `research/` | Optional FastAPI service, keyword lists and tests |
 | `scripts/` | Builds and maintenance commands |
 | `tests/` | Data-write safety, route, chat, API, and UI regressions |
 
@@ -93,9 +105,9 @@ The included `netlify.toml` runs `npm run netlify:prepare` and publishes `public
 
 ### Railway / Express
 
-Deploy the repository with `npm start`. Set the optional [AI environment variables](docs/AI.md) to enable model answers. The backend loads the same validated JSON and needs a restart/redeploy after data changes.
+Deploy the repository with `npm start`. Set `WORKSPACE_ENABLED=false` on public deployments and provide writable local storage for SQLite. Set the optional [AI environment variables](docs/AI.md) to enable model answers. The backend loads the same validated JSON and needs a restart/redeploy after data changes.
 
-API endpoints: `GET /api/health`, `POST /api/chat`, `POST /api/archive-answer`, and `POST /api/weak-web-search`. Questions must be non-empty strings up to 4,000 characters; invalid inputs and unknown API routes return JSON errors.
+Chat endpoints include `GET /api/health`, `POST /api/chat`, `POST /api/archive-answer`, and `POST /api/weak-web-search`. Questions must be non-empty strings up to 4,000 characters; invalid inputs and unknown API routes return JSON errors.
 
 ## Review notes
 

@@ -1,3 +1,6 @@
+import type { AnyNode, Element } from "domhandler";
+import type { Entry, Chunk, Source } from "../public/js/archive-search.js";
+type Archive = Awaited<ReturnType<typeof loadArchiveData>>;
 import * as cheerio from "cheerio";
 import fs from "node:fs/promises";
 import { loadArchiveData } from "../lib/archive-data.mjs";
@@ -7,12 +10,12 @@ import {
 import { normalizeWhitespace } from "./shared.js";
 import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, isLocatableArchiveSource } from "../public/js/archive-search.js";
 
-let archiveChunks = [];
-function buildArchiveEntries($) {
-  const entries = [];
+let archiveChunks: Chunk[] = [];
+function buildArchiveEntries($: cheerio.CheerioAPI) {
+  const entries: Entry[] = [];
   const root = $("body");
   let currentHeading = "Kiruna Archive";
-  const pageLabelMap = {
+  const pageLabelMap: Record<string, string> = {
     "page-home": "Home",
     "page-archive": "Map",
     "page-timeline2": "Time",
@@ -57,21 +60,21 @@ function buildArchiveEntries($) {
   return entries;
 }
 
-function elementText($, el) {
-  const read = node => node.type === "text" ? node.data : (node.children || []).map(read).join(" ");
+function elementText($: cheerio.CheerioAPI, el: Element) {
+  const read = (node: AnyNode): string => node.type === "text" ? node.data : "children" in node ? node.children.map(read).join(" ") : "";
   return normalizeWhitespace($(el).toArray().map(read).join(" "));
 }
 
-function discoursePanelLabel($, el) {
+function discoursePanelLabel($: cheerio.CheerioAPI, el: Element | cheerio.Cheerio<Element>) {
   return {
     "dc-panel-xpost": "X/Twitter posts", "dc-panel-xreply": "X/Twitter replies",
     "dc-panel-rpost": "Reddit posts", "dc-panel-rreply": "Reddit replies"
-  }[$(el).closest(".dc-platform-panel").attr("id")] || "";
+  }[$(el).closest(".dc-platform-panel").attr("id") || ""] || "";
 }
 
-function buildDiscourseDataEntries($, data) {
-  const entries = [];
-  const add = (id, text, metadata = {}) => {
+function buildDiscourseDataEntries($: cheerio.CheerioAPI, data: Archive["discourse"]) {
+  const entries: Entry[] = [];
+  const add = (id: string, text: string, metadata: {dataKind?: string; measure?: string} = {}) => {
     const el = $("[id]").filter((_, node) => $(node).attr("id") === id).first();
     if (!el.length) throw new Error(`Missing discourse target: ${id}`);
     const card = el.closest(".dc-chart-card");
@@ -82,7 +85,7 @@ function buildDiscourseDataEntries($, data) {
       locationLabel: `Discourse · ${heading}`});
   };
   for (const [id, chart] of Object.entries(data.charts)) {
-    add(id, chart.labels.map((label, index) => `${[].concat(label).join(" ")}: ` + chart.datasets.map(dataset =>
+    add(id, chart.labels.map((label, index) => `${[label].flat().join(" ")}: ` + chart.datasets.map(dataset =>
       [dataset.label, dataset.data[index], chart.measure === "count" || chart.measure === "score" ? "" : chart.measure].filter(value => value !== undefined && value !== "").join(" ")
     ).join(", ")).join("; "), {dataKind: "chart", measure: chart.measure});
   }
@@ -98,8 +101,8 @@ function buildDiscourseDataEntries($, data) {
   return entries;
 }
 
-function buildTimelineFrameEntries($) {
-  const entries = [];
+function buildTimelineFrameEntries($: cheerio.CheerioAPI) {
+  const entries: Entry[] = [];
   const root = $("body");
   let currentHeading = "Time";
 
@@ -131,7 +134,7 @@ function buildTimelineFrameEntries($) {
   return entries;
 }
 
-function buildInsideEventEntries({ EVENTS }) {
+function buildInsideEventEntries({ EVENTS }: Archive["inside"]) {
   return EVENTS.map(ev => ({
       heading: ev.title,
       text: [ev.year, ev.loc, ev.desc, ...(ev.tags || []), ...(ev.stakeholders || [])].filter(Boolean).join(" · "),
@@ -144,7 +147,7 @@ function buildInsideEventEntries({ EVENTS }) {
     }));
 }
 
-function buildTimelineOutsideEntries({DOCS}) {
+function buildTimelineOutsideEntries({DOCS}: Archive["outside"]) {
   return DOCS.map(doc => ({
     heading:doc.title,
     text:[doc.rawDate,doc.actor,doc.field,doc.label,doc.desc].join(" · "),
@@ -155,9 +158,9 @@ function buildTimelineOutsideEntries({DOCS}) {
 }
 
 
-function chunkArchiveEntries(entries) {
+function chunkArchiveEntries(entries: Entry[]) {
   const chunks = [];
-  let current = null;
+  let current: Entry | null = null;
 
   for (const entry of entries) {
     if (
@@ -183,9 +186,9 @@ function chunkArchiveEntries(entries) {
   return createArchiveIndex(chunks);
 }
 
-async function loadArchiveChunks() {
+async function loadArchiveChunks(snapshot?: Archive) {
   const [html, timelineHtml, data] = await Promise.all([
-    fs.readFile(INDEX_FILE, "utf8"), fs.readFile(TIMELINE_FILE, "utf8"), loadArchiveData()
+    fs.readFile(INDEX_FILE, "utf8"), fs.readFile(TIMELINE_FILE, "utf8"), snapshot ?? loadArchiveData()
   ]);
   const $ = cheerio.load(html);
   const discourseEntries = buildDiscourseDataEntries($, data.discourse);
@@ -199,12 +202,12 @@ async function loadArchiveChunks() {
   return chunkArchiveEntries(entries);
 }
 
-function searchArchive(question, limit = MAX_ARCHIVE_HITS, options = {}) {
+function searchArchive(question: string, limit = MAX_ARCHIVE_HITS, options = {}) {
   return searchArchiveIndex(question, archiveChunks, limit, options)
     .filter(hit => isLocatableArchiveSource(archiveSourceFromHit(hit)));
 }
 
-function buildArchiveContext(hits) {
+function buildArchiveContext(hits: Entry[]) {
   if (!hits.length) {
     return "No strong local archive matches were found for this question.";
   }
@@ -220,7 +223,7 @@ function buildArchiveContext(hits) {
     .join("\n\n");
 }
 
-function sanitizeClientArchiveSource(source, index) {
+function sanitizeClientArchiveSource(source: Partial<Source>, index: number) {
   const title = normalizeWhitespace(
     source?.title || source?.locator?.heading || `Archive source ${index + 1}`
   );
@@ -250,14 +253,14 @@ function sanitizeClientArchiveSource(source, index) {
   };
 }
 
-function stripSourceAnswerText(source) {
+function stripSourceAnswerText(source: Source) {
   if (!source) return source;
   const { answerText, ...rest } = source;
   return rest;
 }
 
-async function initializeArchiveChunks() {
-  archiveChunks = await loadArchiveChunks();
+async function initializeArchiveChunks(snapshot?: Archive) {
+  archiveChunks = await loadArchiveChunks(snapshot);
 }
 
 function archiveChunkCount() {

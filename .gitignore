@@ -19,3 +19,9 @@ public/js/outside-data.js
 # Derived styles and small display copies
 /public/previews/
 /public/css/generated/
+
+/server.js
+/server/*.js
+/storage/
+/research/__pycache__/
+/research/.venv/

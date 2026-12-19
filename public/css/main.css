@@ -433,3 +433,6 @@ body.kiruna-intro-exiting #mobile-intro-progress{
   .src-group:first-child .src-group-label{grid-column:1/2;}
   .sources-line a{font-size:var(--text-small);}
 }
+
+.workspace-link{display:inline-block;margin-top:18px;font-size:14px;color:var(--g2);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--g4)}
+.workspace-link:hover{color:var(--accent);text-decoration-color:currentColor}

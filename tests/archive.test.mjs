@@ -316,7 +316,7 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
   await once(provider,'listening');
   const server = spawn(process.execPath, ["server.js"], {
     cwd: new URL("..", import.meta.url),
-    env: { ...process.env, AI_PROVIDER: "", PORT: String(port), ARK_API_KEY: "test-key", ARK_MODEL: "test-model", ARK_ENDPOINT_ID: "", ARK_BASE_URL:`http://127.0.0.1:${provider.address().port}/api/v3` },
+    env: { ...process.env, ARCHIVE_DB: ":memory:", WORKSPACE_ENABLED: "true", RESEARCH_URL: "", AI_PROVIDER: "", PORT: String(port), ARK_API_KEY: "test-key", ARK_MODEL: "test-model", ARK_ENDPOINT_ID: "", ARK_BASE_URL:`http://127.0.0.1:${provider.address().port}/api/v3` },
     stdio: "ignore"
   });
 
@@ -332,6 +332,12 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
     }
     assert.equal(health?.ok, true);
     assert.equal(health.hasArkKey,true);
+    assert.equal(health.database,"sqlite");
+    const origin = `http://127.0.0.1:${port}`;
+    assert.match(await (await fetch(origin + '/')).text(), /href="\/workspace"/);
+    assert.doesNotMatch(await readFile(new URL('../public/index.html',import.meta.url),'utf8'), /href="\/workspace"/);
+    assert.match(await (await fetch(origin + '/workspace')).text(), /workspace\.js/);
+    assert.deepEqual(await (await fetch(origin + '/api/workspace/status')).json(),{research:false});
     assert.ok(health.archiveChunks >= 100);
     for (const body of [{question:{text:'Kiruna'}},{question:'Kiruna',history:[null]},{question:'Kiruna',sources:[null]}]) {
       const invalid = await fetch(`http://127.0.0.1:${port}/api/chat`, {

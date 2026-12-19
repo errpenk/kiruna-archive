@@ -1,3 +1,22 @@
+import type { Entry, Source } from "../public/js/archive-search.js";
+interface Turn { role: "user" | "assistant"; text: string }
+interface Answer {
+  answer: string; sources: Source[]; mode: string; used_ai: boolean;
+  web_search_unavailable?: boolean; error_detail?: string;
+}
+interface ProviderError {
+  message?: string; searchUnavailable?: boolean; error?: {message?: string};
+  response?: {data?: {message?: string; error?: {message?: string}}};
+}
+interface Citation {
+  type?: string; title?: string; url?: string; site_name?: string;
+  snippet?: string; summary?: string; excerpt?: string;
+}
+interface ModelResponse {
+  output_text?: string; error?: {message?: string};
+  output?: {type?: string; role?: string; action?: {sources?: Citation[]};
+    content?: {text?: string; annotations?: Citation[]}[]; blocks?: {text?: string}[]}[];
+}
 import { archiveSourceFromHit, archiveExcerpts, localizeForQuestion } from "../public/js/archive-search.js";
 import { ai, MAX_HISTORY_TURNS, MAX_SOURCE_CARDS } from "./config.js";
 import {
@@ -6,7 +25,7 @@ import {
 import {
   buildArchiveContext, sanitizeClientArchiveSource, stripSourceAnswerText
 } from "./archive.js";
-function buildConversationContext(history) {
+function buildConversationContext(history: Turn[]) {
   if (!Array.isArray(history) || !history.length) return "No previous conversation.";
 
   return history
@@ -19,7 +38,7 @@ function buildConversationContext(history) {
     .join("\n");
 }
 
-function buildResponseStyleRules(question) {
+function buildResponseStyleRules(question: string) {
   const languageInstruction = localizeForQuestion(question, {
     zh: "- The current user question is in Chinese. Answer in Chinese even if earlier turns used another language.",
     it: "- The current user question is in Italian. Answer in Italian even if earlier turns used another language.",
@@ -34,7 +53,7 @@ function buildResponseStyleRules(question) {
 
 const toArchiveSource = archiveSourceFromHit;
 
-function buildArchiveOnlyAnswer(question, hits) {
+function buildArchiveOnlyAnswer(question: string, hits: Entry[]): string {
   if (!hits.length) {
     return localizeForQuestion(question, {
       zh: "我没有在本地 archive web 里找到足够强的直接匹配。",
@@ -46,7 +65,7 @@ function buildArchiveOnlyAnswer(question, hits) {
   return buildProvidedArchiveAnswer(question, hits.map(toArchiveSource));
 }
 
-function buildProvidedArchiveAnswer(question, sources) {
+function buildProvidedArchiveAnswer(question: string, sources: Source[]): string {
   if (!sources.length) return buildArchiveOnlyAnswer(question, []);
   return localizeForQuestion(question, {
     zh: "站内资料摘录（保留原文），可点击来源定位：",
@@ -55,7 +74,8 @@ function buildProvidedArchiveAnswer(question, sources) {
   }) + "\n\n" + archiveExcerpts(question, sources);
 }
 
-function getErrorMessage(error) {
+function getErrorMessage(cause: unknown) {
+  const error = cause as ProviderError;
   return normalizeWhitespace(
     error?.message ||
       error?.response?.data?.error?.message ||
@@ -65,8 +85,8 @@ function getErrorMessage(error) {
   );
 }
 
-function isWebSearchUnavailableError(error) {
-  if (error?.searchUnavailable) return true;
+function isWebSearchUnavailableError(error: unknown) {
+  if ((error as ProviderError)?.searchUnavailable) return true;
   const message = getErrorMessage(error).toLowerCase();
   if (!message) return false;
   return (
@@ -75,7 +95,7 @@ function isWebSearchUnavailableError(error) {
   );
 }
 
-function canonicalizeAnswerUnit(text) {
+function canonicalizeAnswerUnit(text: string) {
   return normalizeWhitespace(text)
     .toLowerCase()
     .replace(/[“”"'`´’]/g, "")
@@ -84,7 +104,7 @@ function canonicalizeAnswerUnit(text) {
     .trim();
 }
 
-function dedupeAnswerText(text) {
+function dedupeAnswerText(text: string) {
   const normalized = String(text || "").trim();
   if (!normalized) return "";
 
@@ -105,7 +125,7 @@ function dedupeAnswerText(text) {
   return normalizeWhitespace(deduped.join(" "));
 }
 
-function extractResponseText(response) {
+function extractResponseText(response: ModelResponse) {
   const directText = dedupeAnswerText(response?.output_text || "");
   if (directText) return directText;
 
@@ -133,7 +153,7 @@ function extractResponseText(response) {
   return dedupeAnswerText(preferred.join("\n\n"));
 }
 
-function extractWebSources(response) {
+function extractWebSources(response: ModelResponse) {
   const sources = [];
 
   for (const item of response.output || []) {
@@ -174,7 +194,7 @@ function extractWebSources(response) {
   return uniqueBy(sources, (source) => source.url).slice(0, MAX_SOURCE_CARDS);
 }
 
-function buildModelInput(question, history, archiveHits, webSearch = true) {
+function buildModelInput(question: string, history: Turn[], archiveHits: Entry[], webSearch = true) {
   const archiveRule = archiveHits.length
     ? "These are candidate records. Use only evidence that directly answers the latest question. Distinguish studies from completed events and planned budgets from actual spending."
     : "No strong local archive matches were found. You should use web search and answer only when you find directly relevant Kiruna-related evidence.";
@@ -207,14 +227,14 @@ function buildModelInput(question, history, archiveHits, webSearch = true) {
 
 
 
-function generateArchiveHitAnswer(question, archiveHits) {
+function generateArchiveHitAnswer(question: string, archiveHits: Entry[]): Answer {
   return generateProvidedArchiveAnswer(question, archiveHits.map(toArchiveSource));
 }
 
-function generateProvidedArchiveAnswer(question, providedSources) {
+function generateProvidedArchiveAnswer(question: string, providedSources: Partial<Source>[]): Answer {
   const archiveSources = uniqueBy((Array.isArray(providedSources) ? providedSources : [])
     .map((source, index) => sanitizeClientArchiveSource(source, index))
-    .filter(Boolean)
+    .filter(source => source !== null)
     , (source) => getSourceTargetKey(source)).slice(0, MAX_SOURCE_CARDS);
 
   if (!archiveSources.length) {
@@ -234,7 +254,7 @@ function generateProvidedArchiveAnswer(question, providedSources) {
   };
 }
 
-async function generateAnswer(question, history, archiveHits) {
+async function generateAnswer(question: string, history: Turn[], archiveHits: Entry[]): Promise<Answer> {
   if (!ai.enabled || (!ai.webSearch && !archiveHits.length)) {
     if (archiveHits.length) return generateArchiveHitAnswer(question, archiveHits);
     return {
@@ -247,7 +267,7 @@ async function generateAnswer(question, history, archiveHits) {
     };
   }
 
-  function ask(webSearch) {
+  function ask(webSearch: boolean): Promise<ModelResponse> {
     const instructions = "You are the Kiruna Archive assistant. Help users understand Kiruna, LKAB, urban relocation, heritage, mining, public discourse, Sami land questions, and related topics. Never fabricate facts or sources. Reply in the user's language and answer directly without meta framing.";
     return ai.request({
       instructions: instructions + (webSearch
@@ -261,7 +281,7 @@ async function generateAnswer(question, history, archiveHits) {
     });
   }
 
-  let response;
+  let response: ModelResponse;
   let webSearchUnavailable = false;
   try {
     response = await ask(ai.webSearch);
