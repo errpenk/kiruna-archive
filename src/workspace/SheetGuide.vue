@@ -1,6 +1,12 @@
+<script setup lang="ts">
+defineProps<{ catalogue?: boolean }>();
+</script>
+
 <template>
   <svg class="sheet-guide" viewBox="0 0 442 88" role="img"
-       aria-label="Example CSV or XLSX with a single column named Text and one comment per row.">
+       :aria-label="catalogue
+         ? 'Example CSV or XLSX with a Name and Year for each record.'
+         : 'Example CSV or XLSX with a single column named Text and one comment per row.'">
     <g fill="white" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
       <!-- Delimited text file -->
       <path d="M12 9H53L68 24V79H12Z"/>
@@ -16,15 +22,25 @@
       <path d="M248 9H438V79H248Z"/>
       <path d="M248 9H438V31H248Z" fill="currentColor"/>
       <path d="M248 55H438"/>
+      <path v-if="catalogue" d="M381 31V79"/>
     </g>
     <g text-anchor="middle" fill="white" font-size="12" font-weight="bold">
       <text x="40" y="69">CSV</text><text x="149" y="69">XLSX</text>
-      <text x="343" y="24">Text</text>
+      <template v-if="catalogue">
+        <text x="315" y="24">Name</text><text x="409" y="24">Year</text>
+      </template>
+      <text v-else x="343" y="24">Text</text>
     </g>
     <g fill="currentColor" font-size="13">
       <text x="94" y="49" text-anchor="middle" font-style="italic">or</text>
-      <text x="255" y="47">I am from Politecnico di Torino.</text>
-      <text x="255" y="71">I miss my street.</text>
+      <template v-if="catalogue">
+        <text x="255" y="47">Kiruna Church</text><text x="409" y="47" text-anchor="middle">2025</text>
+        <text x="255" y="71">City Hall</text><text x="409" y="71" text-anchor="middle">2018</text>
+      </template>
+      <template v-else>
+        <text x="255" y="47">I am from Politecnico di Torino.</text>
+        <text x="255" y="71">I miss my street.</text>
+      </template>
     </g>
   </svg>
 </template>

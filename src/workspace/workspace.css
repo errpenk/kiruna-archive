@@ -159,13 +159,22 @@ th { position:sticky; top:0; background:#f2f2f2; font-weight:500 }
 }
 
 /* Imported records use the catalogue's year and title styles without thumbnails. */
-.import-tools { margin-bottom:10px }
-.storage-note { margin:0 0 24px; color:var(--quiet); font-size:var(--text-small); line-height:1.55; text-wrap:pretty }
-.plain,.import-tools .primary { display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:var(--text-small) }
-.plain { background:none; border:0; color:var(--quiet); padding:0 }
+.storage-note {
+  display:flex; align-items:center; gap:4px; margin:12px 0 24px; color:var(--quiet);
+  font-size:var(--text-nav); line-height:1.55;
+}
+.storage-note p {
+  flex:1; min-width:0; text-align:left; white-space:nowrap;
+  overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding-block:4px;
+}
+.storage-note button { width:28px; height:32px }
+.storage-note p:has(+button) { mask-image:linear-gradient(to right,#000 90%,transparent) }
+.storage-note p:has(+button.at-end) { mask-image:linear-gradient(to left,#000 90%,transparent) }
+@media(prefers-reduced-motion:no-preference) {
+  .storage-note p { scroll-behavior:smooth }
+}
+.plain { display:inline-flex; align-items:center; justify-content:center; background:none; border:0; color:var(--quiet); padding:0 }
 .plain:hover { color:#111 }
-.import-tools .primary { padding-inline:17px }
-.limits { margin-top:12px }
 .record-row { display:flex; align-items:center }
 .record-row .entry { flex:1; min-width:0; grid-template-columns:110px minmax(0,1fr) auto; padding-right:12px }
 .record-row .plain { width:38px; flex-shrink:0 }
@@ -192,7 +201,6 @@ textarea { display:block; font:inherit; font-weight:400; margin-top:6px; border:
   .mapping select,.edit-fields input,.edit-fields textarea { font-size:16px }
 }
 @media(max-width:540px) {
-  .import-tools .primary { padding-inline:12px }
   .record-row .entry { grid-template-columns:minmax(0,1fr) }
   dialog { padding:22px }
 }

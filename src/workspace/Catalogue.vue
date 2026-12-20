@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef } from "vue";
-import { ArrowUpRight, ChevronLeft, ChevronRight, RotateCcw, Search, Download, Plus, Pencil, Trash2 } from "@lucide/vue";
+import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
+import { ArrowUpRight, ChevronLeft, ChevronRight, RotateCcw, Search, Pencil, Trash2 } from "@lucide/vue";
 import { request, download } from "./api";
+import SheetGuide from "./SheetGuide.vue";
 import CatalogueInput from "./CatalogueInput.vue";
 import { suggestions, type IndexedRecord } from "./suggestions";
 import type { Sheet } from "./sheets";
@@ -14,6 +15,25 @@ const filters = ref({...defaults}), applied = ref({...defaults});
 const data = shallowRef<RecordData[]>([]);
 const temporary = ref(false), loaded = ref(false), busy = ref(false);
 const message = ref(""), error = ref("");
+const note = ref<HTMLElement>();
+const overflow = ref(false), atEnd = ref(false);
+function checkNote() {
+  const el=note.value;
+  if (!el) return;
+  overflow.value=el.scrollWidth>el.clientWidth+1;
+  atEnd.value=el.scrollLeft+el.clientWidth>=el.scrollWidth-1;
+}
+watch(note,(el,_,cleanup)=>{
+  if (!el) return;
+  const observer=new ResizeObserver(checkNote);
+  observer.observe(el);
+  cleanup(()=>observer.disconnect());
+});
+function scrollNote() {
+  const el=note.value;
+  if (!el) return;
+  el.scrollLeft=atEnd.value ? 0 : el.scrollLeft + el.clientWidth - 44;
+}
 const page = ref(1), pageSize = 12;
 const form = ref<HTMLFormElement>(), input = ref<HTMLInputElement>();
 const editor = ref<HTMLDialogElement>(), editing = ref<RecordData>();
@@ -132,18 +152,37 @@ async function save() {
 
 <template>
   <section @dragover.prevent @drop.prevent="loaded && choose($event.dataTransfer?.files??null)">
-    <div v-if="loaded" class="line import-tools">
-      <button class="plain" @click="template"><Download :size="16"/>Download template</button>
+    <div v-if="loaded" class="drop">
+      <template v-if="!sheets.length">
+        <SheetGuide catalogue />
+        <h2>Drop CSV / XLSX here</h2>
+        <p>Each row needs a name and a year.</p>
+        <p>Include latitude and longitude for Inside Map. Leave both blank for Outside Map.</p>
+        <p class="privacy">Up to 2 MiB and 2,000 rows per import · First worksheet only</p>
+      </template>
+      <h2 v-else>{{ sheets.length === 1 ? sheets[0].file : sheets.length + ' files selected' }}</h2>
       <input hidden type="file" ref="input" multiple accept=".csv,.xlsx" @change="choose(input?.files??null)">
-      <button class="primary" :disabled="busy" @click="input?.click()"><Plus :size="17"/>Import data</button>
+      <div class="drop-actions">
+        <button :disabled="busy" @click="input?.click()">{{ sheets.length ? 'Change files' : 'Import data' }}</button>
+        <button title="Download CSV template" @click="template">Template</button>
+        <button class="icon" aria-label="Reset import" title="Reset import"
+                :disabled="busy || (!sheets.length && !error && !message)" @click="clear">
+          <RotateCcw :size="18" aria-hidden="true"/>
+        </button>
+      </div>
     </div>
-    <p v-if="loaded" class="storage-note">
-      <template v-if="temporary">Imports are temporary until you close this tab. Only self-hosted installations with storage enabled save your records.</template>
-      <template v-else>This installation saves imports in its local database.</template>
-    </p>
+    <div v-if="loaded" class="storage-note">
+      <p ref="note" :tabindex="overflow ? 0 : undefined" @scroll="checkNote">
+        <template v-if="temporary">Imports are temporary until you close this tab. Only self-hosted installations with storage enabled save your records.</template>
+        <template v-else>This installation saves imports in its local database.</template>
+      </p>
+      <button v-if="overflow" class="plain" :class="{'at-end':atEnd}" :aria-label="atEnd ? 'Read from start' : 'Read more about storage'" @click="scrollNote">
+        <ChevronLeft v-if="atEnd" :size="16" /><ChevronRight v-else :size="16" />
+      </button>
+    </div>
     <div v-if="sheets.length && reader" class="import-preview">
       <div v-for="(sheet,i) in sheets" :key="i">
-        <h3>{{ sheet.file }}</h3>
+        <h3 v-if="sheets.length > 1">{{ sheet.file }}</h3>
         <div class="mapping">
           <label v-for="key in reader.keys" :key="key">{{ reader.fields[key][0] }}{{ ['title','year'].includes(key)?' *':'' }}
             <select v-model="sheet.mapping[key]" :disabled="busy" @change="inspect">
@@ -167,7 +206,7 @@ async function save() {
           <p v-if="preview.valid.length>10" class="count">Showing the first 10 records</p>
         </div>
       </template>
-      <p class="note">{{ temporary ? 'Your records stay in this tab. Maps, the timeline and Chat will use them here. Chat will search locally without AI.' : 'Records will be saved locally and appear in the maps, timeline and Chat.' }}</p>
+      <p class="note">{{ temporary ? 'Maps and the timeline will show these records. Chat will search locally without AI.' : 'These records will appear in the maps, timeline and local Chat.' }}</p>
       <div class="actions">
         <button class="primary" :disabled="busy || !preview?.valid.length || !!preview.errors.length" @click="save">Import {{ preview?.valid.length||'' }}</button>
         <button :disabled="busy" @click="clear">Cancel</button>
@@ -175,7 +214,7 @@ async function save() {
     </div>
     <p v-if="error && !editing" role="alert">{{ error }}</p>
     <p v-if="message" class="note" role="status">{{ message }}</p>
-    <form class="filters" ref="form" @submit.prevent="apply()">
+    <form v-if="data.length" class="filters" ref="form" @submit.prevent="apply()">
       <CatalogueInput field="q" v-model="filters.q" :options="options.titles" :ready="loaded" @select="apply()" />
       <CatalogueInput field="year" v-model="filters.year" :options="options.years" :ready="loaded" @select="apply()" />
       <label>Collection<select v-model="filters.source">
@@ -186,14 +225,8 @@ async function save() {
       </button>
       <button class="icon search" type="submit" aria-label="Search" title="Search"><Search :size="18"/></button>
     </form>
-    <p class="count" aria-live="polite">{{ loaded ? matches.length + (matches.length === 1 ? ' record' : ' records') : error ? '' : 'Loading…' }}</p>
-    <div v-if="loaded && !data.length && !sheets.length" class="empty">
-      <h2>No imported records yet</h2>
-      <p>Choose CSV or XLSX files to import. Each row needs a name and a year.</p>
-      <p>Include latitude and longitude for Inside Map. Leave both blank for Outside Map.</p>
-      <p class="limits">Up to 2 MiB and 2,000 rows per import · First worksheet only</p>
-    </div>
-    <p v-else-if="data.length && !rows.length" class="empty">No records found. Try fewer keywords or clear the year.</p>
+    <p v-if="data.length" class="count" aria-live="polite">{{ matches.length }} {{ matches.length === 1 ? 'record' : 'records' }}</p>
+    <p v-if="data.length && !rows.length" class="empty">No records found. Try fewer keywords or clear the year.</p>
     <div v-for="r in rows" :key="r.id" class="record-row">
       <a :href="path(r)" class="entry" :target="temporary ? '_self' : '_blank'" rel="noopener">
         <span class="year">{{ r.year }}</span>

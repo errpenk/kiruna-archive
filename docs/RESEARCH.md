@@ -2,7 +2,7 @@
 
 ## Import into the catalogue
 
-Open **Catalogue → Download template** on a phone or computer. Choose **Import data** or drop CSV and XLSX files into the catalogue. The maximum batch is 2 MiB and 2,000 data rows. Use a named header row, UTF-8 CSV with commas, tabs or semicolons, or the first worksheet in an XLSX file. Map your columns in the preview if the names differ.
+In **Catalogue**, choose **Template** to download a blank CSV. Choose **Import data** or drop CSV and XLSX files into the catalogue. The maximum batch is 2 MiB and 2,000 data rows. Use a named header row, UTF-8 CSV with commas, tabs or semicolons, or the first worksheet in an XLSX file. Map your columns in the preview if the names differ.
 
 | Column | Accepted values |
 | --- | --- |
@@ -12,7 +12,7 @@ Open **Catalogue → Download template** on a phone or computer. Choose **Import
 | Description | Optional, up to 5,000 characters |
 | Source | Optional attribution or URL, up to 500 characters |
 
-Check the preview and correct any flagged rows before confirming. Repeated records with the same name, year, coordinates, description and source are skipped. The catalogue lists only your imports. Open a row to locate it, edit it to change its map or use the trash button to delete it. These changes apply to both maps, Time and local Chat search. Previously displayed replies stay in the current conversation. Reload other browsers to see changes. Discourse statistics and the original JSON files stay intact.
+Check the preview and correct any flagged rows before confirming. **Reset import** clears the current selection and leaves imported records intact. Repeated records with the same name, year, coordinates, description and source are skipped. The catalogue lists only your imports. Open a row to locate it, edit it to change its map or use the trash button to delete it. These changes apply to both maps, Time and local Chat search. Previously displayed replies stay in the current conversation. Reload other browsers to see changes. Discourse statistics and the original JSON files stay intact.
 
 **Public site.** The browser reads the spreadsheet and keeps imported rows in this tab's session storage. They survive a refresh. Use the same tab for the maps and Chat. With temporary records present, Chat searches locally without an AI service. Closing the tab ends the session. Keep your original files if you need to import them again. If storage is unavailable or full, try a smaller batch or remove unused records.
 
