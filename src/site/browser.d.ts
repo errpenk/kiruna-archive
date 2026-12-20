@@ -4,6 +4,10 @@ type ArchiveEvent = SiteData['inside']['EVENTS'][number] & {imgUrl?: string; doc
 type OutsideDoc = SiteData['outside']['DOCS'][number];
 type SitePage = import('./components/types').Page;
 type ChartInstance = import('chart.js').Chart;
+interface MapSelectionOptions {
+  zoomIn?: boolean;
+  onPopup?(popup: HTMLElement): void;
+}
 interface SiteRoute {
   page: SitePage;
   fromWorkspace?: boolean;
@@ -119,7 +123,7 @@ interface Window {
   openOutsideDocFromGallery(id: number): boolean;
   openOutsideDocSearch(id: number, fromWorkspace?: boolean): boolean;
   openOutsideFromGallery(id: number, year: number | null): void;
-  openOutsideSearchResult(id: number, year: number | null): void;
+  openOutsideSearchResult(id: number, year: number | null): Promise<void>;
   openTimeline2View(view?: string, year?: number | null, origin?: SitePage | "preserve", id?: number): Promise<Window | null | undefined>;
   refreshChatUI(): void;
   refreshDiscourseNavLayout(animate?: boolean): void;
@@ -129,7 +133,7 @@ interface Window {
   restoreGalleryItem(source: string, id: number): Promise<void>;
   scheduleResponsiveCollisionHides(): void;
   selectCmpModule(key: string): void;
-  selectEvent(id: number): void;
+  selectEvent(id: number, options?: MapSelectionOptions): void;
   showPage(page: SitePage, from?: SitePage | "preserve"): void;
   showPhaseView(): void;
   syncOutsideAdaptiveUi?(): void;

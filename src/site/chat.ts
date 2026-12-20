@@ -276,16 +276,8 @@ interface ChatAnchor {
     return /^(no|n|nope|nah|no,? thanks|not now|non ora|no,? grazie|不是|否|不要|不用|不用了|不想|不对|不是这个|不同意|拒绝|拒絕)$/i.test(normalizeSearchText(value).replace(/[。.!！]+$/, ''));
   }
 
-  function jumpToArchiveEvent(eventId: number){
-    if(typeof window._selectEv==='function'){
-      window._selectEv(Number(eventId));
-      return true;
-    }
-    if(typeof window.selectEvent==='function'){
-      window.selectEvent(Number(eventId));
-      return true;
-    }
-    return false;
+  function animateChatJump(){
+    return !isAdaptiveTouchChatLayout() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
 // #endregion
@@ -435,6 +427,15 @@ interface ChatAnchor {
     activeChatJumpHighlight?.classList.remove('chat-jump-highlight');
     el.classList.add('chat-jump-highlight');
     activeChatJumpHighlight=el;
+    if(animateChatJump() && el.matches('.popup-title,.pop-title,.ov-event-row')){
+      // Let the row finish entering before drawing attention to its yellow highlight.
+      const entrance=el.getAnimations().find(animation=>'animationName' in animation && animation.animationName==='rowEnter');
+      const delay=entrance?.effect?.getComputedTiming().endTime;
+      el.animate([
+        {boxShadow:'0 0 0 0 rgba(255,205,64,.6)'},
+        {boxShadow:'0 0 0 12px rgba(255,205,64,0)'}
+      ],{id:'chat-source-pulse',duration:850,delay:typeof delay==='number'?delay:180,easing:'ease-out'});
+    }
   }
 
   function clearChatSourceReturnAnchor(){
@@ -551,17 +552,6 @@ interface ChatAnchor {
     setChatSourceReturnAnchor({workspace:true,getElement:()=>target});
   };
 
-  function attachChatReturnToEventPopup(eventId: number,attempt: number){
-    const title=document.getElementById('ppx-'+eventId)?.parentElement?.querySelector<HTMLElement>('.popup-title');
-    if(title){
-      highlightChatJumpElement(title);
-      setChatSourceReturnAnchor({getElement:()=>title});
-      return;
-    }
-    if(attempt>=36) return;
-    chatSourceReturnRetryTimer=setTimeout(()=>attachChatReturnToEventPopup(eventId,attempt+1),120);
-  }
-
 // #endregion
 
 // #region 05-source-navigation
@@ -617,22 +607,6 @@ interface ChatAnchor {
     chatSourceReturnRetryTimer=setTimeout(()=>{
       attachChatReturnToTimelineEvent(eventId,tries+1);
     },120);
-  }
-
-  function attachChatReturnToOutsideDoc(docIdx: number,attempt: number){
-    const tries=Number(attempt||0);
-    const row=getOutsideDocRow(docIdx);
-    if(row){
-        setChatSourceReturnAnchor({
-        persistHighlight:true,
-        getElement:()=>getOutsideDocRow(docIdx)
-      });
-      return;
-    }
-    if(tries>=40) return;
-    chatSourceReturnRetryTimer=setTimeout(()=>{
-      attachChatReturnToOutsideDoc(docIdx,tries+1);
-    },140);
   }
 
   function clearArchiveInlineHighlight(){
@@ -920,27 +894,23 @@ interface ChatAnchor {
         },currentPage==='timeline2'?240:380);
         return;
       }
-      if(typeof window.showPage==='function'&&currentPage!=='archive'){
-        window.showPage('archive',currentPage);
-      }
-      setTimeout(()=>{
-        jumpToArchiveEvent(Number(locator.eventId));
-      },currentPage==='archive'?70:180);
-      setTimeout(()=>{
-        attachChatReturnToEventPopup(Number(locator.eventId),0);
-      },currentPage==='archive'?180:300);
+      window.selectEvent(Number(locator.eventId),{
+        zoomIn:animateChatJump(),
+        onPopup(popup){
+          const title=popup.querySelector<HTMLElement>('.popup-title');
+          if(title) setChatSourceReturnAnchor({persistHighlight:true,getElement:()=>title});
+        }
+      });
       return;
     }
     if(locator.type==='outside-doc'&&Number.isFinite(Number(locator.docIdx))){
-      if(typeof window.showPage==='function'&&currentPage!=='timeline2'){
-        window.showPage('timeline2',currentPage);
-      }
-      setTimeout(()=>{
-        window.openOutsideSearchResult?.(Number(locator.docIdx),Number(locator.year));
-      },currentPage==='timeline2'?80:180);
-      setTimeout(()=>{
-        attachChatReturnToOutsideDoc(Number(locator.docIdx),0);
-      },currentPage==='timeline2'?220:360);
+      const id=Number(locator.docIdx);
+      const origin=chatSourceReturnState;
+      // openOutsideSearchResult already opens Time. A second page switch cancels its fade.
+      return window.openOutsideSearchResult(id,Number(locator.year)).then(()=>{
+        if(chatSourceReturnState!==origin || getCurrentPageName()!=='timeline2') return;
+        setChatSourceReturnAnchor({persistHighlight:true,getElement:()=>getOutsideDocRow(id)});
+      });
       return;
     }
     const target=findArchiveTarget(source);

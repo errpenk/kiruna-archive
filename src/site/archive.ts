@@ -1067,7 +1067,7 @@ function updateMarkerSelectionVisuals(){
   });
 }
 
-function flashGalleryMapMarker(id: number){
+function flashMapMarker(id: number){
   const marker=leafletMarkers[id];
   const root=marker?.getElement()?.querySelector<HTMLElement>('.map-ev-marker');
   if(!root) return;
@@ -1678,9 +1678,14 @@ function renderCepList(evs: ArchiveEvent[],sel: number | null){
   animateStaggerIn(list.querySelectorAll<HTMLElement>('.cpe-ev'),{axis:'y',distance:10,step:20,duration:220});
 }
 
-function selectEvent(id: number){
+function selectEvent(id: number, {zoomIn=false,onPopup}: MapSelectionOptions={}){
   const ev=EVS.find(e=>e.id===id);if(!ev)return;
   const token=++mapSelectionToken;
+  if(zoomIn && leafletMap){
+    leafletMap.closePopup();
+    // Reset the hidden map before showing it, including on repeat visits to the same event.
+    if(currentPage.value!=='archive') leafletMap.setView(MAP_OVERVIEW_CENTER,MAP_OVERVIEW_ZOOM,{animate:false});
+  }
   activeId=id;
   if(currentPage.value!=='archive')showPage('archive',currentPage.value);
   window.KirunaRoutes.update('archive',{event:id,details:false});
@@ -1694,11 +1699,18 @@ function selectEvent(id: number){
     else renderMarkers();
     const m=leafletMarkers[id];
     if(m){
-      const z=leafletMap.getZoom();
-      leafletMap.flyTo([ev.lat,ev.lng],z,{animate:true,duration:.6});
-      setTimeout(()=>{if(token===mapSelectionToken&&currentPage.value==='archive')m.openPopup();},700);
+      const zoom=leafletMap.getZoom();
+      const duration=zoomIn ? 950 : 600;
+      if(zoomIn) flashMapMarker(id);
+      leafletMap.flyTo([ev.lat,ev.lng],zoomIn ? Math.max(15,zoom) : zoom,{animate:true,duration:duration/1000});
+      setTimeout(()=>{
+        if(token!==mapSelectionToken||currentPage.value!=='archive')return;
+        m.openPopup();
+        const popup=m.getPopup()?.getElement();
+        if(popup) onPopup?.(popup);
+      },duration+100);
     }
-  },50);
+  },zoomIn ? 260 : 50);
 }
 
 window.applyArchiveRoute=async function(state){
@@ -1720,21 +1732,16 @@ window.applyArchiveRoute=async function(state){
   requiredElement(calendar?'pane-cal':'pane-tl').classList.add('pane-visible');
   const ev=EVS.find(ev=>ev.id===state.event);
   if(!ev)return;
-  selectEvent(ev.id);
-  if(state.details){
-    const marker=leafletMarkers[ev.id];
-    marker?.once('popupopen',()=>{
-      if(state.fromWorkspace){
-        const title=marker.getPopup()?.getElement()?.querySelector<HTMLElement>('.popup-title');
-        if(title){
-          title.classList.add('archive-inline-highlight');
-          window.showWorkspaceReturn?.(title);
-        }
-      }
-      const button=document.querySelector<HTMLElement>('.popup-btn');
-      if(button)window._togglePopupDetail('ppx-'+ev.id,button);
-    });
-  }
+  selectEvent(ev.id,{onPopup(popup){
+    if(!state.details)return;
+    const title=popup.querySelector<HTMLElement>('.popup-title');
+    if(state.fromWorkspace && title){
+      title.classList.add('archive-inline-highlight');
+      window.showWorkspaceReturn?.(title);
+    }
+    const button=popup.querySelector<HTMLElement>('.popup-btn');
+    if(button)window._togglePopupDetail('ppx-'+ev.id,button);
+  }});
 };
 
 /* ── Gallery → Map: robust animated open ── */
@@ -1763,7 +1770,7 @@ function openGalleryToMap(id: number){
       leafletMap.setView([ev.lat,ev.lng], startZoom, {animate:false});
       activeId=id;
       updateMarkerSelectionVisuals();
-      flashGalleryMapMarker(id);
+      flashMapMarker(id);
 
       /* Step 5: then fly in smoothly */
       const markerLeadMs=220;
@@ -1809,27 +1816,6 @@ const navToolsEl=document.querySelector<HTMLElement>('#nav .nav-r');
 const navSearchWrapEl=document.querySelector<HTMLElement>('#nav .nav-search-wrap');
 const navSecondaryBadges=document.querySelectorAll<HTMLElement>('#nav .nav-r .nbadge:not(.filled)');
 const workspaceLink=navToolsEl?.querySelector<HTMLAnchorElement>('.workspace-link');
-if(workspaceLink){
-  const showWorkspaceBack=()=>{
-    if(!document.documentElement.classList.contains('phone-nav')) return;
-    // On record links the return arrow lives next to the highlight.
-    if(window.KirunaRoutes.parse(new URL(location.href)).event) return;
-    workspaceLink.classList.remove('nbadge','filled');
-    workspaceLink.classList.add('map-back-pill');
-    workspaceLink.title='Back to Workspace';
-    workspaceLink.setAttribute('aria-label',workspaceLink.title);
-    _setBackLabel(workspaceLink,'Workspace');
-  };
-  if(window.__kirunaFromWorkspace) document.addEventListener('DOMContentLoaded',showWorkspaceBack,{once:true});
-  // Browser Back restores the archive's original referrer, even after visiting Workspace.
-  workspaceLink.addEventListener('click',event=>{
-    if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
-    history.replaceState({...history.state,leftForWorkspace:true},'');
-  });
-  window.addEventListener('pageshow',event=>{
-    if(event.persisted && history.state?.leftForWorkspace) showWorkspaceBack();
-  });
-}
 function setSearchDropdownOpen(open: boolean){
   searchDrop.classList.toggle('open',!!open);
 }
@@ -1853,7 +1839,7 @@ async function openOutsideDoc(docIdx: number, year: number | null, fromGallery: 
   });
 }
 function openOutsideSearchResult(docIdx: number, year: number | null){
-  openOutsideDoc(docIdx, year, false);
+  return openOutsideDoc(docIdx, year, false);
 }
 window.openOutsideSearchResult=openOutsideSearchResult;
 window.getOutsideSearchWindow=getOutsideSearchWindow;

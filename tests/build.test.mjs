@@ -43,13 +43,12 @@ test('archive entry only requests the opening video and animation on a fresh vis
   assert.doesNotMatch(html, /<video[^>]+\ssrc=|<script[^>]+\/intro\.js|How the records were counted/);
   const loader = await readFile(new URL('../public/js/generated/loading.js', import.meta.url), 'utf8');
   const origin = 'https://archive.test';
-  for (const [type, referrer, play, backToWorkspace = false, state = null] of [
+  for (const [type, referrer, play, fromWorkspace = false] of [
     ['navigate', '', true],
     ['navigate', 'https://external.test/workspace', true],
     ['navigate', origin + '/workspace-notes', true],
     ['navigate', origin + '/workspace', false, true],
     ['navigate', origin + '/workspace/?tab=1', false, true],
-    ['back_forward', '', false, true, {leftForWorkspace:true}],
     ['back_forward', '', false],
     ['reload', '', false]
   ]) {
@@ -60,10 +59,10 @@ test('archive entry only requests the opening video and animation on a fresh vis
       referrer, getElementById:()=>({remove(){removed=true;}}), querySelector:()=>video,
       createElement:()=>({}), body:{classList:{add(){}}, append(script){requests.push(script.src);}}
     };
-    const window = {history:{state}};
+    const window = {};
     vm.runInNewContext(loader, {document, location:{origin}, window, URL,
       performance:{getEntriesByType:()=>[{type}]}});
-    assert.equal(window.__kirunaFromWorkspace, backToWorkspace);
+    assert.equal(window.__kirunaFromWorkspace, fromWorkspace);
     assert.equal(window.__kirunaSkipIntro, !play);
     assert.equal(removed, !play);
     assert.equal(video.src, play ? 'intro.mov' : undefined);

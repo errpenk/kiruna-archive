@@ -2,8 +2,7 @@
   const navigation = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type;
   const from = document.referrer ? new URL(document.referrer) : null;
   const returning = navigation === 'reload' || navigation === 'back_forward';
-  window.__kirunaFromWorkspace = (from?.origin === location.origin && /^\/workspace\/?$/.test(from.pathname))
-    || (returning && window.history.state?.leftForWorkspace === true);
+  window.__kirunaFromWorkspace = from?.origin === location.origin && /^\/workspace\/?$/.test(from.pathname);
   window.__kirunaSkipIntro = window.__kirunaFromWorkspace || returning;
   // Keep the home page and the default Inside timeline out of the first paint.
   if (window.__kirunaFromWorkspace && location.pathname?.startsWith('/time/outside/')) {

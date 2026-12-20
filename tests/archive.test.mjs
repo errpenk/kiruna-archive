@@ -12,6 +12,44 @@ import vm from "node:vm";
 import { loadArchiveChunks } from "../server/archive.js";
 import { createArchiveIndex, searchArchiveIndex, archiveSourceFromHit, archiveExcerpts, localizeForQuestion, extractQuestionYears, selectArchiveExcerpt, isLocatableArchiveSource } from "../lib/archive-search.mjs";
 
+test("chat lets each map open once and attaches the return control to the requested record",async()=>{
+  let page='chat', mobile=false, reduced=false;
+  const calls=[], anchors=[];
+  const context={
+    state:{panelOpen:false},chatSourceReturnState:null,
+    getCurrentPageName:()=>page, isAdaptiveTouchChatLayout:()=>mobile,
+    clearChatSourceReturnAnchor(){}, setChatSourceReturnAnchor:anchor=>anchors.push(anchor.getElement()),
+    getOutsideDocRow:id=>'row-'+id,
+    window:{
+      matchMedia:()=>({matches:reduced}),
+      showPage(){assert.fail('Extra navigation interrupts the map transition');},
+      selectEvent(id,options){
+        calls.push([id,options.zoomIn]);
+        options.onPopup({querySelector:()=> 'title-'+id});
+      },
+      async openOutsideSearchResult(id,year){
+        calls.push([id,year]);
+        await Promise.resolve();
+        page='timeline2';
+      }
+    }
+  };
+  for(const name of ['02-search-tokens','06-source-highlights']){
+    vm.runInNewContext(await section('chat',name),context);
+  }
+  const inside={locator:{type:'event',pageId:'page-archive',eventId:1}};
+  context.navigateToArchiveSource(inside);
+  mobile=true;
+  context.navigateToArchiveSource(inside);
+  mobile=false;
+  reduced=true;
+  context.navigateToArchiveSource(inside);
+  reduced=false;
+  await context.navigateToArchiveSource({locator:{type:'outside-doc',docIdx:46,year:2014}});
+  assert.deepEqual(calls,[[1,true],[1,false],[1,false],[46,2014]]);
+  assert.deepEqual(anchors,['title-1','title-1','title-1','row-46']);
+});
+
 test("chat uses AI with archive links, falls back to local excerpts on failure and asks before opening Google", async()=>{
   let healthChecks=0, indexLoads=0;
   const requests=[];
