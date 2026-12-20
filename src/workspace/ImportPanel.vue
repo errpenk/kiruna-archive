@@ -26,14 +26,14 @@ function select(files?: FileList | null) {
     <h2>{{ selection || 'Drop CSV / XLSX here' }}</h2>
     <div v-if="!selection" class="drop-instructions">
       <template v-if="catalogue">
-        <p>Each row needs a name and a year. <span>Use a year from 1800 to 2199.</span></p>
+        <p>Each row needs a name and a year.</p>
         <p>Include latitude and longitude for Inside Map. <span>Leave both blank for Outside Map.</span></p>
       </template>
       <template v-else>
-        <p>Include one text column with any name. <span>Put each post or comment on its own row.</span></p>
+        <p>Include one text column with a name of your choice. Put each post or comment on its own row.</p>
         <p>The server processes your file in memory. <span>It does not save your file or results.</span></p>
       </template>
-      <p>Up to 2 MiB and 2,000 rows per import · First worksheet only</p>
+      <p>Up to 2 MiB and 2,000 rows.</p>
     </div>
     <input hidden ref="input" type="file" accept=".csv,.xlsx" :multiple="catalogue" @change="select(input?.files)">
     <div class="drop-actions">

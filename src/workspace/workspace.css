@@ -95,6 +95,7 @@ small { font-size:var(--text-small); line-height:1.4; color:var(--quiet); text-t
 .drop-instructions { container-type:inline-size; display:grid; gap:5px; color:var(--quiet); font-size:var(--text-nav); line-height:1.65 }
 .drop-instructions p { text-wrap:balance }
 @container (max-width:40em) {
+  .drop-instructions p:first-child { min-height:2lh; display:grid; align-content:center }
   .drop-instructions span { display:block }
 }
 .drop h2,.empty h2 { margin:10px 0 }
