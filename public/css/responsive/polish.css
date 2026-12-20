@@ -15,8 +15,7 @@
 .cp-back{ display:inline-flex; align-items:center; gap:6px; }
 .cp-back svg,
 .cp-back .back-geom-symbol{ flex-shrink:0; }
-#chat-source-return-btn svg,
-#chat-source-return-btn .back-geom-symbol{ display:block; }
+#chat-source-return-btn svg{ display:block; pointer-events:none; }
 .back-geom-symbol{
   display:inline-flex;
   align-items:center;
@@ -33,7 +32,6 @@
 .chat-page-back .back-geom-symbol,
 .tlp-back .back-geom-symbol,
 .cp-back .back-geom-symbol{ font-size:14px; }
-#chat-source-return-btn .back-geom-symbol{ font-size:18px; }
 
 /* ── Tablet (768–1024px): targeted fixes ── */
 @media(min-width:640px) and (max-width:1024px){

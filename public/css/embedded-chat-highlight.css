@@ -27,14 +27,9 @@
   70%{box-shadow:0 0 0 14px rgba(255,205,64,0);background:#fff6c7}
   100%{box-shadow:0 0 0 0 rgba(255,205,64,0);background:#fff1a8}
 }
-/* Outside-doc chat highlight */
-.ov-event-row.chat-outside-highlight{
-  background:rgba(255,241,168,.55)!important;
-  outline:2px solid rgba(255,205,64,.95)!important;
-  outline-offset:2px!important;
-  box-shadow:0 0 0 8px rgba(255,241,168,.36)!important;
-  transition:background .26s ease,box-shadow .26s ease,outline-color .26s ease;
-}
+.chat-jump-highlight{background:#fff1a8!important;border-radius:6px}
+.ov-event-row.with-source-return{width:calc(100% - 44px)}
+.pop-title.with-source-return{margin-inline-end:44px;min-height:34px;display:flex;align-items:center}
 /* Timeline text/detail col highlight */
 .txt-col.archive-locate-flash,
 .dtl-col.archive-locate-flash{

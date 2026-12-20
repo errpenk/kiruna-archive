@@ -92,18 +92,6 @@ html.embedded-phone .cpevs-panel::after{
   z-index:6!important;
 }
 
-#chat-source-return-btn .chat-source-return-touch{
-  display:none!important;
-}
-
-html:is(.phone-app,.tablet-app) #chat-source-return-btn .chat-source-return-desktop{
-  display:none!important;
-}
-
-html:is(.phone-app,.tablet-app) #chat-source-return-btn .chat-source-return-touch{
-  display:block!important;
-}
-
 html:is(.phone-app,.tablet-app) #page-discourse .dc-ptab{
   border-bottom-color:transparent!important;
 }

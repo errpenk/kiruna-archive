@@ -2323,6 +2323,7 @@ function openPopover(ev: ArchiveEvent){
   hero.removeAttribute('style');
   hero.style.cssText = archiveImageBackground('inside', ev.id);
   requiredElement('pop-yr').textContent = formatEventDate(ev);
+  pop.dataset.eventId=String(ev.id);
   requiredElement('pop-title').textContent = ev.title;
   requiredElement('pop-desc').textContent = ev.desc;
   requiredElement('pop-loc').textContent = '◉ ' + ev.loc;

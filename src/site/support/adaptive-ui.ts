@@ -116,7 +116,9 @@
   window.isTabletAppMode = isTabletAppMode;
   window.applyAdaptiveAppMode = applyAdaptiveAppMode;
 
+  // Set the navigation layout before the browser parses #nav. Bind frames once they exist.
   applyAdaptiveAppMode();
+  document.addEventListener('DOMContentLoaded',applyAdaptiveAppMode,{once:true});
   window.addEventListener('resize', ()=>requestAnimationFrame(applyAdaptiveAppMode), {passive:true});
   window.addEventListener('orientationchange', ()=>requestAnimationFrame(applyAdaptiveAppMode), {passive:true});
   window.addEventListener('pageshow', applyAdaptiveAppMode, {passive:true});
@@ -146,7 +148,7 @@
 })();
 
 /* Mobile map search bar — phone-app only, wired to existing window.EVS/window.CL/window.selectEvent */
-(function(){
+document.addEventListener('DOMContentLoaded',()=>{
   var inp = (document.getElementById('mobile-map-search-input') as HTMLInputElement);
   const results = document.getElementById('mobile-map-search-results');
   if(!inp || !results) return;
@@ -182,4 +184,4 @@
   inp.addEventListener('blur', function(){
     setTimeout(function(){ res.innerHTML = ''; }, 200);
   });
-})();
+},{once:true});

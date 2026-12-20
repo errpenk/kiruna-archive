@@ -337,7 +337,7 @@ html:not(.phone-app):not(.tablet-app) .chat-source-rail-empty{background:#f8f8fa
   width:100%;text-align:left;cursor:pointer;font-family:var(--font-text);
 }
 #chat-source-return-btn{
-  position:fixed;left:0;top:0;z-index:1200;
+  position:fixed;left:0;top:0;z-index:9808;
   width:34px;height:34px;padding:0;
   display:inline-flex;align-items:center;justify-content:center;
   border-radius:999px;
@@ -360,6 +360,10 @@ html:not(.phone-app):not(.tablet-app) .chat-source-rail-empty{background:#f8f8fa
   opacity:1;
 }
 #chat-source-return-btn:active{transform:scale(1.06)}
+.popup-title.with-source-return{margin-inline-end:44px;min-height:34px;display:flex;align-items:center}
+mark.archive-inline-highlight{margin-inline-end:48px}
+mark.archive-inline-highlight::after{content:"";line-height:max(1.3em,36px)}
+body:has(#chat-source-return-btn:not([hidden])) .map-back-pill.returns-to-chat{display:none!important}
 .archive-locate-flash{
   animation:archiveLocateFlash 1.6s cubic-bezier(.22,1,.36,1);
 }

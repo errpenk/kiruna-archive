@@ -33,6 +33,17 @@
 <link rel="stylesheet" href="./css/adaptive/compare.css">
 <link rel="stylesheet" href="./css/adaptive/tablet-polish.css">
 <link rel="stylesheet" href="./css/adaptive/final.css">
+<link rel="stylesheet" href="./css/chat/base.css">
+<link rel="stylesheet" href="./css/chat/fab.css">
+<link rel="stylesheet" href="./css/chat/panel.css">
+<link rel="stylesheet" href="./css/chat/guide.css">
+<link rel="stylesheet" href="./css/mobile-layout.css" id="mobile-layout-fixes">
+<link rel="stylesheet" href="./css/gallery/base.css">
+<link rel="stylesheet" href="./css/responsive/polish.css">
+<link rel="stylesheet" href="./css/responsive/calendar.css">
+<link rel="stylesheet" href="./css/responsive/device.css">
+<link rel="stylesheet" href="./css/responsive/calendar-final.css">
+<link rel="stylesheet" href="./css/calendar-grid.css">
 </head>
 <body>
 <div id="mobile-intro" aria-hidden="true">
@@ -59,6 +70,7 @@
   </div>
 </div>
 <script src="./js/generated/loading.js"></script>
+<script src="./js/generated/adaptive-ui.js"></script>
 <div id="shell">
   <div id="nav">
     <div class="logo" id="logo-btn" aria-label="Kiruna Archive">
@@ -939,13 +951,11 @@
     </div>
   </div>
 </div>
-<button id="chat-source-return-btn" type="button" hidden aria-label="Back to chat" title="Back to chat"><span class="chat-source-return-desktop back-geom-symbol icon-return" aria-hidden="true"></span><svg class="chat-source-return-touch" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0" aria-hidden="true"><path d="M8.5 2.5L4 7L8.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<script defer src="./js/generated/adaptive-ui.js"></script>
-<link rel="stylesheet" href="./css/chat/base.css">
-<link rel="stylesheet" href="./css/chat/fab.css">
-<link rel="stylesheet" href="./css/chat/panel.css">
-<link rel="stylesheet" href="./css/chat/guide.css">
-<link rel="stylesheet" href="./css/mobile-layout.css" id="mobile-layout-fixes">
+<button id="chat-source-return-btn" type="button" hidden aria-label="Back to chat" title="Back to chat">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m9 4-6 6 6 6M3 10h12a6 6 0 0 1 6 6v4"/>
+  </svg>
+</button>
 <button id="chat-fab" type="button" aria-label="Open chat" title="Open chat"><span class="chat-fab-status" aria-hidden="true"></span></button>
 <aside id="chat-welcome" aria-label="Chat introduction" hidden>
   <div class="chat-welcome-card">
@@ -981,14 +991,6 @@
   </form>
 </div>
 <script type="module" src="./js/generated/chat.js"></script>
-
-<link rel="stylesheet" href="./css/gallery/base.css">
-<link rel="stylesheet" href="./css/responsive/polish.css">
-<link rel="stylesheet" href="./css/responsive/calendar.css">
-<link rel="stylesheet" href="./css/responsive/device.css">
-<link rel="stylesheet" href="./css/responsive/calendar-final.css">
-<link rel="stylesheet" href="./css/calendar-grid.css">
-
 <script type="module" src="./js/generated/gallery.js"></script>
 <script defer src="./js/generated/startup.js"></script>
 </body>

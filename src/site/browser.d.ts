@@ -92,6 +92,7 @@ interface Window {
   buildGallery(): Promise<void>;
   chatOriginPage: SitePage | null;
   clearChatSourceReturnAnchor(): void;
+  showWorkspaceReturn(target: HTMLElement): void;
   closeCmpFullscreen(): void;
   closeComparePanel(opts?: {immediate?: boolean}): void;
   closeFloatingChatPanel(): void;

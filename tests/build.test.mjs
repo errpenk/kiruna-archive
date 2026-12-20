@@ -71,6 +71,14 @@ test('archive entry only requests the opening video and animation on a fresh vis
   }
 });
 
+test('phone layout is applied before the navigation renders and the source return icon is SVG', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const beforeNav = html.slice(0,html.indexOf('<div id="nav">'));
+  assert.match(beforeNav, /<script src="\.\/js\/generated\/adaptive-ui\.js"><\/script>/);
+  assert.doesNotMatch(html.split('</head>')[1], /<link rel="stylesheet"/);
+  assert.match(html, /<button id="chat-source-return-btn"[^>]*>\s*<svg[^>]*aria-hidden="true"[^>]*>\s*<path/);
+});
+
 test('only the initial Workspace record opens with direct positioning and a highlight', async () => {
   const routes = await readFile(new URL('../public/js/generated/routes.js', import.meta.url), 'utf8');
   const visits = [];

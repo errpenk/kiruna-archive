@@ -20,11 +20,9 @@ interface ChatState {
   welcomeDismissed: boolean;
 }
 interface ChatAnchor {
-  prefer: string;
-  element?: HTMLElement;
+  workspace?: boolean;
   persistHighlight?: boolean;
-  getElement?(): HTMLElement | null;
-  getRect?(el: HTMLElement): DOMRect;
+  getElement(): HTMLElement | null;
 }
 
 // #region 01-state
@@ -177,8 +175,8 @@ interface ChatAnchor {
   let activeArchiveInlineHighlightKey='';
   let chatSourceReturnAnchor: ChatAnchor | null = null;
   let activeChatJumpHighlight: HTMLElement | null = null;
+  let returnTarget: HTMLElement | null = null;
   let chatSourceReturnRetryTimer: ReturnType<typeof setTimeout> | null = null;
-  let outsideDocFlashTimers: ReturnType<typeof setTimeout>[]=[];
   let archiveHighlightRefreshToken=0;
   let archiveHighlightRefreshTimers: ReturnType<typeof setTimeout>[]=[];
   function loadTurns(): ChatTurn[]{
@@ -432,38 +430,9 @@ interface ChatAnchor {
     return rect;
   }
 
-  function getChatSourceReturnAnchorElement(): HTMLElement | null {
-    if(!chatSourceReturnAnchor) return null;
-    try{
-      const el=typeof chatSourceReturnAnchor.getElement==='function'
-        ? chatSourceReturnAnchor.getElement()
-        : chatSourceReturnAnchor.element||null;
-      return el&&el.isConnected?el:null;
-    }catch(e){
-      return null;
-    }
-  }
-
-  function getChatSourceReturnAnchorRect(anchorEl: HTMLElement){
-    if(chatSourceReturnAnchor&&typeof chatSourceReturnAnchor.getRect==='function'){
-      try{
-        const customRect=chatSourceReturnAnchor.getRect(anchorEl);
-        if(customRect) return customRect;
-      }catch(e){}
-    }
-    return resolveElementViewportRect(anchorEl);
-  }
-
   function highlightChatJumpElement(el: HTMLElement){
-    if(!el||activeChatJumpHighlight===el) return;
+    if(activeChatJumpHighlight===el) return;
     activeChatJumpHighlight?.classList.remove('chat-jump-highlight');
-    const doc=el.ownerDocument;
-    if(doc!==document&&!doc.getElementById('chat-jump-highlight-style')){
-      const style=doc.createElement('style');
-      style.id='chat-jump-highlight-style';
-      style.textContent='.chat-jump-highlight,.pop-title.chat-jump-highlight + .pop-desc{background:#fff1a8!important;border-radius:6px!important}';
-      doc.head.appendChild(style);
-    }
     el.classList.add('chat-jump-highlight');
     activeChatJumpHighlight=el;
   }
@@ -471,10 +440,12 @@ interface ChatAnchor {
   function clearChatSourceReturnAnchor(){
     clearChatSourceReturnRetry();
     _stopChatReturnTrackingLoop();
-    clearOutsideDocFlashTimers();
     activeChatJumpHighlight?.classList.remove('chat-jump-highlight');
     activeChatJumpHighlight=null;
+    returnTarget?.classList.remove('with-source-return');
+    returnTarget=null;
     chatSourceReturnAnchor=null;
+    resetArchiveHighlightSession();
     if(!els.sourceReturnBtn) return;
     els.sourceReturnBtn.hidden=true;
     els.sourceReturnBtn.style.left='';
@@ -482,60 +453,58 @@ interface ChatAnchor {
   }
 
   function positionChatSourceReturnButton(){
-    if(!els.sourceReturnBtn||!chatSourceReturnAnchor) return;
-    const anchorEl=getChatSourceReturnAnchorElement();
-    // No anchor element → hide immediately (no fallback to last position)
-    if(!anchorEl){
-      els.sourceReturnBtn.hidden=true;
+    const button=els.sourceReturnBtn;
+    if(!button || !chatSourceReturnAnchor) return;
+    const target=chatSourceReturnAnchor.getElement();
+    if(!target?.isConnected){
+      clearChatSourceReturnAnchor();
       return;
     }
-    if(chatSourceReturnAnchor.persistHighlight&&activeChatJumpHighlight!==anchorEl){
-      highlightChatJumpElement(anchorEl);
-    }
-    const anchorPage=anchorEl?.closest<HTMLElement>('.page');
-    if(anchorPage&&anchorPage.classList.contains('off')){
-      els.sourceReturnBtn.hidden=true;
+    const mobile=document.documentElement.classList.contains('phone-nav');
+    if(chatSourceReturnAnchor.workspace && !mobile){
+      target.classList.remove('with-source-return');
+      button.hidden=true;
       return;
     }
-    const rect=getChatSourceReturnAnchorRect(anchorEl);
-    if(!rect){
-      els.sourceReturnBtn.hidden=true;
-      return;
+    if(chatSourceReturnAnchor.persistHighlight) highlightChatJumpElement(target);
+    if(returnTarget!==target){
+      returnTarget?.classList.remove('with-source-return');
+      returnTarget=target;
     }
-    const btnRect=els.sourceReturnBtn.getBoundingClientRect();
-    const btnWidth=btnRect.width||34;
-    const btnHeight=btnRect.height||34;
-    // Hide button if anchor is scrolled completely out of viewport
+    const reserve=target.matches('.popup-title,.pop-title,.ov-event-row');
+    if(reserve && !target.classList.contains('with-source-return')) target.classList.add('with-source-return');
+
+    // Keep the fixed control within the visible part of nested frames and scroll panels.
+    // Inline highlights can wrap. The trailing margin belongs to the last line.
+    const lines=target===activeArchiveInlineHighlight ? target.getClientRects() : null;
+    const rect=lines?.length ? lines[lines.length-1] : resolveElementViewportRect(target);
+    const panel=target.closest<HTMLElement>('.overview-panel,.pop-card,.leaflet-popup-content');
+    const clip=panel && resolveElementViewportRect(panel);
     const vw=window.innerWidth, vh=window.innerHeight;
-    if(rect.bottom<0||rect.top>vh||rect.right<0||rect.left>vw){
-      els.sourceReturnBtn.hidden=true;
+    const pad=6;
+    const minTop=Math.max(document.getElementById('nav')?.getBoundingClientRect().bottom||0,clip?.top||0)+pad;
+    const maxBottom=Math.min(vh,clip?.bottom??vh)-pad;
+    if(state.panelOpen || !rect || !rect.width || !rect.height || rect.bottom<=minTop || rect.top>=maxBottom ||
+       rect.right<=0 || rect.left>=vw || target.closest('.page.off') ||
+       target.ownerDocument.defaultView?.getComputedStyle(target).visibility==='hidden' ||
+       (target.closest('#overview-panel') && !target.ownerDocument.defaultView?.frameElement?.closest('.visible'))){
+      button.hidden=true;
       return;
     }
-    els.sourceReturnBtn.hidden=false;
-
-    const textBlock=anchorEl.closest<HTMLElement>('.pop-card,.leaflet-popup-content-wrapper,p,h1,h2,h3,h4,li,blockquote');
-    const context=textBlock&&textBlock!==anchorEl
-      ? resolveElementViewportRect(textBlock)||rect
-      : rect;
-    const pad=12;
-    const minTop=(document.getElementById('nav')?.getBoundingClientRect().bottom||0)+pad;
-    const midY=rect.top+rect.height/2-btnHeight/2;
-    const midX=rect.left+rect.width/2-btnWidth/2;
-    const candidates=[
-      [context.right+pad,midY],
-      [context.left-pad-btnWidth,midY],
-      [midX,context.top-pad-btnHeight],
-      [midX,context.bottom+pad]
-    ];
-    const [left,top]=candidates.find(([x,y])=>
-      x>=pad&&x+btnWidth<=vw-pad&&y>=minTop&&y+btnHeight<=vh-pad
-    )||[
-      clamp(midX,pad,Math.max(pad,vw-btnWidth-pad)),
-      clamp(context.top-pad-btnHeight,minTop,Math.max(minTop,vh-btnHeight-pad))
-    ];
-
-    els.sourceReturnBtn.style.left=Math.round(left)+'px';
-    els.sourceReturnBtn.style.top=Math.round(top)+'px';
+    button.hidden=false;
+    const width=button.offsetWidth, height=button.offsetHeight;
+    const middle=(Math.max(minTop,rect.top)+Math.min(maxBottom,rect.bottom)-height)/2;
+    const y=clamp(middle,minTop,maxBottom-height);
+    const x=clamp(rect.right-width,pad,vw-width-pad);
+    const sides=[[rect.right+8,y],[rect.left-8-width,y]];
+    const ends=[[x,rect.top-height-8],[x,rect.bottom+8]];
+    const candidates=target===activeArchiveContainerHighlight ? [...ends,...sides] : [...sides,...ends];
+    const [left,top]=candidates.find(([a,b])=>
+      a>=pad && a+width<=vw-pad && b>=minTop && b+height<=maxBottom
+    )||[x,clamp(rect.top-height/2,minTop,maxBottom-height)];
+    const nextLeft=Math.round(left)+'px', nextTop=Math.round(top)+'px';
+    if(button.style.left!==nextLeft) button.style.left=nextLeft;
+    if(button.style.top!==nextTop) button.style.top=nextTop;
   }
 
   // ── Continuous rAF tracking loop ──────────────────────────────────────────
@@ -568,32 +537,29 @@ interface ChatAnchor {
 
   function setChatSourceReturnAnchor(nextAnchor: ChatAnchor){
     clearChatSourceReturnRetry();
-    _stopChatReturnTrackingLoop();
-    chatSourceReturnAnchor=nextAnchor||null;
+    chatSourceReturnAnchor=nextAnchor;
     if(!els.sourceReturnBtn) return;
-    if(!chatSourceReturnAnchor){
-      clearChatSourceReturnAnchor();
-      return;
-    }
-    els.sourceReturnBtn.hidden=false;
-    _startChatReturnTrackingLoop();
+    const label=nextAnchor.workspace?'Back to Workspace':'Back to chat';
+    els.sourceReturnBtn.title=label;
+    els.sourceReturnBtn.setAttribute('aria-label',label);
+    positionChatSourceReturnButton();
+    if(chatSourceReturnAnchor) _startChatReturnTrackingLoop();
   }
 
-  function attachChatReturnToEventPopup(attempt: number){
-    const tries=Number(attempt||0);
-    const popupEl=document.querySelector<HTMLElement>('#leaflet-map .leaflet-popup-content-wrapper')||document.querySelector<HTMLElement>('#leaflet-map .leaflet-popup-content');
-    if(popupEl){
-      highlightChatJumpElement(popupEl);
-      setChatSourceReturnAnchor({
-        prefer:'event',
-        getElement:()=>document.querySelector<HTMLElement>('#leaflet-map .leaflet-popup-content-wrapper')||document.querySelector<HTMLElement>('#leaflet-map .leaflet-popup-content')
-      });
+  window.showWorkspaceReturn=target=>{
+    if(!document.documentElement.classList.contains('phone-nav')) return;
+    setChatSourceReturnAnchor({workspace:true,getElement:()=>target});
+  };
+
+  function attachChatReturnToEventPopup(eventId: number,attempt: number){
+    const title=document.getElementById('ppx-'+eventId)?.parentElement?.querySelector<HTMLElement>('.popup-title');
+    if(title){
+      highlightChatJumpElement(title);
+      setChatSourceReturnAnchor({getElement:()=>title});
       return;
     }
-    if(tries>=36) return;
-    chatSourceReturnRetryTimer=setTimeout(()=>{
-      attachChatReturnToEventPopup(tries+1);
-    },120);
+    if(attempt>=36) return;
+    chatSourceReturnRetryTimer=setTimeout(()=>attachChatReturnToEventPopup(eventId,attempt+1),120);
   }
 
 // #endregion
@@ -630,7 +596,7 @@ interface ChatAnchor {
 
   function getTimelineEventHighlight(eventId: number){
     const tlDoc=getTimelineFrameWindow()?.document;
-    const popupTitle=tlDoc?.querySelector<HTMLElement>('#popover.show #pop-title');
+    const popupTitle=tlDoc?.querySelector<HTMLElement>('#popover.show[data-event-id="'+eventId+'"] #pop-title');
     if(popupTitle) return popupTitle;
     const anchor=getTimelineEventAnchor(eventId);
     return anchor?.querySelector<HTMLElement>('.txt-title,.dtl-card')||anchor;
@@ -642,7 +608,6 @@ interface ChatAnchor {
     if(anchor){
       highlightChatJumpElement(anchor);
       setChatSourceReturnAnchor({
-        prefer:'text',
         persistHighlight:true,
         getElement:()=>getTimelineEventHighlight(eventId)
       });
@@ -654,31 +619,12 @@ interface ChatAnchor {
     },120);
   }
 
-  function flashOutsideDocRow(row: HTMLElement){
-    if(!row) return;
-    highlightChatJumpElement(row);
-  }
-
-  function clearOutsideDocFlashTimers(){
-    outsideDocFlashTimers.forEach(timer=>clearTimeout(timer));
-    outsideDocFlashTimers=[];
-  }
-
   function attachChatReturnToOutsideDoc(docIdx: number,attempt: number){
     const tries=Number(attempt||0);
     const row=getOutsideDocRow(docIdx);
     if(row){
-      clearOutsideDocFlashTimers();
-      flashOutsideDocRow(row);
-      [160,420,880,1480].forEach(delay=>{
-        const timer=setTimeout(()=>{
-          const currentRow=getOutsideDocRow(docIdx);
-          if(currentRow) flashOutsideDocRow(currentRow);
-        },delay);
-        outsideDocFlashTimers.push(timer);
-      });
-      setChatSourceReturnAnchor({
-        prefer:'text',
+        setChatSourceReturnAnchor({
+        persistHighlight:true,
         getElement:()=>getOutsideDocRow(docIdx)
       });
       return;
@@ -876,7 +822,6 @@ interface ChatAnchor {
       });
     }
     setChatSourceReturnAnchor({
-      prefer:'text',
       getElement:()=>getActiveArchiveAnchorForSource(source)
     });
     if(options?.flash&&source?.locator?.type!=='text') highlightChatJumpElement(resolved);
@@ -942,7 +887,6 @@ interface ChatAnchor {
     const next=chatSourceReturnState;
     chatSourceReturnState=null;
     clearChatSourceReturnAnchor();
-    resetArchiveHighlightSession();
     if(next.view==='widget'){
       if(typeof window.showPage==='function'&&next.page&&getCurrentPageName()!==next.page){
         window.showPage(next.page);
@@ -961,7 +905,6 @@ interface ChatAnchor {
     const locator=source?.locator||{};
     const currentPage=getCurrentPageName();
     const fallbackChatOrigin=window.chatOriginPage || 'home';
-    resetArchiveHighlightSession();
     clearChatSourceReturnAnchor();
     chatSourceReturnState=state.panelOpen
       ? {view:'widget',page:currentPage}
@@ -984,7 +927,7 @@ interface ChatAnchor {
         jumpToArchiveEvent(Number(locator.eventId));
       },currentPage==='archive'?70:180);
       setTimeout(()=>{
-        attachChatReturnToEventPopup(0);
+        attachChatReturnToEventPopup(Number(locator.eventId),0);
       },currentPage==='archive'?180:300);
       return;
     }
@@ -1740,25 +1683,12 @@ interface ChatAnchor {
     dismissWelcome();
     window.showPage?.('archive',getCurrentPageName());
   });
-  if(els.sourceReturnBtn){
-    els.sourceReturnBtn.addEventListener('click',restoreChatSourceView);
-  }
-  // Dismiss back button when clicking anywhere outside it
-  // Note: clicks inside iframes don't bubble to parent document,
-  // so we also listen to window blur (fired when an iframe steals focus)
-  document.addEventListener('click',event=>{
-    if(!els.sourceReturnBtn||els.sourceReturnBtn.hidden) return;
-    if(els.sourceReturnBtn.contains(event.target as Node)) return;
-    clearChatSourceReturnAnchor();
-  },{capture:false});
-  // When focus moves into an iframe (e.g. timeline2), window loses focus → dismiss button
-  window.addEventListener('blur',()=>{
-    if(!els.sourceReturnBtn||els.sourceReturnBtn.hidden) return;
-    // Small delay to distinguish tab-switch from iframe click
-    setTimeout(()=>{
-      if(!els.sourceReturnBtn||els.sourceReturnBtn.hidden) return;
-      clearChatSourceReturnAnchor();
-    },80);
+  els.sourceReturnBtn?.addEventListener('click',()=>{
+    if(chatSourceReturnAnchor?.workspace){
+      document.querySelector<HTMLAnchorElement>('.workspace-link')?.click();
+    }else{
+      restoreChatSourceView();
+    }
   });
   els.panelOpenPage.addEventListener('click',()=>{
     acknowledgeChatFabNotice();

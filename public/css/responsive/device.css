@@ -518,6 +518,7 @@ html.compact-nav #nav .nav-tabs {
 html.compact-nav:not(.phone-app):not(.tablet-app) .ntab { height:42px }
 
 /* Phones keep the logo, tabs and workspace arrow in one row. */
+html.phone-nav #nav:has(.nav-tabs:empty) { visibility:hidden }
 html.phone-nav #shell #nav {
   grid-template-columns:auto minmax(0,1fr) auto!important;
   gap:clamp(5px,2vw,12px)!important;

@@ -949,7 +949,10 @@ import FieldOptions from './components/FieldOptions.vue';
       const positionRow = () => {
         const panel = document.getElementById("overview-panel");
         const row = panel ? panel.querySelector<HTMLElement>(`[data-doc-idx="${target.idx}"]`) : null;
-        if (row) row.scrollIntoView({ block: "center", behavior: fromWorkspace ? "instant" : "smooth" });
+        if (row) {
+          if (fromWorkspace) window.parent.parent.showWorkspaceReturn?.(row);
+          row.scrollIntoView({ block: "center", behavior: fromWorkspace ? "instant" : "smooth" });
+        }
       };
       if (fromWorkspace) positionRow();
       else requestAnimationFrame(positionRow);

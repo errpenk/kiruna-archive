@@ -277,6 +277,7 @@ function _usesTouchBackUi(){
     || document.documentElement.classList.contains('tablet-app');
 }
 function _setBackLabel(btn: HTMLElement, label: string, opts: {chatReturn?: boolean} = {}){
+  btn.classList.toggle('returns-to-chat',!!opts.chatReturn);
   const symbol = opts?.chatReturn && !_usesTouchBackUi() ? _CHAT_RETURN_SYMBOL : _BACK_ARROW_SVG;
   btn.innerHTML = symbol + '<span style="vertical-align:middle">' + label + '</span>';
 }
@@ -1724,7 +1725,11 @@ window.applyArchiveRoute=async function(state){
     const marker=leafletMarkers[ev.id];
     marker?.once('popupopen',()=>{
       if(state.fromWorkspace){
-        marker.getPopup()?.getElement()?.querySelector('.popup-title')?.classList.add('archive-inline-highlight');
+        const title=marker.getPopup()?.getElement()?.querySelector<HTMLElement>('.popup-title');
+        if(title){
+          title.classList.add('archive-inline-highlight');
+          window.showWorkspaceReturn?.(title);
+        }
       }
       const button=document.querySelector<HTMLElement>('.popup-btn');
       if(button)window._togglePopupDetail('ppx-'+ev.id,button);
@@ -1807,6 +1812,8 @@ const workspaceLink=navToolsEl?.querySelector<HTMLAnchorElement>('.workspace-lin
 if(workspaceLink){
   const showWorkspaceBack=()=>{
     if(!document.documentElement.classList.contains('phone-nav')) return;
+    // On record links the return arrow lives next to the highlight.
+    if(window.KirunaRoutes.parse(new URL(location.href)).event) return;
     workspaceLink.classList.remove('nbadge','filled');
     workspaceLink.classList.add('map-back-pill');
     workspaceLink.title='Back to Workspace';
