@@ -41,21 +41,34 @@ class ResearchTest(unittest.TestCase):
         self.assertTrue(all(r["analysis_status"] == "Translated" and r["translation"] for r in rows))
 
     def test_translation_rejected_or_unavailable(self):
-        def fake(items, results):
+        def fake(items):
             self.assertEqual(len(items), 2)
-            for text in items:
-                results[text] = ("Translated", text) if text.startswith("Cette") else ("Translation failed", "")
             yield
+            return {text: text if text.startswith("Cette") else "" for text in items}
         raw = ("text\n" + "Cette ville est située dans le nord de la Suède.\n" * 2 +
                "我非常喜欢基律纳的新图书馆。\n").encode()
-        with patch("app.translate", fake):
+        with patch("app.LocalTranslation.translate_many", side_effect=fake):
             result = run("csv", "text", raw)
         self.assertEqual(result["summary"]["scored"], 0)
         self.assertEqual(result["summary"]["translated"], 0)
         self.assertEqual(result["rows"][0]["analysis_status"], "Unverified translation")
-        with patch("translation.model", side_effect=OSError):
+        with patch("app.model", side_effect=OSError):
             rows = run("csv", "text", raw)["rows"]
         self.assertTrue(all(r["compound"] is None and r["analysis_status"] == "Model unavailable" for r in rows))
+
+    def test_english_skips_translation_and_offline_scores_match_package(self):
+        from app import model
+        from text_analysis_toolkit import analyze
+        with patch("app.model", side_effect=AssertionError("English should not load weights")):
+            run("csv", "text", b"text\nI love this wonderful place.")
+        texts = ["Det här är inte bra för människorna i Kiruna.", "I love this wonderful place.", ""]
+        direct = analyze(texts, translator=model())
+        raw = ("text\n" + "\n".join(texts) + "\n").encode()
+        website = run("csv", "text", raw)["rows"]
+        for result, row in zip(direct, website, strict=True):
+            for key in ["compound", "positive", "negative", "neutral", "sentiment", "translation"]:
+                self.assertEqual(result[key], row[key])
+            self.assertNotIn("text_for_vader", row)
 
     def test_text_columns(self):
         raw = "留言\n城市搬迁".encode()

@@ -6,7 +6,7 @@ Explore the relocation of Kiruna, Sweden, through maps, timelines, photographs a
 
 ## Workplace
 
-Use **Catalogue → Import** to open CSV and XLSX files on mobile or desktop. On the public site, imports stay in the current tab for the session. Only a [self-hosted Workplace](http://127.0.0.1:3000/workplace) with storage enabled saves records in SQLite. Only Name and Year are required. Rows with both coordinates appear on Inside Map and other rows without coordinates appear on Outside Map. Imports update local Chat and Time. See the [import guide](docs/RESEARCH.md#import-into-the-catalogue). Sentiment analysis translates supported non-English rows into English locally before VADER scoring. Results are temporary.
+Use **Catalogue → Import** to open CSV and XLSX files on mobile or desktop. On the public site, imports stay in the current tab for the session. Only a [self-hosted Workplace](http://127.0.0.1:3000/workplace) with storage enabled saves records in SQLite. Only Name and Year are required. Rows with both coordinates appear on Inside Map and other rows without coordinates appear on Outside Map. Imports update local Chat and Time. See the [import guide](docs/RESEARCH.md#import-into-the-catalogue). Sentiment analysis uses the [Text Analysis Toolkit](https://github.com/errpenk/text-analysis-toolkit/tree/f3e76b7d18801df66c29e33fa253ce37e0c64275) package for offline translation and VADER scoring. The server downloads the model once during setup. Results are temporary.
 
 ## Choose a deployment
 

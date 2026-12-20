@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const root = new URL('../research/', import.meta.url);
 const python = fileURLToPath(new URL(process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python', root));
 if (process.argv.includes('--prepare-model')) {
-  execFileSync(python, ['-B', 'prepare_model.py'], {cwd:root, stdio:'inherit'});
+  execFileSync(python, ['-B', '-m', 'text_analysis_toolkit.prepare_model', '.venv/m2m100'], {cwd:root, stdio:'inherit'});
 }
 const port = process.env.RESEARCH_PORT || '8000';
 process.env.RESEARCH_URL = `http://127.0.0.1:${port}`;

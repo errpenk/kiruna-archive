@@ -118,7 +118,7 @@ async function exportRows() {
     <ImportPanel v-else :busy="busy" :can-reset="!!(file || error)"
                  :selection="file ? file.name + ' · ' + total + (total === 1 ? ' row' : ' rows') : undefined"
                  @choose="inspect($event[0])" @example="demo" @reset="resetAnalysis" />
-    <a class="method" href="https://github.com/errpenk/text-analysis-toolkit#readme" target="_blank" rel="noopener noreferrer">
+    <a class="method" href="https://github.com/errpenk/text-analysis-toolkit/tree/f3e76b7d18801df66c29e33fa253ce37e0c64275#readme" target="_blank" rel="noopener noreferrer">
       View analysis methods on GitHub <ArrowUpRight :size="16" aria-hidden="true"/>
     </a>
     <template v-if="online">

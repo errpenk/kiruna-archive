@@ -9,7 +9,8 @@ import argparse
 import csv
 
 from openpyxl import load_workbook
-from app import STOP, cell, language, vader
+from text_analysis_toolkit import detect_language, score_english
+from app import STOP, cell
 
 SOURCES = {
     "xp": ("X post data", "Title/Description", 1),
@@ -71,7 +72,7 @@ def read_sources(folder):
     return groups, counts
 
 
-detect_source = lru_cache(maxsize=6000)(language)
+detect_source = lru_cache(maxsize=6000)(detect_language)
 
 
 def screening(row):
@@ -112,8 +113,8 @@ def load_translations(stream, expected):
 
 @lru_cache(maxsize=6000)
 def score(text):
-    v = vader.polarity_scores(text)["compound"]
-    return ("Positive" if v >= .05 else "Negative" if v <= -.05 else "Neutral"), v
+    result = score_english(text)
+    return result["sentiment"], result["compound"]
 
 
 def metric(val):

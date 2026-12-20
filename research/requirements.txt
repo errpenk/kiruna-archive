@@ -1,9 +1,5 @@
 fastapi==0.121.3
 uvicorn==0.38.0
-langdetect==1.0.9
-vaderSentiment==3.3.2
 openpyxl==3.1.5
 defusedxml==0.7.1
-ctranslate2==4.9.4
-sentencepiece==0.2.3
-requests>=2.32.4,<3
+text-analysis-toolkit[offline] @ https://codeload.github.com/errpenk/text-analysis-toolkit/zip/f3e76b7d18801df66c29e33fa253ce37e0c64275#sha256=ee567213e4b6f3a5e2d297a1f6a25997b7b1741346cb21aaae5c71ac4998232e

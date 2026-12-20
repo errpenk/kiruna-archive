@@ -1,5 +1,7 @@
 """Private analysis worker. No input files or row text are stored."""
 from collections import Counter
+from functools import lru_cache
+from pathlib import Path
 import csv
 import json
 from io import BytesIO, StringIO
@@ -9,18 +11,14 @@ from zipfile import ZipFile
 
 from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from langdetect import DetectorFactory, LangDetectException, detect
 from openpyxl import load_workbook
-from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
+from text_analysis_toolkit import OfflineTranslator, analyze_batches, detect_language
 
-from translation import translate
 from classifier import classify
 import Keywords as kw
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-DetectorFactory.seed = 0
-detect("Initialize the language profiles before serving requests.")
-vader = SentimentIntensityAnalyzer()
+detect_language("Initialize the language profiles before serving requests.")
 MAX_ROWS, MAX_COLS = 2000, 100
 TOPICS = {
     "Mining and LKAB": kw.MINING_KEYWORDS,
@@ -94,45 +92,50 @@ def table(raw, fmt):
         stream.close()
 
 
-def language(text):
-    if not text:
-        return "unknown"
-    try:
-        return detect(text)
-    except LangDetectException:
-        return "unknown"
+@lru_cache(maxsize=1)
+def model():
+    return OfflineTranslator(Path(__file__).resolve().parent / ".venv" / "m2m100")
+
+
+class LocalTranslation:
+    """Load weights only when a batch actually needs translation."""
+    unavailable = False
+
+    def translate_many(self, targets):
+        try:
+            engine = model()
+        except (OSError, ImportError, RuntimeError, ValueError):
+            self.unavailable = True
+            return {}
+        return (yield from engine.translate_many(targets))
+
+
+STATUS = {
+    "ready": "English", "missing": "Blank", "translated": "Translated",
+    "unknown_language": "Unknown language", "unsupported_language": "Unsupported language",
+    "translation_failed": "Translation failed", "translation_unverified": "Unverified translation",
+}
 
 
 def analysis_batches(texts):
-    detected = {}
-    for i, text in enumerate(dict.fromkeys(texts), 1):
-        detected[text] = language(text)
-        if i % 100 == 0:
+    translator = LocalTranslation()
+    for results in analyze_batches(texts, translator=translator):
+        if results is None:
             yield
-    targets = {text: lang for text, lang in detected.items() if lang not in ("en", "unknown")}
-    translations = {}
-    yield from translate(targets, translations)
-    for i, (source, (status, english)) in enumerate(translations.items(), 1):
-        if status == "Translated" and (source.casefold() == english.casefold() or language(english) != "en"):
-            translations[source] = ("Unverified translation", english)
-        if i % 100 == 0:
-            yield
+        else:
+            break
     translated = 0
     languages, topics, words, relevance = Counter(), Counter(), Counter(), Counter()
     sentiments = dict.fromkeys(["Positive", "Neutral", "Negative", "Unscored"], 0)
     rows = []
-    for index, text in enumerate(texts, 2):
-        lang = detected[text]
+    for index, (text, result) in enumerate(zip(texts, results, strict=True), 2):
+        lang = result["detected_lang"]
         languages[lang] += 1
-        status, english = translations.get(text, (
-            "English" if lang == "en" else "Unknown language" if text else "Blank", ""))
-        translated += status == "Translated"
-        label = "Unscored"
-        scores = {}
-        if status in ("English", "Translated"):
-            scores = vader.polarity_scores(english or text)
-            n = scores["compound"]
-            label = "Positive" if n >= .05 else "Negative" if n <= -.05 else "Neutral"
+        status = STATUS[result["analysis_status"]]
+        if translator.unavailable and status == "Translation failed":
+            status = "Model unavailable"
+        translated += result["analysis_status"] == "translated"
+        label = result["sentiment"]
         sentiments[label] += 1
         code, reason = classify(text)
         relation = ["Other", "Direct", "Indirect"][code]
@@ -141,9 +144,9 @@ def analysis_batches(texts):
         topics.update(matches)
         terms = re.findall(r"[^\W\d_]{3,}", re.sub(r"https?://\S+", "", text.lower()))
         words.update(term for term in terms if term not in STOP and len(term) <= 40)
-        rows.append(dict(row=index, language=lang, analysis_status=status, translation=english,
-                         sentiment=label, compound=scores.get("compound"),
-                         positive=scores.get("pos"), neutral=scores.get("neu"), negative=scores.get("neg"),
+        rows.append(dict(row=index, language=lang, analysis_status=status, translation=result["translation"],
+                         sentiment=label, compound=result["compound"],
+                         positive=result["positive"], neutral=result["neutral"], negative=result["negative"],
                          relevance=relation, reason=reason, topics=" | ".join(matches)))
     yield {"summary": dict(total=len(rows), translated=translated, scored=len(rows)-sentiments["Unscored"],
                             languages=languages, sentiment=sentiments, relevance=relevance,

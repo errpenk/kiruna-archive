@@ -18,8 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3-venv ca
 COPY research/requirements.txt research/
 RUN python3 -m venv research/.venv \
     && research/.venv/bin/pip install --no-cache-dir -r research/requirements.txt
-COPY research/prepare_model.py research/
-RUN research/.venv/bin/python research/prepare_model.py
+RUN research/.venv/bin/python -m text_analysis_toolkit.prepare_model research/.venv/m2m100
 COPY research/*.py research/
 COPY package.json workspace.html ./
 COPY --from=build /app/server.js ./
