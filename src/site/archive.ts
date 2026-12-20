@@ -1074,11 +1074,10 @@ function flashMapMarker(id: number){
   root.classList.remove('gallery-map-arrival');
   void root.offsetWidth;
   root.classList.add('gallery-map-arrival');
-  clearTimeout(root._galleryMapArrivalTimer);
-  root._galleryMapArrivalTimer=setTimeout(()=>{
+  // The surrounding ring pulses independently. Only the marker shell ends this effect.
+  root.querySelector('.map-ev-shell')?.addEventListener('animationend',()=>{
     root.classList.remove('gallery-map-arrival');
-    root._galleryMapArrivalTimer=undefined;
-  },760);
+  },{once:true});
 }
 
 function mapPopup(record: ArchiveEvent, visible: ArchiveEvent[]) {

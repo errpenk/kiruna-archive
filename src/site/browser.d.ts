@@ -150,7 +150,6 @@ interface DocumentEventMap {
 
 interface StaggerOptions {axis?: string; distance?: number; step?: number; duration?: number}
 interface HTMLElement {
-  _galleryMapArrivalTimer?: ReturnType<typeof setTimeout>;
   _panelBodyTimer?: ReturnType<typeof setTimeout>;
   _panelBodyOpenRaf?: number;
   _chatSyncedScrollTop?: number;
