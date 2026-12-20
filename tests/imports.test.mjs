@@ -72,3 +72,37 @@ test('import preview, duplicate detection, origin checks, rollback, persistence 
   assert.equal(imports.list().length,1);
   assert.deepEqual(store.snapshot(data),data);
 });
+
+test('temporary imports are scoped to one tab and use the same validation, maps and search as SQLite',async t=>{
+  const {previewSession,changeSession,readSession}=await import('../src/session-imports.ts');
+  const {withImports,buildInsideEventEntries,buildTimelineOutsideEntries}=await import('../lib/import-data.mjs');
+  const {createArchiveIndex}=await import('../lib/archive-search.mjs');
+  const tab=()=>{const map=new Map();return {
+    getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)
+  };};
+  const first=tab();
+  const previous=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,writable:true,value:first});
+  t.after(()=>{if(previous) Object.defineProperty(globalThis,'sessionStorage',previous); else delete globalThis.sessionStorage;});
+  const invalid={...located,longitude:null};
+  assert.equal(previewSession([invalid]).errors.length,1);
+  assert.throws(()=>changeSession([located,invalid]),/both coordinates/);
+  assert.deepEqual(readSession(),[]);
+  assert.deepEqual(changeSession([located,document,located]),{saved:2,duplicates:1});
+  assert.equal(previewSession([document]).duplicates,1);
+  const [outside,inside]=readSession();
+  const snapshot=withImports(data,readSession());
+  const index=createArchiveIndex([...buildInsideEventEntries(snapshot.inside),...buildTimelineOutsideEntries(snapshot.outside)]);
+  assert.equal(searchArchiveIndex('Aurora Observatory',index)[0].eventId,inside.id);
+  assert.equal(searchArchiveIndex('北城规划文献',index)[0].docIdx,outside.id);
+  assert.equal(snapshot.inside.RANGE.start,1898);
+  assert.equal(data.inside.RANGE.start,1900);
+  globalThis.sessionStorage=tab();
+  assert.deepEqual(readSession(),[]);
+  globalThis.sessionStorage=first;
+  changeSession([{...located,latitude:null,longitude:null}],inside.id);
+  assert.equal(withImports(data,readSession()).inside.EVENTS.length,data.inside.EVENTS.length);
+  changeSession([],inside.id,true);
+  changeSession([],outside.id,true);
+  assert.deepEqual(readSession(),[]);
+});

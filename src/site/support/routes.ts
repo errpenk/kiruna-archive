@@ -10,7 +10,7 @@
     return year!==null&&year>=range.start&&year<=range.end?year:null;
   };
   const calendarStart=(year:number)=>range.start+Math.floor((year-range.start)/range.calendarYears)*range.calendarYears;
-  const calendarPages=Math.ceil((range.end-range.start+1)/range.calendarYears);
+  const calendarPages=()=>Math.ceil((range.end-range.start+1)/range.calendarYears);
   const timeViews=(source:string)=>source==='outside'?['overview','cards']:['overview','year','calendar'];
   function localPath(url: URL){
     return url.pathname===basePath?'/':url.pathname.startsWith(basePath+'/')?url.pathname.slice(basePath.length):url.pathname;
@@ -39,7 +39,7 @@
       state.source=parts[1]==='outside'?'outside':'inside';
       const pageMatch=state.source==='inside'?/^calendar(\d+)$/.exec(parts[2]||''):null;
       const calendarPage=pageMatch?positiveInteger(pageMatch[1]):null;
-      const validCalendarPage=calendarPage!==null&&calendarPage<=calendarPages;
+      const validCalendarPage=calendarPage!==null&&calendarPage<=calendarPages();
       state.view=validCalendarPage?'calendar':timeViews(state.source).includes(parts[2])?parts[2]:'overview';
       state.year=validYear(params.get('year'));
       state.event=positiveInteger(params.get('event'));

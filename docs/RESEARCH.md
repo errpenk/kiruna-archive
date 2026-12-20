@@ -2,7 +2,7 @@
 
 ## Import into the catalogue
 
-In a local installation, open **Catalogue → Download template**. Choose **Import data** or drop CSV and XLSX files into the catalogue. The maximum batch is 2 MiB and 2,000 data rows. Use a named header row, UTF-8 CSV with commas, tabs or semicolons, or the first worksheet in an XLSX file. Map your columns in the preview if the names differ.
+Open **Catalogue → Download template** on a phone or computer. Choose **Import data** or drop CSV and XLSX files into the catalogue. The maximum batch is 2 MiB and 2,000 data rows. Use a named header row, UTF-8 CSV with commas, tabs or semicolons, or the first worksheet in an XLSX file. Map your columns in the preview if the names differ.
 
 | Column | Accepted values |
 | --- | --- |
@@ -14,7 +14,9 @@ In a local installation, open **Catalogue → Download template**. Choose **Impo
 
 Check the preview and correct any flagged rows before confirming. Repeated records with the same name, year, coordinates, description and source are skipped. The catalogue lists only your imports. Open a row to locate it, edit it to change its map or use the trash button to delete it. These changes apply to both maps, Time and local Chat search. Previously displayed replies stay in the current conversation. Reload other browsers to see changes. Discourse statistics and the original JSON files stay intact.
 
-The browser reads your spreadsheet locally. The server validates the selected fields, file name and row number. Confirmed rows persist in SQLite, in the archive-db volume under Compose or storage/archive.sqlite under Node. These two installations use separate storage by default. Everyone with access to that instance can read its maps and search data, so keep it private. Set WORKPLACE_IMPORTS=false to hide imports and disable changes without deleting the data. A public deployment should leave imports disabled. The hosted configuration disables them by default.
+**Public site.** The browser reads the spreadsheet and keeps imported rows in this tab's session storage. They survive a refresh. Use the same tab for the maps and Chat. With temporary records present, Chat searches locally without an AI service. Closing the tab ends the session. Keep your original files if you need to import them again. If storage is unavailable or full, try a smaller batch or remove unused records.
+
+**Self-hosted installation.** Only installations with persistent imports enabled save confirmed records. The server validates the selected fields, file name and row number and stores them in SQLite. Compose uses the `archive-db` volume and Node uses `storage/archive.sqlite`. These installations have separate storage by default. Everyone with access to that instance can read its maps and search data, so keep it private. Set `WORKPLACE_IMPORTS=false` to use temporary imports and hide existing saved records without deleting them. This is the default behavior on the public site.
 
 ## Start locally
 

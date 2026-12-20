@@ -14,6 +14,8 @@ public/js/outside-data.js
 /server.js
 /server/*.js
 /lib/archive-data.mjs
+/lib/normalize.mjs
+/lib/import-data.mjs
 /lib/archive-search.mjs
 /lib/route-state.mjs
 

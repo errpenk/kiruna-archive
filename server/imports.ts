@@ -1,46 +1,9 @@
 import express from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import { normalizeInside, normalizeOutside, type loadArchiveData } from '../lib/archive-data.mjs';
+import { previewRows, fingerprint, withImports, type Imported } from '../lib/import-data.mjs';
+import type { loadArchiveData } from '../lib/archive-data.mjs';
 
 type Archive = Awaited<ReturnType<typeof loadArchiveData>>;
-export interface Imported {
-  id: number; title: string; year: number; latitude: number | null; longitude: number | null;
-  description: string; reference: string; file: string; row: number;
-}
-type Input = Omit<Imported, 'id'>;
-
-function clean(value: unknown, limit: number, label: string) {
-  const text = String(value ?? '').trim();
-  if (text.length > limit || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text))
-    throw new Error(`Check ${label} (up to ${limit} characters).`);
-  return text;
-}
-function validate(raw: Record<string, unknown>): Input {
-  const title = clean(raw.title, 240, 'Name');
-  if (!title) throw new Error('Name is required.');
-  const year = clean(raw.year, 4, 'Year');
-  if (!/^(18|19|20|21)\d\d$/.test(year)) throw new Error('Year must be between 1800 and 2199.');
-  const lat = clean(raw.latitude, 32, 'Latitude');
-  const lon = clean(raw.longitude, 32, 'Longitude');
-  if (!!lat !== !!lon) throw new Error('Provide both coordinates or leave both blank.');
-  function coordinate(value: string, limit: number, label: string) {
-    if (!value) return null;
-    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) || Math.abs(Number(value)) > limit)
-      throw new Error(`${label} must be between −${limit} and ${limit}.`);
-    return Number(value);
-  }
-  const file = clean(raw.file, 255, 'File name');
-  const row = Number(raw.row);
-  if (!file || !Number.isSafeInteger(row) || row < 2) throw new Error('Invalid file or row number.');
-  return {title, year:Number(year), file, row, latitude:coordinate(lat,90,'Latitude'),
-    longitude:coordinate(lon,180,'Longitude'), description:clean(raw.description,5000,'Description'),
-    reference:clean(raw.reference,500,'Source')};
-}
-
-function fingerprint(item: Input) {
-  return JSON.stringify([item.title.toLowerCase(),item.year,item.latitude,item.longitude,item.description,item.reference]);
-}
-
 export class Imports {
   constructor(private db: DatabaseSync, private base: Archive) {
     db.exec(`CREATE TABLE IF NOT EXISTS workplace_imports (
@@ -58,45 +21,12 @@ export class Imports {
   }
 
   snapshot() {
-    const {inside,outside,discourse} = this.base;
-    const EVENTS = [...inside.EVENTS], DOCS = [...outside.DOCS];
-    const RANGE = {...inside.RANGE}, FIELD_META = {...outside.FIELD_META};
-    for (const item of this.list()) {
-      const {id,title,year,description,latitude,longitude,reference,file,row} = item;
-      const origin = [reference, file + ' · row ' + row].filter(Boolean).join(' · ');
-      const record = {id,title,date:String(year),description};
-      RANGE.start = Math.min(RANGE.start,year);
-      RANGE.end = Math.max(RANGE.end,year);
-      if (latitude !== null && longitude !== null) {
-        EVENTS.push(normalizeInside({...record,latitude,longitude,kind:'event',category:'imported',
-          era:year<1950?'industrial':year<2004?'growth':'relocation',featured:false,
-          location:origin,tags:[],stakeholders:[],sources:[]}));
-      } else {
-        FIELD_META.Imported ??= {cls:'b-imported',color:'#656d78'};
-        DOCS.push(normalizeOutside({...record,imported:true,actor:origin,field:'Imported',label:'Record',hasImage:false},FIELD_META));
-      }
-    }
-    return {inside:{EVENTS,RANGE},outside:{DOCS,FIELD_META},discourse};
+    return withImports(this.base,this.list());
   }
 
   save(rows: unknown[], preview: boolean, editId?: number) {
-    if (!Array.isArray(rows) || !rows.length || rows.length>2000 || (editId && rows.length!==1)) throw new Error('Choose 1–2,000 records.');
     const seen = new Set(this.db.prepare('SELECT fingerprint FROM workplace_imports WHERE id<>?').all(editId ?? 0).map(r=>r.fingerprint));
-    const valid: Input[] = [], errors: string[] = [];
-    let duplicates = 0;
-    for (const raw of rows) {
-      const input = (raw && typeof raw==='object' ? raw : {}) as Record<string,unknown>;
-      try {
-        const item = validate(input);
-        const key = fingerprint(item);
-        if (seen.has(key)) { duplicates++; continue; }
-        seen.add(key);
-        valid.push(item);
-      } catch (e) {
-        errors.push(`${input.file} · row ${input.row} — ${(e as Error).message}`);
-      }
-    }
-    if (editId && duplicates) throw new Error('This record already exists.');
+    const {valid,duplicates,errors} = previewRows(rows,seen,editId);
     if (preview) return {valid,duplicates,errors};
     if (errors.length) throw new Error(errors[0]);
     const insert = this.db.prepare('INSERT INTO workplace_imports(fingerprint,payload) VALUES(?,?)');

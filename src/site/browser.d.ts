@@ -34,6 +34,7 @@ interface Window {
   KirunaArchiveData: SiteData['inside'];
   KirunaOutsideData: SiteData['outside'];
   KirunaDiscourseData: SiteData['discourse'];
+  KirunaSessionEntries?: import('../../lib/archive-search.mts').Entry[];
   KirunaArchiveIndex?: import('../../lib/archive-search.mts').Entry[];
   KirunaText: {escape(value: unknown): string};
   KirunaRoutes: {

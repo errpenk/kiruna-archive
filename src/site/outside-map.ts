@@ -1,3 +1,4 @@
+import './core/session';
 import { requiredControl, requiredElement } from './core/dom';
 import { render, h, shallowReactive } from 'vue';
 import FieldOptions from './components/FieldOptions.vue';

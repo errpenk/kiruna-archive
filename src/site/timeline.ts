@@ -1,3 +1,4 @@
+import './core/session';
 import { createTimelineAxis, eventYear as evFractionalYear, lerp, TIMELINE_MIN_EVENT_GAP } from './timeline/axis';
 import { mixHexWithWhite, ensureCalendarGrid, renderCalendarCell, triggerCalDayInteraction } from './core/calendar';
 import { requiredControl, requiredElement, requiredChild } from './core/dom';

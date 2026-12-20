@@ -159,7 +159,8 @@ th { position:sticky; top:0; background:#f2f2f2; font-weight:500 }
 }
 
 /* Imported records use the catalogue's year and title styles without thumbnails. */
-.import-tools { margin-bottom:22px }
+.import-tools { margin-bottom:10px }
+.storage-note { margin:0 0 24px; color:var(--quiet); font-size:var(--text-small); line-height:1.55; text-wrap:pretty }
 .plain,.import-tools .primary { display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:var(--text-small) }
 .plain { background:none; border:0; color:var(--quiet); padding:0 }
 .plain:hover { color:#111 }
@@ -192,7 +193,6 @@ textarea { display:block; font:inherit; font-weight:400; margin-top:6px; border:
 }
 @media(max-width:540px) {
   .import-tools .primary { padding-inline:12px }
-  .import-tools { margin-bottom:16px }
   .record-row .entry { grid-template-columns:minmax(0,1fr) }
   dialog { padding:22px }
 }

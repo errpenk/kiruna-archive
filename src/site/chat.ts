@@ -295,7 +295,7 @@ interface ChatAnchor {
 
 // #region 03-local-search
   function searchLocalArchive(question: string){
-    if(!localArchiveIndex) localArchiveIndex=createArchiveIndex(window.KirunaArchiveIndex||[]);
+    if(!localArchiveIndex) localArchiveIndex=createArchiveIndex([...(window.KirunaArchiveIndex||[]),...(window.KirunaSessionEntries||[])]);
     return searchArchiveIndex(question,localArchiveIndex,MAX_SOURCE_CARDS).map(archiveSourceFromHit);
   }
 
@@ -312,7 +312,7 @@ interface ChatAnchor {
     return localizeForQuestion(question,{
       zh:'本次未使用 AI。以下是站内资料原文，可点击来源定位。',
       it:'AI non utilizzata. Estratti originali dell’archivio.',
-      en:'Original archive excerpts. AI was unavailable for this reply.'
+      en:window.KirunaSessionEntries?.length ? 'Local search results from this tab and the archive.' : 'Original archive excerpts. AI was unavailable for this reply.'
     })+'\n\n'+archiveExcerpts(question,sources);
   }
 
@@ -1526,7 +1526,7 @@ interface ChatAnchor {
         });
         return;
       }
-      if(await hasLiveChatApi()){
+      if(!window.KirunaSessionEntries?.length && await hasLiveChatApi()){
         const result=await requestAssistantPayload(CHAT_API_ENDPOINT,{question,history}).catch(():null=>null);
         const payload=result?.payload;
         if(result?.response.ok&&hasAiAnswerPayload(payload)){

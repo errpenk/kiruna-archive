@@ -6,7 +6,7 @@ Explore the relocation of Kiruna, Sweden, through maps, timelines, photographs a
 
 ## Workplace
 
-Open [Workplace](http://127.0.0.1:3000/workplace) locally to import CSV and XLSX into **Catalogue**. Only Name and Year are required. Rows with both coordinates appear on Inside Map and other rows without coordinates appear on Outside Map. Imports update local Chat and Time and persist in SQLite. See the [import guide](docs/RESEARCH.md#import-into-the-catalogue). The separate Text analysis tab processes files temporarily.
+Use **Catalogue → Import data** to open CSV and XLSX files on mobile or desktop. On the public site, imports stay in the current tab for the session. Only a [self-hosted Workplace](http://127.0.0.1:3000/workplace) with storage enabled saves records in SQLite. Only Name and Year are required. Rows with both coordinates appear on Inside Map and other rows without coordinates appear on Outside Map. Imports update local Chat and Time. See the [import guide](docs/RESEARCH.md#import-into-the-catalogue). The separate Text analysis tab processes files temporarily.
 
 ## Choose a deployment
 

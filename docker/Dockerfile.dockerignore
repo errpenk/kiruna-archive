@@ -20,6 +20,8 @@ public/js/outside-data.js
 !tsconfig.json
 !vite.config.mjs
 lib/archive-data.mjs
+lib/normalize.mjs
+lib/import-data.mjs
 lib/route-state.mjs
 public/previews/
 public/css/generated/

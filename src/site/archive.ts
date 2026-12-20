@@ -1,3 +1,4 @@
+import './core/session';
 import { mixHexWithWhite, ensureCalendarGrid, renderCalendarCell, triggerCalDayInteraction } from './core/calendar';
 import { observeHomeSections, observeHTLNodes, observeCards, observeTxtCols, observeRulerTicks } from './archive/reveal';
 import { requiredControl, requiredElement } from './core/dom';

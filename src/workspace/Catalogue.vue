@@ -5,16 +5,14 @@ import { request, download } from "./api";
 import CatalogueInput from "./CatalogueInput.vue";
 import { suggestions, type IndexedRecord } from "./suggestions";
 import type { Sheet } from "./sheets";
+import { changeSession, previewSession, readSession } from '../session-imports';
+import type { Imported as RecordData, previewRows } from '../../lib/import-data.mjs';
 
-interface RecordData {
-  id:number; title:string; year:number; latitude:number|null; longitude:number|null;
-  description:string; reference:string; file:string; row:number;
-}
-interface Preview {valid:RecordData[];duplicates:number;errors:string[]}
+type Preview = ReturnType<typeof previewRows>;
 const defaults = {q:"",source:"",year:""};
 const filters = ref({...defaults}), applied = ref({...defaults});
 const data = shallowRef<RecordData[]>([]);
-const enabled = ref(false), loaded = ref(false), busy = ref(false);
+const temporary = ref(false), loaded = ref(false), busy = ref(false);
 const message = ref(""), error = ref("");
 const page = ref(1), pageSize = 12;
 const form = ref<HTMLFormElement>(), input = ref<HTMLInputElement>();
@@ -47,17 +45,20 @@ function path(r:IndexedRecord) {
   return r.source==="inside" ? "/map/event/"+r.id+"?details=1"
     : "/time/outside/overview?year="+r.year+"&event="+r.id;
 }
+function setRecords(records:RecordData[]) {
+  data.value=records;
+  page.value=Math.min(page.value,Math.max(1,Math.ceil(matches.value.length/pageSize)));
+}
 async function load() {
   try {
     const result=await request<RecordData[]|null>("imports");
-    enabled.value=result!==null;
-    data.value=result??[];
-    page.value=Math.min(page.value,Math.max(1,Math.ceil(matches.value.length/pageSize)));
+    temporary.value=result===null;
+    setRecords(result??readSession());
     loaded.value=true;
   } catch(e) {error.value=String(e);}
 }
 const channel = typeof BroadcastChannel!=="undefined" ? new BroadcastChannel("kiruna-imports") : null;
-if(channel) channel.onmessage=load;
+if(channel) channel.onmessage=()=>{ if(!temporary.value) load(); };
 onUnmounted(()=>channel?.close());
 load();
 
@@ -73,7 +74,8 @@ function submit<T>(url:string, rows:unknown[], method="POST") {
 async function inspect() {
   busy.value=true;error.value="";preview.value=undefined;
   try {
-    preview.value=await submit<Preview>("/preview",reader.value!.collect(sheets.value));
+    const inputRows=reader.value!.collect(sheets.value);
+    preview.value=temporary.value ? previewSession(inputRows) : await submit<Preview>("/preview",inputRows);
   } catch(e) {error.value=String(e);}
   finally {busy.value=false;}
 }
@@ -106,29 +108,39 @@ async function save() {
   try {
     const item=editing.value;
     if(item) {
-      await submit("/"+item.id,[item],removing.value?"DELETE":"PUT");
+      if(temporary.value) changeSession([item],item.id,removing.value);
+      else await submit("/"+item.id,[item],removing.value?"DELETE":"PUT");
       editor.value?.close();
       message.value=removing.value?"Record deleted.":"Record updated.";
     } else {
-      const result=await submit<{saved:number;duplicates:number}>("",preview.value!.valid);
+      const result=temporary.value ? changeSession(preview.value!.valid)
+        : await submit<{saved:number;duplicates:number}>("",preview.value!.valid);
       clear();apply(true);
       message.value=result.saved+" imported."+(result.duplicates?" "+result.duplicates+" duplicates skipped.":"");
     }
     message.value+=" Maps and local Chat updated.";
-    channel?.postMessage("updated");
-    await load();
+    if(temporary.value) {
+      setRecords(readSession());
+    } else {
+      channel?.postMessage("updated");
+      await load();
+    }
   } catch(e) {error.value=String(e);}
   finally {busy.value=false;}
 }
 </script>
 
 <template>
-  <section @dragover.prevent @drop.prevent="enabled && choose($event.dataTransfer?.files??null)">
-    <div v-if="enabled" class="line import-tools">
+  <section @dragover.prevent @drop.prevent="loaded && choose($event.dataTransfer?.files??null)">
+    <div v-if="loaded" class="line import-tools">
       <button class="plain" @click="template"><Download :size="16"/>Download template</button>
       <input hidden type="file" ref="input" multiple accept=".csv,.xlsx" @change="choose(input?.files??null)">
       <button class="primary" :disabled="busy" @click="input?.click()"><Plus :size="17"/>Import data</button>
     </div>
+    <p v-if="loaded" class="storage-note">
+      <template v-if="temporary">Imports are temporary until you close this tab. Only self-hosted installations with storage enabled save your records.</template>
+      <template v-else>This installation saves imports in its local database.</template>
+    </p>
     <div v-if="sheets.length && reader" class="import-preview">
       <div v-for="(sheet,i) in sheets" :key="i">
         <h3>{{ sheet.file }}</h3>
@@ -155,7 +167,7 @@ async function save() {
           <p v-if="preview.valid.length>10" class="count">Showing the first 10 records</p>
         </div>
       </template>
-      <p class="note">Records will be saved locally and appear in the maps, timeline and Chat.</p>
+      <p class="note">{{ temporary ? 'Your records stay in this tab. Maps, the timeline and Chat will use them here. Chat will search locally without AI.' : 'Records will be saved locally and appear in the maps, timeline and Chat.' }}</p>
       <div class="actions">
         <button class="primary" :disabled="busy || !preview?.valid.length || !!preview.errors.length" @click="save">Import {{ preview?.valid.length||'' }}</button>
         <button :disabled="busy" @click="clear">Cancel</button>
@@ -177,16 +189,13 @@ async function save() {
     <p class="count" aria-live="polite">{{ loaded ? matches.length + (matches.length === 1 ? ' record' : ' records') : error ? '' : 'Loading…' }}</p>
     <div v-if="loaded && !data.length && !sheets.length" class="empty">
       <h2>No imported records yet</h2>
-      <template v-if="enabled">
-        <p>Drop CSV or XLSX files here. Each row needs a name and a year.</p>
-        <p>Include latitude and longitude for Inside Map. Leave both blank for Outside Map.</p>
-        <p class="limits">Up to 2 MiB and 2,000 rows per import · First worksheet only</p>
-      </template>
-      <p v-else>Import is available in a local installation of Workplace.</p>
+      <p>Choose CSV or XLSX files to import. Each row needs a name and a year.</p>
+      <p>Include latitude and longitude for Inside Map. Leave both blank for Outside Map.</p>
+      <p class="limits">Up to 2 MiB and 2,000 rows per import · First worksheet only</p>
     </div>
     <p v-else-if="data.length && !rows.length" class="empty">No records found. Try fewer keywords or clear the year.</p>
     <div v-for="r in rows" :key="r.id" class="record-row">
-      <a :href="path(r)" class="entry" target="_blank" rel="noopener">
+      <a :href="path(r)" class="entry" :target="temporary ? '_self' : '_blank'" rel="noopener">
         <span class="year">{{ r.year }}</span>
         <div><small>{{ r.source }} Map</small><h2>{{ r.title }}</h2><p>{{ r.description }}</p>
           <p>{{ [r.reference,r.file,'row '+r.row].filter(Boolean).join(' · ') }}</p>

@@ -1,3 +1,4 @@
+import { buildInsideEventEntries, buildTimelineOutsideEntries } from '../lib/import-data.mjs';
 import type { AnyNode, Element } from "domhandler";
 import type { Entry, Chunk, Source } from "../lib/archive-search.mjs";
 type Archive = Awaited<ReturnType<typeof loadArchiveData>>;
@@ -139,32 +140,6 @@ function buildTimelineFrameEntries($: cheerio.CheerioAPI) {
 
   return entries;
 }
-
-function buildInsideEventEntries({ EVENTS }: Archive["inside"]) {
-  return EVENTS.map(ev => ({
-      ...(ev.cat==='imported' ? {imported:true} : {}),
-      heading: ev.title,
-      text: [ev.year, ev.loc, ev.desc, ...(ev.tags || []), ...(ev.stakeholders || [])].filter(Boolean).join(" · "),
-      pageId: "page-archive",
-      sectionId: `inside-event-${ev.id}`,
-      locationLabel: `Map · ${ev.year}`,
-      sourceType: "event",
-      eventId: ev.id,
-      year: ev.year
-    }));
-}
-
-function buildTimelineOutsideEntries({DOCS}: Archive["outside"]) {
-  return DOCS.map(doc => ({
-    ...(doc.imported ? {imported:true} : {}),
-    heading:doc.title,
-    text:[doc.rawDate,doc.actor,doc.field,doc.label,doc.desc].join(" · "),
-    pageId:"page-timeline2",sectionId:`outside-doc-${doc.id}`,
-    locationLabel:`Time · Outside Map · ${doc.rawDate}`,
-    sourceType:"outside-doc",docIdx:doc.id,year:doc.year,dataKind:doc.label.toLowerCase()
-  }));
-}
-
 
 function chunkArchiveEntries(entries: Entry[]) {
   const chunks = [];
