@@ -1,7 +1,7 @@
 import './core/session';
 import { createTimelineAxis, eventYear as evFractionalYear, lerp, TIMELINE_MIN_EVENT_GAP } from './timeline/axis';
 import { calendarEntries, type CalendarEntry } from '../../lib/import-data.mjs';
-import { calendarStartYear, calendarRows, calendarCategory, mixHexWithWhite, ensureCalendarGrid, renderCalendarCell, triggerCalDayInteraction } from './core/calendar';
+import { categoryColors as CC, categoryLabels as CL, calendarStartYear, calendarRows, calendarCategory, mixHexWithWhite, ensureCalendarGrid, triggerCalDayInteraction } from './core/calendar';
 import { requiredControl, requiredElement, requiredChild } from './core/dom';
 interface TimelineColumn {
   col: HTMLElement; x: number; index: number;
@@ -1058,9 +1058,6 @@ stageNavBtnR.addEventListener('click', e => { e.stopPropagation(); stageNavPan( 
    Clicking a year filters the side panel to that year's events.
 ═══════════════════════════════════════════════════════════════ */
 
-const CC = {mine:'#b07070',urban:'#6e9ab8',infra:'#9b7fb3',social:'#6a9e7f',env:'#b8a868',imported:'#656d78'};
-const CL = {mine:'Mining History',urban:'Urban Planning',infra:'Infrastructure',social:'Social Culture',env:'Environment',imported:'Imported'};
-
 const CC_BAR = Object.fromEntries(Object.entries(CC).map(([key, value]) => [key, mixHexWithWhite(value, 0.7)]));
 
 function animateStaggerIn(nodes: ArrayLike<HTMLElement>, opts: StaggerOptions = {}){
@@ -1083,10 +1080,6 @@ function animateStaggerIn(nodes: ArrayLike<HTMLElement>, opts: StaggerOptions = 
       item.style.transform = 'none';
     });
   });
-}
-
-function formatEventDate(ev: ArchiveEvent){
-  return ev.dateLabel;
 }
 
 const BLOCK_SIZE = 35;
@@ -1175,36 +1168,34 @@ function renderCalPage(dir?: string | null){
       };
     }
 
-    renderCalendarCell(cell, container => {
-      let evHtml = '';
-      evs.slice(0,2).forEach(ev => {
-        evHtml += `<span class="cp-ev-tag" style="color:${CC[ev.cat]}">${window.KirunaText.escape(ev.title.split(' ').slice(0,4).join(' '))}</span>`;
-      });
-      if(evs.length > 2) evHtml += `<span class="cp-more">+${evs.length - 2} more</span>`;
-
-      const heat = Math.min(evs.length / 8, 1);
-      if(evs.length > 0){
-        cell.style.background = `rgba(180,160,130,${(heat * 0.22).toFixed(3)})`;
-      }
-
-      let barHtml = '';
-      if(evs.length > 0){
-        const cats = evs.map(e => e.cat);
-        const segs = cats.map(cat => `<span style="background:${CC_BAR[cat] || CC[cat]}"></span>`).join('');
-        barHtml = `<div class="cp-bar">${segs}</div>`;
-      }
-
-      const hasFeat = evs.some(e => e.featured);
-      const featMark = hasFeat ? '<span class="cp-feat-star">★</span>' : '';
-
-      let dotsHtml = '';
-      if(evs.length > 0){
-        const shown = evs.slice(0,8);
-        dotsHtml = `<div class="cp-dots">${shown.map(ev => `<span class="cp-dot" style="background:${CC[ev.cat]}"></span>`).join('')}${evs.length > 8 ? '<span class="cp-dot" style="background:var(--g4)"></span>' : ''}</div>`;
-      }
-
-      container.innerHTML = `${barHtml}<div class="cp-yr-label">${y}${featMark}</div>${evHtml}${dotsHtml}`;
+    let evHtml = '';
+    evs.slice(0,2).forEach(ev => {
+      evHtml += `<span class="cp-ev-tag" style="color:${CC[ev.cat]}">${window.KirunaText.escape(ev.title.split(' ').slice(0,4).join(' '))}</span>`;
     });
+    if(evs.length > 2) evHtml += `<span class="cp-more">+${evs.length - 2} more</span>`;
+
+    const heat = Math.min(evs.length / 8, 1);
+    if(evs.length > 0){
+      cell.style.background = `rgba(180,160,130,${(heat * 0.22).toFixed(3)})`;
+    }
+
+    let barHtml = '';
+    if(evs.length > 0){
+      const cats = evs.map(e => e.cat);
+      const segs = cats.map(cat => `<span style="background:${CC_BAR[cat] || CC[cat]}"></span>`).join('');
+      barHtml = `<div class="cp-bar">${segs}</div>`;
+    }
+
+    const hasFeat = evs.some(e => e.featured);
+    const featMark = hasFeat ? '<span class="cp-feat-star">★</span>' : '';
+
+    let dotsHtml = '';
+    if(evs.length > 0){
+      const shown = evs.slice(0,8);
+      dotsHtml = `<div class="cp-dots">${shown.map(ev => `<span class="cp-dot" style="background:${CC[ev.cat]}"></span>`).join('')}${evs.length > 8 ? '<span class="cp-dot" style="background:var(--g4)"></span>' : ''}</div>`;
+    }
+
+    cell.innerHTML = `${barHtml}<div class="cp-yr-label">${y}${featMark}</div>${evHtml}${dotsHtml}`;
   }
 
   if(dir) animateStaggerIn(Array.from(cells), {axis:'x', distance:dir === 'left' ? 18 : -18, step:10, duration:220});
@@ -1259,7 +1250,7 @@ function renderCpeList(evs: CalendarEntry[], sel: number | null){
         <div class="cpe-ev-d" style="background:${CC[ev.cat]}"></div>
         <div class="cpe-ev-main">
           <div class="cpe-ev-title">${window.KirunaText.escape(ev.title)}${ev.featured ? '<span class="cpe-ev-feat">★ Featured</span>' : ''}</div>
-          <div class="cpe-ev-meta">${ev.year} · ${calendarCategory(ev,CL)}</div>
+          <div class="cpe-ev-meta">${ev.year} · ${calendarCategory(ev)}</div>
           <div class="cpe-ev-desc">${window.KirunaText.escape(ev.desc)}</div>
         </div>
       </div>
@@ -1507,9 +1498,9 @@ if(cpePanel && cpeList){
 
 // #region 05-ribbon
 /* ──────── HEADER + ZOOM BUTTONS ──────── */
-function updateHud(){
+function updateHud(state?: OutsideHud){
   if((shell.dataset.mapView || 'inside') === 'outside'){
-    const outsideState = getOutsideHudState();
+    const outsideState = state ?? getOutsideHudState();
     if(outsideState){
       viewRangeEl.textContent = Number.isFinite(outsideState.startYear) && Number.isFinite(outsideState.endYear)
         ? `${outsideState.startYear}–${outsideState.endYear}`
@@ -1556,16 +1547,7 @@ function updateZoomButtons(){
   },600);
 }
 
-window.refreshTimeline2Hud = function(outsideState){
-  if((shell.dataset.mapView || 'inside') === 'outside' && outsideState){
-    viewRangeEl.textContent = Number.isFinite(outsideState.startYear) && Number.isFinite(outsideState.endYear)
-      ? `${outsideState.startYear}–${outsideState.endYear}`
-      : '—';
-    viewCountEl.textContent = String(Math.max(0, Math.round(outsideState.count || 0)));
-    return;
-  }
-  updateHud();
-};
+window.refreshTimeline2Hud = updateHud;
 
 /* ──────── RIBBON ──────── */
 function getCalendarCellByYear(year: number){
@@ -2339,7 +2321,7 @@ function openPopover(ev: ArchiveEvent){
   hero.textContent = '';
   hero.removeAttribute('style');
   hero.style.cssText = archiveImageBackground('inside', ev.id);
-  requiredElement('pop-yr').textContent = formatEventDate(ev);
+  requiredElement('pop-yr').textContent = ev.dateLabel;
   pop.dataset.eventId=String(ev.id);
   requiredElement('pop-title').textContent = ev.title;
   requiredElement('pop-desc').textContent = ev.desc;

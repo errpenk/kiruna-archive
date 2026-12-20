@@ -1,7 +1,7 @@
 import './core/session';
 import { calendarEntries, type CalendarEntry } from '../../lib/import-data.mjs';
-import { calendarStartYear, calendarRows, calendarCategory, mixHexWithWhite, ensureCalendarGrid, renderCalendarCell, triggerCalDayInteraction } from './core/calendar';
-import { observeHomeSections, observeHTLNodes, observeCards, observeTxtCols, observeRulerTicks } from './archive/reveal';
+import { categoryColors as CC, categoryLabels as CL, calendarStartYear, calendarRows, calendarCategory, ensureCalendarGrid } from './core/calendar';
+import { observeHomeSections, observeHTLNodes, observeCards, observeRulerTicks } from './archive/reveal';
 import { requiredControl, requiredElement } from './core/dom';
 import MapPopup from './components/MapPopup.vue';
 import { createApp, render, h, nextTick, reactive, shallowRef } from 'vue';
@@ -14,14 +14,10 @@ import SearchResults from './components/SearchResults.vue';
 (function(){
 const ARCHIVE_RANGE=window.KirunaArchiveData.RANGE;
 const EVS=window.KirunaArchiveData.EVENTS.map(ev=>({...ev}));
-const CC: Record<string,string> ={mine:'#b07070',urban:'#6e9ab8',infra:'#9b7fb3',social:'#6a9e7f',env:'#b8a868',imported:'#656d78'};
-const CL={mine:'Mining History',urban:'Urban Planning',infra:'Infrastructure',social:'Social Culture',env:'Environment',imported:'Imported'};
-const EL: Record<string,string> ={industrial:'Industrial Era 1900–1950',growth:'Growth Era 1950–2003',relocation:'Relocation Era 2004–',urban:'Urban Planning',mine:'Technical Documents',infra:'Construction & Effects',social:'Informative Documents',env:'Environment',imported:'Imported'};
+const EL: Record<string,string> ={urban:'Urban Planning',mine:'Technical Documents',infra:'Construction & Effects',social:'Informative Documents',env:'Environment',imported:'Imported'};
 window.EVS=EVS;
 window.CL=CL;
 const scheduleResponsiveCollisionHides=window.scheduleResponsiveCollisionHides;
-const CC_BAR=Object.fromEntries(Object.entries(CC).map(([key, value])=>[key, mixHexWithWhite(value, 0.7)]));
-
 /* Sort all events by year ascending — applies globally to all views/platforms */
 EVS.sort((a,b)=>a.year-b.year);
 const calendarEvents = calendarEntries(EVS,window.KirunaOutsideData.DOCS);
@@ -38,7 +34,7 @@ function relatedMapEvents(ev: ArchiveEvent,visibleEvents: ArchiveEvent[]){
 
 const currentPage = shallowRef<Page>('home');
 createApp({render: () => h(Navigation, {active: currentPage.value, onNavigate: showPage})}).mount('.nav-tabs');
-let activeId: number | null = null,eraFilter='all',calYear=initialCalendarYear(),cpYear=calYear,cpSel: number | null = null,calYearFilter: number | null = null;
+let activeId: number | null = null,eraFilter='all',calYear=initialCalendarYear(),calYearFilter: number | null = null;
 let mapSelectionToken=0;
 document.body.classList.add('on-home');
 let leafletMap: L.Map, leafletMarkers: Record<number, L.Marker> = {}, mapAreaLayers: Record<string, L.Layer> = {};
@@ -149,129 +145,6 @@ function toggleLegendAreaList(){
 }
 window.toggleLegendAreaList=toggleLegendAreaList;
 
-function initTimelineViewState(){
-  const combined=document.getElementById('dtl-body');
-  const text=document.getElementById('dtl-text-body');
-  const phase=document.getElementById('phase-outer');
-  if(!combined||!text||!phase)return;
-  combined.style.display=_photosOn?'':'none';
-  text.style.display=_photosOn?'none':'';
-  phase.style.display='none';
-}
-
-function isAdaptiveTimelineMode(){
-  return !!(window.isPhoneAppMode&&window.isPhoneAppMode());
-}
-
-function getTimelineColumnYear(col: HTMLElement){
-  if(!col)return null;
-  const yearEl=col.querySelector<HTMLElement>('.dtl-card-yr,.txt-yr');
-  const year=yearEl?parseInt(yearEl.textContent,10):NaN;
-  return Number.isFinite(year)?year:null;
-}
-
-function getTimelineFocusState(viewEl: HTMLElement){
-  if(!viewEl)return null;
-  const stage=viewEl.querySelector<HTMLElement>('.dtl-stage,.txt-stage');
-  if(!stage)return null;
-  const cols=Array.from(stage.querySelectorAll<HTMLElement>('.dtl-col,.txt-col'));
-  if(!cols.length)return null;
-  const centerX=viewEl.scrollLeft+viewEl.clientWidth/2;
-  let best: {index:number; year:number | null; distance:number} | null = null;
-  cols.forEach((col,index)=>{
-    const colCenter=col.offsetLeft+col.offsetWidth/2;
-    const distance=Math.abs(colCenter-centerX);
-    if(!best||distance<best.distance){
-      best={
-        index,
-        year:getTimelineColumnYear(col),
-        distance
-      };
-    }
-  });
-  return best;
-}
-
-function scrollTimelineViewToState(viewEl: HTMLElement,state: {year:number | null; index:number}){
-  if(!viewEl||!state)return;
-  const stage=viewEl.querySelector<HTMLElement>('.dtl-stage,.txt-stage');
-  if(!stage)return;
-  const cols=Array.from(stage.querySelectorAll<HTMLElement>('.dtl-col,.txt-col'));
-  if(!cols.length)return;
-  let targetCol=null;
-  if(state.year!==null&&Number.isFinite(state.year)){
-    let bestMatch: {col:HTMLElement; yearDistance:number; indexDistance:number} | null = null;
-    for(const [index,col] of cols.entries()){
-      const year=getTimelineColumnYear(col);
-      if(year===null||!Number.isFinite(year)) continue;
-      const yearDistance=Math.abs(year-state.year);
-      const indexDistance=Math.abs(index-state.index);
-      if(!bestMatch
-        || yearDistance<bestMatch.yearDistance
-        || (yearDistance===bestMatch.yearDistance && indexDistance<bestMatch.indexDistance)){
-        bestMatch={col,yearDistance,indexDistance};
-      }
-    }
-    targetCol=bestMatch?bestMatch.col:null;
-  }
-  if(!targetCol&&Number.isInteger(state.index)){
-    targetCol=cols[Math.max(0,Math.min(cols.length-1,state.index))]||null;
-  }
-  if(!targetCol){
-    viewEl.scrollLeft=0;
-    return;
-  }
-  viewEl.scrollLeft=targetCol.offsetLeft+targetCol.offsetWidth/2-viewEl.clientWidth/2;
-}
-
-function syncTimelineToggleState(view?: string){
-  const phaseEl=document.getElementById('phase-outer');
-  const textEl=document.getElementById('dtl-text-body');
-  const phaseShown=!!(phaseEl && getComputedStyle(phaseEl).display!=='none');
-  const textShown=!!(textEl && getComputedStyle(textEl).display!=='none');
-  const activeView=view||(
-    phaseShown
-      ?'phase'
-      :(textShown?'text':(_photosOn?'combined':'text'))
-  );
-  const adaptiveTimeline=isAdaptiveTimelineMode();
-  const combinedBtn=document.querySelector<HTMLButtonElement>('#tlpv-combined');
-  const phaseBtn=document.querySelector<HTMLButtonElement>('#tlpv-phase');
-  const hint=document.getElementById('tlp-hint');
-  const lbl=document.querySelector<HTMLElement>('#tlpv-combined .tlpv-label');
-  if(combinedBtn)combinedBtn.classList.toggle('on',activeView!=='phase');
-  if(phaseBtn)phaseBtn.classList.toggle('on',activeView==='phase');
-  if(lbl)lbl.textContent=adaptiveTimeline?'By Time':(_photosOn?'Images: On':'Images: Off');
-  if(hint){
-    if(adaptiveTimeline){
-      hint.textContent=activeView==='phase'
-        ?'Grouped by type · Tap event for map'
-        :'Ordered by year · Tap event for map';
-    } else {
-      hint.textContent=activeView==='phase'
-        ?'Events grouped by era · Click to open in Map'
-        :'Drag to scroll · Click event for details';
-    }
-  }
-}
-
-function animateTimelinePanelSwap(panel: HTMLElement){
-  if(!panel)return;
-  panel.style.opacity='0';
-  panel.style.transform='translateY(12px)';
-  panel.style.transition='none';
-  requestAnimationFrame(()=>{
-    panel.style.transition='opacity .28s cubic-bezier(.22,1,.36,1), transform .32s cubic-bezier(.22,1,.36,1)';
-    panel.style.opacity='1';
-    panel.style.transform='translateY(0)';
-    setTimeout(()=>{
-      panel.style.transition='';
-      panel.style.opacity='';
-      panel.style.transform='';
-    },360);
-  });
-}
-
 /* ── Back symbols shared by navigation pills ── */
 const _BACK_ARROW_SVG = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M8.5 2.5L4 7L8.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const _CHAT_RETURN_SYMBOL = '<span class="back-geom-symbol icon-return" aria-hidden="true"></span>';
@@ -314,53 +187,6 @@ function refreshTimeline2HeaderAlignment(){
 }
 window.refreshTimeline2HeaderAlignment=refreshTimeline2HeaderAlignment;
 
-let _timelineViewSwapToken=0;
-function switchTimelineView(targetView: string){
-  const combined=document.getElementById('dtl-body');
-  const text=document.getElementById('dtl-text-body');
-  const phase=document.getElementById('phase-outer');
-  if(!combined||!text||!phase)return;
-  const adaptiveTimeline=isAdaptiveTimelineMode();
-
-  if(targetView==='phase'){
-    buildPhaseView();
-    combined.style.display='none';
-    text.style.display='none';
-    phase.style.display='';
-    syncTimelineToggleState('phase');
-    if(adaptiveTimeline) animateTimelinePanelSwap(phase);
-    requestAnimationFrame(()=>animatePhaseBlocks());
-    return;
-  }
-
-  const swapToken=++_timelineViewSwapToken;
-  const from=combined.style.display!=='none'?combined:text;
-  const to=targetView==='combined'?combined:text;
-  const focusState=from!==to?getTimelineFocusState(from):null;
-  const fallbackScrollLeft=from.scrollLeft;
-
-  phase.style.display='none';
-  combined.style.display=targetView==='combined'?'':'none';
-  text.style.display=targetView==='text'?'':'none';
-
-  if(from!==to){
-    requestAnimationFrame(()=>{
-      if(swapToken!==_timelineViewSwapToken) return;
-      if(focusState){
-        scrollTimelineViewToState(to,focusState);
-      } else {
-        to.scrollLeft=fallbackScrollLeft;
-      }
-    });
-  }
-
-  syncTimelineToggleState(targetView);
-  if(adaptiveTimeline){
-    animateTimelinePanelSwap(to);
-    if(targetView==='text') requestAnimationFrame(()=>observeTxtCols());
-  }
-}
-
 // #endregion
 
 // #region 02-pages
@@ -389,9 +215,8 @@ function showPage(p: Page | 'report', fromPage?: Page | 'preserve'){
   document.body.className=document.body.className.replace(/\bon-\w+/g,'').trim();
   document.body.classList.add('on-'+p);
 
-  const PAGES=['home','archive','timeline2','gallery','discourse','chat'];
   const incoming=document.getElementById('page-'+p);
-  PAGES.forEach(x=>{
+  NAV_ORDER.forEach(x=>{
     const el=document.getElementById('page-'+x);
     if(!el) return;
     if(x!==p){
@@ -658,7 +483,7 @@ function initMap(){
       if(currentPage.value!=='archive') return false;
       const rect=_sidebar.getBoundingClientRect();
       const nearTop=clientY-rect.top<=84;
-      return !!(nearTop || target.closest<HTMLElement>('.era-head') || target.closest<HTMLElement>('.cpe-head'));
+      return !!(nearTop || target.closest<HTMLElement>('.era-head'));
     };
     const begin=(clientY: number,target: HTMLElement)=>{
       if(!canStart(target,clientY)) return;
@@ -1009,7 +834,7 @@ function updateEdgeIndicators(){
   const bounds=leafletMap.getBounds();
   const mapEl=requiredElement('mapwrap');
   const W=mapEl.clientWidth;
-  const filtered=eraFilter==='all'?EVS:EVS.filter(e=>e.cat===eraFilter);
+  const filtered=getEraFilteredEvents();
 
   const edges: Record<string, ArchiveEvent[]> = {left:[],right:[],top:[],bottom:[]};
   filtered.forEach(ev=>{
@@ -1291,110 +1116,9 @@ function buildCards(){
   });
 }
 
-let _photosOn=true;
-function buildCombinedTimeline(){
-  const body=requiredElement('dtl-body');
-  if(body.dataset.built)return;
-  body.dataset.built='1';
-  const stage=document.createElement('div');
-  stage.className='dtl-stage';
-  const cline=document.createElement('div');
-  cline.className='dtl-center-line';
-  stage.appendChild(cline);
-  EVS.forEach((ev,i)=>{
-    const above=i%2===0;
-    const col=document.createElement('div');
-    col.className='dtl-col';
-    const conn=document.createElement('div');
-    conn.className='dtl-connector';
-    conn.style.cssText=above?'bottom:50%;top:0;':'top:50%;bottom:0;';
-    const dot=document.createElement('div');
-    dot.className='dtl-dot'+(ev.featured?' featured':'');
-    dot.style.background=CC[ev.cat];
-    const card=document.createElement('div');
-    card.className='dtl-card';
-    card.style.cssText=above?'bottom:calc(50% + 20px)':'top:calc(50% + 20px)';
-    card.innerHTML=`<div class="dtl-card-img"></div><div class="dtl-card-body"><div class="dtl-card-yr">${ev.year} · ${CL[ev.cat]}</div><div class="dtl-card-title">${window.KirunaText.escape(ev.title)}</div><div class="dtl-card-cat">${CL[ev.cat]}</div></div>`;
-
-    col.addEventListener('click',()=>{showPage('archive',currentPage.value);setTimeout(()=>selectEvent(ev.id),80);});
-
-    col.appendChild(conn);col.appendChild(dot);col.appendChild(card);
-    stage.appendChild(col);
-  });
-  body.appendChild(stage);
-}
-
-function buildTextTimeline(){
-  const body=requiredElement('dtl-text-body');
-  if(body.dataset.built)return;
-  body.dataset.built='1';
-  const stage=document.createElement('div');
-  stage.className='txt-stage';
-  const cline=document.createElement('div');
-  cline.className='txt-center-line';
-  stage.appendChild(cline);
-  EVS.forEach((ev,i)=>{
-    const above=i%2===0;
-    const col=document.createElement('div');
-    col.className='txt-col';
-    const conn=document.createElement('div');
-    conn.className='txt-connector';
-    conn.style.cssText=above?'bottom:50%;top:0;':'top:50%;bottom:0;';
-    const dot=document.createElement('div');
-    dot.className='txt-dot'+(ev.featured?' featured':'');
-    dot.style.background=ev.featured?CC[ev.cat]:'var(--w)';
-    dot.style.borderColor=CC[ev.cat];
-    const label=document.createElement('div');
-    label.className='txt-label';
-    label.style.cssText=above
-      ?'bottom:calc(50% + 22px);left:50%;transform:translateX(-50%);transform-origin:bottom center;'
-      :'top:calc(50% + 22px);left:50%;transform:translateX(-50%);transform-origin:top center;';
-    label.innerHTML=`<div class="txt-yr" style="color:${CC[ev.cat]}">${ev.year}</div><div class="txt-title">${window.KirunaText.escape(ev.title)}</div><div class="txt-cat">${CL[ev.cat]}</div>`;
-    col.appendChild(conn);col.appendChild(dot);col.appendChild(label);
-    col.addEventListener('click',()=>{showPage('archive',currentPage.value);setTimeout(()=>selectEvent(ev.id),80);});
-    stage.appendChild(col);
-  });
-  body.appendChild(stage);
-}
-
-function buildPhaseView(){
-  const outer=requiredElement('phase-outer');
-  outer.innerHTML='';  // always rebuild fresh
-  outer.dataset.built='1';
-  const eras=[
-    {key:'urban',label:'Urban Planning',range:'Design & Prescriptive Documents',color:'#2471a3'},
-    {key:'mine',label:'Technical Documents',range:'Deformation Forecasts & Surveys',color:'#a93226'},
-    {key:'infra',label:'Construction & Effects',range:'Material Effects & Building Works',color:'#6c3483'},
-    {key:'social',label:'Informative Documents',range:'Reports, Surveys & Records',color:'#1d8348'},
-  ];
-  if(EVS.some(ev=>ev.cat==='imported')) eras.push({key:'imported',label:'Imported',range:'Workplace',color:CC.imported});
-  eras.forEach(era=>{
-    const evs=EVS.filter(e=>e.cat===era.key);
-    const block=document.createElement('div');
-    block.className='phase-era-block';
-    block.innerHTML=`<div class="peb-head"><div class="peb-info"><div class="peb-era-name">${era.label}</div><div class="peb-era-range">${era.range} · ${evs.length} events archived</div></div></div><div class="peb-events" style="gap:1px">${evs.map((ev,ei)=>`<div class="peb-event" data-id="${ev.id}" style="transition-delay:${.15+ei*.06}s"><div class="peb-evt-dot" style="background:${CC[ev.cat]}"></div><div><div class="peb-evt-yr">${ev.year}</div><div class="peb-evt-title">${window.KirunaText.escape(ev.title)}${ev.featured?'<span class="peb-evt-feat">★</span>':''}</div></div></div>`).join('')}</div>`;
-    block.querySelectorAll<HTMLElement>('.peb-event').forEach(r=>r.addEventListener('click',()=>{showPage('archive',currentPage.value);setTimeout(()=>selectEvent(Number(r.dataset.id)),80);}));
-    // Store fill-width as CSS var for animation
-    outer.appendChild(block);
-  });
-}
-
-function animatePhaseBlocks(){
-  const blocks=document.querySelectorAll<HTMLElement>('.phase-era-block');
-  if(!blocks.length)return;
-  // Reset then stagger in
-  blocks.forEach(b=>b.classList.remove('peb-in'));
-  // Small delay per block for stagger
-  blocks.forEach((b,i)=>{
-    setTimeout(()=>{
-      b.classList.add('peb-in');
-    }, 60 + i*90);
-  });
-}
-
 function renderSidebarTL(){
   const pane=requiredElement('pane-tl');
-  const filtered=eraFilter==='all'?EVS:EVS.filter(e=>e.cat===eraFilter);
+  const filtered=getEraFilteredEvents();
   let html='';
   ['urban','mine','infra','social','imported'].forEach(era=>{
     const evs=filtered.filter(e=>e.cat===era);if(!evs.length)return;
@@ -1445,15 +1169,10 @@ function syncSidebarTLSelection(opts: {scroll?: boolean; behavior?: ScrollBehavi
 /* ── Update calendar nav button disabled states ── */
 function _updateCalNavBtns(){
   const sStart = Math.floor((calYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
-  const cStart = Math.floor((cpYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
   const prev = document.querySelector<HTMLButtonElement>('#cal-prev');
   const next = document.querySelector<HTMLButtonElement>('#cal-next');
-  const cpPrev = document.querySelector<HTMLButtonElement>('#cpnav-prev');
-  const cpNext = document.querySelector<HTMLButtonElement>('#cpnav-next');
   if(prev) prev.disabled = sStart <= ARCHIVE_RANGE.start;
   if(next) next.disabled = sStart >= ARCHIVE_RANGE.start+Math.floor((ARCHIVE_RANGE.end-ARCHIVE_RANGE.start)/35)*35;
-  if(cpPrev) cpPrev.disabled = cStart <= ARCHIVE_RANGE.start;
-  if(cpNext) cpNext.disabled = cStart >= ARCHIVE_RANGE.start+Math.floor((ARCHIVE_RANGE.end-ARCHIVE_RANGE.start)/35)*35;
 }
 
 
@@ -1500,7 +1219,7 @@ function renderSidebarCal(dir?: string){
     btn.className=cls.join(' ');
     btn.title=String(y);
     btn.dataset.year=String(y);
-    renderCalendarCell(btn, (c)=>{ c.textContent=String(y).slice(2); });
+    btn.textContent=String(y).slice(2);
   }
   if(animDir)animateStaggerIn(Array.from(cells),{axis:'x',distance:animDir==='left'?16:-16,step:8,duration:200});
 
@@ -1517,7 +1236,7 @@ function renderCalEvList(evs: CalendarEntry[],sel: number | null){
     return;
   }
   let h=`<div class="cal-ev-head"${sel?'':' data-default-period="1"'}>${sel?`Events in ${sel}`:'Events this period'}</div>`;
-  h+=calendarRows(evs,ev=>`<div class="cal-ev-row${activeId===ev.id?' is-active':''}" data-id="${ev.id}"><div class="cal-ev-d" style="background:${CC[ev.cat]}"></div><div><div class="cal-ev-title">${window.KirunaText.escape(ev.title)}</div><div class="cal-ev-yr">${ev.year} · ${calendarCategory(ev,CL)}</div></div></div>`);
+  h+=calendarRows(evs,ev=>`<div class="cal-ev-row${activeId===ev.id?' is-active':''}" data-id="${ev.id}"><div class="cal-ev-d" style="background:${CC[ev.cat]}"></div><div><div class="cal-ev-title">${window.KirunaText.escape(ev.title)}</div><div class="cal-ev-yr">${ev.year} · ${calendarCategory(ev)}</div></div></div>`);
   c.innerHTML=h;
   c.querySelectorAll<HTMLElement>('.cal-ev-row').forEach(r=>r.addEventListener('click',()=>{
     const id=Number(r.dataset.id);
@@ -1544,19 +1263,8 @@ function renderCalEvList(evs: CalendarEntry[],sel: number | null){
 }
 
 
-/* ── Calendar: static grid, animate cell content in-place ── */
-
-// Build the grid once; subsequent calls only update cell content
-
 function _calAnimLabel(el: HTMLElement, newText: string, dir?: string | null){
   if(!el){ return; }
-  if(el.id === 'cph-title' || el.id === 'cpn-label'){
-    el.style.transition = 'none';
-    el.style.opacity = '1';
-    el.style.transform = 'none';
-    el.textContent = newText;
-    return;
-  }
   if(!dir || el.textContent === newText){
     el.textContent = newText;
     return;
@@ -1577,125 +1285,6 @@ function _calAnimLabel(el: HTMLElement, newText: string, dir?: string | null){
     el.style.transform = 'translateY(0)';
   }, 150);
 }
-function renderCalPage(dir?: string){
-  const start=Math.floor((cpYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
-  const end=Math.min(start+34,ARCHIVE_RANGE.end);
-  const label=`${start} – ${end}`;
-
-  _calAnimLabel(requiredElement('cph-title'), label, dir);
-  _calAnimLabel(requiredElement('cpn-label'), label, dir);
-  requiredElement('cpdow').innerHTML=['00s','05s','10s','15s','20s','25s','30s'].map(d=>`<div class="cpdow-cell">'${d}</div>`).join('');
-
-  const grid=requiredElement('cpdays');
-  // Ensure exactly 35 cells exist (build once, reuse)
-  ensureCalendarGrid(grid, 35, 'cp-day');
-
-  const cells=grid.children as HTMLCollectionOf<HTMLElement>;
-  for(let i=0;i<35;i++){
-    const y=start+i;
-    const evs=calendarEvents.filter(e=>e.year===y);
-    const cell=cells[i];
-
-    // Update classes (instant — no layout shift)
-    const cls=['cp-day'];
-    if(y===cpSel)cls.push('cp-selected');
-    if(evs.length>0)cls.push('cp-milestone');
-    if(y>ARCHIVE_RANGE.end)cls.push('cp-dim');
-    cell.className=cls.join(' ');
-
-    // Re-attach click handler
-    cell.onclick=()=>{
-      cpSel=y;
-      renderCalPage();
-      if(evs.length>0) triggerCalDayInteraction(cell);
-    };
-
-    // Animate content in-place
-    const buildContent=(c: HTMLElement)=>{
-      let evHtml='';
-      evs.slice(0,2).forEach(ev=>{evHtml+=`<span class="cp-ev-tag" style="color:${CC[ev.cat]};display:block">${window.KirunaText.escape(ev.title.split(' ').slice(0,4).join(' '))}</span>`;});
-      if(evs.length>2)evHtml+=`<span class="cp-more" style="display:block">+${evs.length-2} more</span>`;
-
-      // ── Heat background: more events = slightly warmer tint
-      const maxEvs=8;
-      const heat=Math.min(evs.length/maxEvs,1);
-      if(evs.length>0){
-        cell.style.background=`rgba(180,160,130,${(heat*0.22).toFixed(3)})`;
-      } else {
-        cell.style.background='';
-      }
-
-      // ── Category bar: thin strip at top showing category mix
-      let barHtml='';
-      if(evs.length>0){
-        const cats=evs.map(e=>e.cat);
-        const segs=cats.map(cat=>`<span style="flex:1;height:100%;background:${CC_BAR[cat]||CC[cat]}"></span>`).join('');
-        barHtml=`<div style="position:absolute;top:-1px;left:-1px;right:-1px;height:6px;display:flex;z-index:10;pointer-events:none">${segs}</div>`;
-      }
-
-      // ── Featured star
-      const hasFeat=evs.some(e=>e.featured);
-      const featMark=hasFeat?`<span style="font-size:var(--text-small);color:#bf5af2;margin-left:3px;vertical-align:top;line-height:1.8">★</span>`:'';
-
-      // ── Colored dots
-      let dotsHtml='';
-      if(evs.length>0){
-        const shown=evs.slice(0,8);
-        dotsHtml=`<div class="cp-dots">${shown.map(ev=>`<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${CC[ev.cat]};flex-shrink:0;opacity:.9"></span>`).join('')}${evs.length>8?`<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--g4);flex-shrink:0"></span>`:''}</div>`;
-      }
-
-      c.innerHTML=`${barHtml}<div class="cp-yr-label">${y}${featMark}</div>${evHtml}${dotsHtml}`;
-    };
-    renderCalendarCell(cell, buildContent);
-  }
-  if(dir)animateStaggerIn(Array.from(cells),{axis:'x',distance:dir==='left'?18:-18,step:10,duration:220});
-
-  if(!cpSel||cpSel<start||cpSel>end)renderCepList(calendarEvents.filter(e=>e.year>=start&&e.year<=end),null);
-  else renderCepList(calendarEvents.filter(e=>e.year===cpSel),cpSel);
-  _updateCalNavBtns();
-
-  /* Fill remaining panel height with empty ghost cells so no white gap shows */
-  requestAnimationFrame(()=>{
-    const skipAdaptiveFill = (window.isPhoneAppMode&&window.isPhoneAppMode()) || (window.isTabletAppMode&&window.isTabletAppMode());
-    if(skipAdaptiveFill) return;
-    const panel=document.getElementById('cal-grid-wrap');
-    const gridEl=document.getElementById('cpdays');
-    if(!panel||!gridEl)return;
-    // Remove previously added filler rows
-    gridEl.querySelectorAll<HTMLElement>('.cp-day-empty').forEach(e=>e.remove());
-    const panelH=panel.clientHeight;
-    const gridH=gridEl.clientHeight;
-    const cellH=gridEl.firstElementChild?gridEl.firstElementChild.clientHeight:80;
-    if(gridH>=panelH||cellH<=0)return;
-    const extraRows=Math.ceil((panelH-gridH)/cellH);
-    const extraCells=extraRows*7;
-    const frag=document.createDocumentFragment();
-    for(let i=0;i<extraCells;i++){
-      const d=document.createElement('div');
-      // Position in grid: real cells are 35, so this cell is at column (35+i)%7
-      d.className='cp-day-empty'+((35+i)%7===6?' no-border-right':'');
-      frag.appendChild(d);
-    }
-    gridEl.appendChild(frag);
-  });
-}
-
-function renderCepList(evs: CalendarEntry[],sel: number | null){
-  requiredElement('cpe-yr').textContent=String(sel||'All events this period');
-  requiredElement('cpe-count').textContent=evs.length?`${evs.length} event${evs.length!==1?'s':''}`:sel?'No archived events':'';
-  const list=requiredElement('cpe-list');
-  if(!evs.length){list.innerHTML=`<div class="cpe-empty">No events recorded<br>for this year.</div>`;return;}
-  list.innerHTML=calendarRows(evs,ev=>`<div class="cpe-ev" data-id="${ev.id}"><div class="cpe-ev-row"><div class="cpe-ev-d" style="background:${CC[ev.cat]}"></div><div style="flex:1"><div class="cpe-ev-title">${window.KirunaText.escape(ev.title)}${ev.featured?'<span class="cpe-feat">★ Featured</span>':''}</div><div class="cpe-ev-meta">${ev.year} · ${calendarCategory(ev,CL)}</div><div class="cpe-ev-desc">${window.KirunaText.escape(ev.desc)}</div></div></div></div>`);
-  list.querySelectorAll<HTMLElement>('.cpe-ev').forEach(r=>r.addEventListener('click',()=>{
-    const entry=evs.find(e=>e.id===Number(r.dataset.id));
-    if(!entry) return;
-    if('outside' in entry) return void openOutsideSearchResult(entry.id,entry.year);
-    showPage('archive',currentPage.value);
-    setTimeout(()=>selectEvent(entry.id),80);
-  }));
-  animateStaggerIn(list.querySelectorAll<HTMLElement>('.cpe-ev'),{axis:'y',distance:10,step:20,duration:220});
-}
-
 function selectEvent(id: number, {zoomIn=false,onPopup}: MapSelectionOptions={}){
   const ev=EVS.find(e=>e.id===id);if(!ev)return;
   const token=++mapSelectionToken;
@@ -2009,7 +1598,6 @@ function updateNavSecondaryToolsVisibility(){
     setSearchDropdownOpen(false);
   }
   if(wasHidden!==shouldHide){
-    if(typeof alignTlpControls==='function') requestAnimationFrame(()=>alignTlpControls());
     if(typeof window.refreshDiscourseNavLayout==='function'){
       requestAnimationFrame(()=>window.refreshDiscourseNavLayout(false));
     }
@@ -2307,40 +1895,6 @@ requiredElement('cal-expand').addEventListener('click',()=>{
   const targetYear=activeId!==null?(EVS.find(e=>e.id===activeId)?.year??calYear):calYear;
   openTimeline2View('calendar', targetYear, 'archive');
 });
-requiredElement('cpnav-prev').addEventListener('click',()=>{
-  const curStart=Math.floor((cpYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
-  if(curStart<=ARCHIVE_RANGE.start)return;
-  cpYear=curStart-35;cpSel=null;
-  renderCalPage('right');
-});
-requiredElement('cpnav-next').addEventListener('click',()=>{
-  const curStart=Math.floor((cpYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
-  if(curStart>=ARCHIVE_RANGE.start+Math.floor((ARCHIVE_RANGE.end-ARCHIVE_RANGE.start)/35)*35)return;
-  cpYear=curStart+35;cpSel=null;
-  renderCalPage('left');
-});
-requiredElement('cp-back').addEventListener('click',()=>showPage('archive'));
-
-/* Timeline view toggle */
-requiredElement('tlpv-combined').addEventListener('click',()=>{
-  buildCombinedTimeline();
-  buildTextTimeline();
-  const adaptiveTimeline=isAdaptiveTimelineMode();
-  if(adaptiveTimeline){
-    switchTimelineView('text');
-    requestAnimationFrame(()=>observeTxtCols());
-    return;
-  }
-  const stage=document.querySelector<HTMLElement>('#dtl-body .dtl-stage');
-  _photosOn=!_photosOn;
-  if(stage)stage.classList.toggle('photos-off',!_photosOn);
-  switchTimelineView(_photosOn?'combined':'text');
-});
-function showPhaseView(){
-  switchTimelineView('phase');
-}
-window.showPhaseView=showPhaseView;
-
 function getTimelinePreviewTargetYear(){
   if(Number.isFinite(activeId)){
     const activeEvent=EVS.find(ev=>ev.id===activeId);
@@ -2459,35 +2013,6 @@ async function openTimeline2View(view='overview', year: number | null = null, or
 }
 window.openTimeline2View=openTimeline2View;
 
-requiredElement('tlpv-phase').addEventListener('click',()=>{
-  showPhaseView();
-});
-requiredElement('tlp-back').addEventListener('click',()=>showPage('home'));
-
-/* Align View: left edge with Search box left edge */
-function alignTlpControls(){
-  const adaptiveTimeline=isAdaptiveTimelineMode();
-  const headerEl = document.querySelector<HTMLElement>('.tlp-header');
-  if(adaptiveTimeline){
-    if(headerEl) headerEl.style.paddingRight='';
-    refreshTimeline2HeaderAlignment();
-    return;
-  }
-  const search = document.querySelector<HTMLElement>('.nav-search-wrap');
-  const controls = document.querySelector<HTMLElement>('.tlp-controls');
-  if(!search || !controls || !headerEl) return;
-  const searchLeft = search.getBoundingClientRect().left;
-  const headerRect = headerEl.getBoundingClientRect();
-  const controlsWidth = controls.getBoundingClientRect().width;
-  const paddingRight = headerRect.right - searchLeft - controlsWidth;
-  headerEl.style.paddingRight = Math.max(0, paddingRight) + 'px';
-  refreshTimeline2HeaderAlignment();
-}
-
-window.addEventListener('resize', alignTlpControls);
-document.addEventListener('DOMContentLoaded', alignTlpControls);
-setTimeout(alignTlpControls, 100);
-
 /* Re-align whenever timeline2 iframe loads */
 (function(){
   const frame=requiredControl('timeline2-frame', HTMLIFrameElement);
@@ -2531,8 +2056,6 @@ document.fonts?.ready.then(updateNavTabsCentering);
 
 
 buildHTL();buildCards();
-initTimelineViewState();
-syncTimelineToggleState();
 
 // #endregion
 

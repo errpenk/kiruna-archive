@@ -1,8 +1,8 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { loadArchiveData, renderArchive } from "../lib/archive-data.mjs";
 import { fileURLToPath } from "node:url";
 import { buildPreviews } from "../lib/previews.mjs";
-import { loadArchiveChunks } from "../server/archive.js";
+import { loadArchiveChunks, renderArchiveScripts } from "../server/archive.js";
 
 const output = new URL("../public/js/generated/", import.meta.url);
 await mkdir(output, { recursive: true });
@@ -22,6 +22,11 @@ for (const [tags] of groups) {
   await writeFile(new URL(name, styles), parts.join("\n"));
   page = page.replace(tags, `<link rel="stylesheet" href="./css/generated/${name}">\n`);
 }
+// Remove obsolete bundles before the static export copies the public directory.
+for (const name of await readdir(styles)) {
+  const match = /^site-(\d+)\.css$/.exec(name);
+  if (match && Number(match[1]) > group) await rm(new URL(name, styles), {force: true});
+}
 await writeFile(new URL("../server/index.template.html", import.meta.url), page);
 // Server builds read the SQLite snapshot at runtime. Static hosts still need a self-contained export.
 if (process.argv.includes("--server")) process.exit(0);
@@ -32,17 +37,14 @@ const netlify = process.env.NETLIFY && origin;
 const index = netlify ? (await import("../lib/route-state.mjs")).withWorkspace(html, origin) : html;
 await writeFile(new URL("../public/index.html", import.meta.url), index);
 
-await writeFile(new URL("data.js", output), `window.KirunaArchiveData=${JSON.stringify(data.inside)};\nwindow.KirunaOutsideData=${JSON.stringify(data.outside)};\nwindow.KirunaDiscourseData=${JSON.stringify(data.discourse)};\n`);
-
+const textUtilities = await readFile(new URL("text.js", output), "utf8");
+const chunks = await loadArchiveChunks(data);
+const {records, legacy, search} = renderArchiveScripts(data, chunks, textUtilities);
+await writeFile(new URL("data.js", output), records);
+await writeFile(new URL("archive-index.js", output), search);
 // Either legacy URL must bootstrap current bundles when older HTML is still cached.
-const textUtilities = await readFile(new URL("../public/js/generated/text.js", import.meta.url), "utf8");
-const legacyOutside = {...data.outside, RAW:data.outside.DOCS.map(doc => [doc.rawDate,doc.title,doc.actor,doc.field,doc.label,doc.desc,doc.hasImg,doc.id])};
-const legacyBootstrap = `// Generated compatibility asset. Edit data/*.json.\n${textUtilities}\nwindow.KirunaArchiveData=${JSON.stringify(data.inside)};\nwindow.KirunaOutsideData=${JSON.stringify(legacyOutside)};\nwindow.KirunaDiscourseData=${JSON.stringify(data.discourse)};\n`;
-for (const name of ["archive-data.js", "outside-data.js"]) await writeFile(new URL("../public/js/" + name, import.meta.url), legacyBootstrap);
-
-const entries = (await loadArchiveChunks(data)).map(({headingTokens, bodyTokens, ...entry}) => entry);
-await writeFile(new URL("archive-index.js", output), `window.KirunaArchiveIndex=${JSON.stringify(entries)};\n`);
-console.log(`Built offline archive index: ${entries.length} excerpts.`);
+for (const name of ["archive-data.js", "outside-data.js"]) await writeFile(new URL("../" + name, output), legacy);
+console.log(`Built offline archive index: ${chunks.length} excerpts.`);
 
 // The running Docker server generates previews on demand from mounted images.
 if (!process.argv.includes("--defer-previews")) {

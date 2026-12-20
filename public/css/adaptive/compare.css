@@ -107,14 +107,6 @@ html.tablet-app .map-home-btn{
 html.tablet-app #map-fs-btn{
   bottom:calc(var(--tablet-map-zoom-bottom) + 68px + var(--tablet-map-gap) + 34px + var(--tablet-map-gap))!important;
 }
-html.tablet-app #page-timeline .dtl-body{
-  overflow-x:auto!important;
-  overflow-y:hidden!important;
-}
-html.tablet-app #page-timeline .phase-outer{
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-}
 html.tablet-app body.on-discourse #dc-btn-top{
   display:flex!important;
   pointer-events:none!important;

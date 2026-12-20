@@ -9,12 +9,6 @@
 .chat-page-back{ display:inline-flex; align-items:center; gap:6px; }
 .chat-page-back svg,
 .chat-page-back .back-geom-symbol{ flex-shrink:0; }
-.tlp-back{ display:inline-flex; align-items:center; gap:6px; }
-.tlp-back svg,
-.tlp-back .back-geom-symbol{ flex-shrink:0; }
-.cp-back{ display:inline-flex; align-items:center; gap:6px; }
-.cp-back svg,
-.cp-back .back-geom-symbol{ flex-shrink:0; }
 #chat-source-return-btn svg{ display:block; pointer-events:none; }
 .back-geom-symbol{
   display:inline-flex;
@@ -29,9 +23,7 @@
   transform:none;
 }
 .map-back-pill .back-geom-symbol,
-.chat-page-back .back-geom-symbol,
-.tlp-back .back-geom-symbol,
-.cp-back .back-geom-symbol{ font-size:14px; }
+.chat-page-back .back-geom-symbol{ font-size:14px; }
 
 /* ── Tablet (768–1024px): targeted fixes ── */
 @media(min-width:640px) and (max-width:1024px){
@@ -444,4 +436,140 @@ z-index:20;
 html.phone-app .chat-input{
 max-height:84px; /* 限制输入框别无限长 */
 overflow-y:auto;
+}
+
+/* Phone home page, navigation and chat */
+html.phone-app body:has(#page-home:not(.off)),
+html.phone-app body:has(#page-home:not(.off)) #content,
+html.phone-app #page-home,
+html.phone-app #page-home .hero-outer,
+html.phone-app #page-home .hero-inner,
+html.phone-app #page-home .stats-wrapper,
+html.phone-app #page-home .stats-inner,
+html.phone-app #page-home .stat-cell,
+html.phone-app #page-home .htl-section-outer,
+html.phone-app #page-home .cards-section-outer,
+html.phone-app #page-home .section-inner{
+  background:#fff!important;
+  background-image:none!important;
+}
+
+html.phone-app #nav,
+html.phone-app .nav-tabs{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+
+html.phone-app #nav{
+  width:100%!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  height:auto!important;
+  min-height:unset!important;
+  display:flex!important;
+  align-items:flex-start!important;
+  flex-wrap:wrap!important;
+  gap:12px!important;
+  padding-top:max(10px,env(safe-area-inset-top))!important;
+  padding-bottom:12px!important;
+  padding-left:18px!important;
+  padding-right:18px!important;
+  border:none!important;
+  border-bottom:1px solid rgba(255,255,255,.64)!important;
+  border-radius:0!important;
+  background:#fff!important;
+  background-color:#fff!important;
+  box-shadow:none!important;
+}
+
+html.phone-app .logo{
+  width:100%!important;
+  margin:0!important;
+  font-size:22px!important;
+  font-weight:500!important;
+  letter-spacing:-.03em!important;
+}
+
+html.phone-app .nav-r{
+  display:none!important;
+}
+
+html.phone-app .nav-tabs{
+  min-width:0!important;
+  width:100%!important;
+  max-width:none!important;
+  flex:1 1 100%!important;
+  display:grid!important;
+  grid-template-columns:repeat(4,1fr) 1.4fr 1fr!important;
+  justify-content:stretch!important;
+  gap:4px!important;
+  padding:4px!important;
+  margin:0!important;
+  transform:none!important;
+  background:#fff!important;
+  background-color:#fff!important;
+  border:1px solid rgba(255,255,255,.54)!important;
+  box-shadow:none!important;
+  border-radius:18px!important;
+  overflow:visible!important;
+}
+
+html.phone-app .ntab{
+  height:36px!important;
+  padding:0 1px!important;
+  border-radius:0!important;
+  justify-content:center!important;
+  text-align:center!important;
+  font-size:12px!important;
+  font-weight:600!important;
+  color:#636366!important;
+  position:relative!important;
+  overflow:visible!important;
+}
+
+html.phone-app .ntab::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  left:50%!important;
+  right:50%!important;
+  bottom:0!important;
+  height:2px!important;
+  border-radius:1px!important;
+  background:#111827!important;
+  transition:left .3s cubic-bezier(.4,0,.2,1),right .3s cubic-bezier(.4,0,.2,1)!important;
+}
+
+html.phone-app .ntab.on{
+  background:transparent!important;
+  color:#111827!important;
+  box-shadow:none!important;
+}
+
+html.phone-app .ntab.on::after{
+  left:10px!important;
+  right:10px!important;
+}
+
+html.phone-app #chat-panel .chat-link-btn{
+  border:1px solid rgba(29,29,31,.22)!important;
+  border-radius:999px!important;
+  background:#fff!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.62)!important;
+}
+
+html.phone-app #chat-panel{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+
+/* Navigation background */
+html:is(.phone-app,.tablet-app) #nav,
+html:is(.phone-app,.tablet-app) .nav-tabs{
+  background:#fff!important;
+  background-color:#fff!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
 }

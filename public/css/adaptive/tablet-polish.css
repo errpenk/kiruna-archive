@@ -84,28 +84,6 @@ html.tablet-app.map-fs-active .leaflet-control-zoom{
   transform:none!important;
 }
 
-html.tablet-app #page-timeline #dtl-body,
-html.tablet-app #page-timeline #dtl-text-body{
-  display:block!important;
-  overflow-x:auto!important;
-  overflow-y:hidden!important;
-  touch-action:pan-x!important;
-}
-html.tablet-app #page-timeline #phase-outer{
-  display:flex!important;
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-  touch-action:pan-y!important;
-}
-html.tablet-app #page-timeline #dtl-body[style*='display:none'],
-html.tablet-app #page-timeline #dtl-body[style*='display: none'],
-html.tablet-app #page-timeline #dtl-text-body[style*='display:none'],
-html.tablet-app #page-timeline #dtl-text-body[style*='display: none'],
-html.tablet-app #page-timeline #phase-outer[style*='display:none'],
-html.tablet-app #page-timeline #phase-outer[style*='display: none']{
-  display:none!important;
-}
-
 html.tablet-app #page-discourse .dc-hero-stats{
   display:grid!important;
   grid-template-columns:repeat(5,minmax(0,1fr))!important;

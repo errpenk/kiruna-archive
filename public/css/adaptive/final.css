@@ -152,13 +152,6 @@ html.tablet-app #chat-page-input{
   transition:height .22s cubic-bezier(.32,.72,0,1) !important;
 }
 
-/* ── Compose area: fade+slide in on keyboard appear ── */
-
-@keyframes composeSlideUp{
-  from{opacity:.7;transform:translateY(10px);}
-  to{opacity:1;transform:translateY(0);}
-}
-
 /* ── Chat thread: smooth resize when keyboard opens/closes ── */
 html.phone-app .chat-widget-scroll-shell,
 html.phone-app .chat-page-scroll-shell,

@@ -28,7 +28,6 @@
 <link rel="stylesheet" href="./css/app/shared.css">
 <link rel="stylesheet" href="./css/adaptive/base.css">
 <link rel="stylesheet" href="./css/adaptive/phone.css">
-<link rel="stylesheet" href="./css/adaptive/tablet-timeline.css">
 <link rel="stylesheet" href="./css/adaptive/tablet.css">
 <link rel="stylesheet" href="./css/adaptive/compare.css">
 <link rel="stylesheet" href="./css/adaptive/tablet-polish.css">
@@ -40,10 +39,7 @@
 <link rel="stylesheet" href="./css/mobile-layout.css" id="mobile-layout-fixes">
 <link rel="stylesheet" href="./css/gallery/base.css">
 <link rel="stylesheet" href="./css/responsive/polish.css">
-<link rel="stylesheet" href="./css/responsive/calendar.css">
 <link rel="stylesheet" href="./css/responsive/device.css">
-<link rel="stylesheet" href="./css/responsive/calendar-final.css">
-<link rel="stylesheet" href="./css/calendar-grid.css">
 </head>
 <body>
 <div id="mobile-intro" aria-hidden="true">
@@ -218,13 +214,6 @@
       </div>
       <div id="mapwrap">
         <div id="leaflet-map"></div>
-        <div id="mobile-map-search-wrap">
-          <div id="mobile-map-search-bar">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input id="mobile-map-search-input" type="text" placeholder="Search events…" autocomplete="off">
-          </div>
-          <div id="mobile-map-search-results"></div>
-        </div>
         <button id="map-back-btn" style="position:absolute;top:14px;left:14px;z-index:1001;display:none;align-items:center;gap:6px;" class="map-back-pill"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M8.5 2.5L4 7L8.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="vertical-align:middle">Timeline</span></button>
         <div class="map-ctrl era-panel" id="era-panel">
           <div class="panel-header" role="button" tabindex="0" aria-controls="era-body" aria-expanded="true">
@@ -269,75 +258,12 @@
       </div>
     </div>
 
-    <!-- TIMELINE PAGE -->
-    <div class="page off" id="page-timeline">
-      <div class="tlp-header">
-        <div>
-          <div class="tlp-title" data-stat="yearSpan">{{archive.yearSpan}} Years of Urban Evolution</div>
-          <div class="tlp-hint" id="tlp-hint">Drag to scroll · Click event for details</div>
-        </div>
-        <div class="tlp-controls">
-          <span style="font-size:var(--text-small);color:var(--g3);font-weight:500;margin-right:2px;letter-spacing:-0.01em;">View:</span>
-          <div class="tlp-view-toggle">
-            <button class="tlp-vbtn on" id="tlpv-combined">
-              <svg width="14" height="11" viewBox="0 0 14 11" fill="none" style="flex-shrink:0"><rect x=".5" y=".5" width="13" height="8" rx="1.5" stroke="currentColor" stroke-opacity=".6"/><rect x="2" y="2" width="4" height="4" rx=".75" fill="currentColor" fill-opacity=".5"/><line x1="7.5" y1="3" x2="11.5" y2="3" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/><line x1="7.5" y1="5.2" x2="10" y2="5.2" stroke="currentColor" stroke-opacity=".3" stroke-width="1.2" stroke-linecap="round"/><line x1="1.5" y1="10.2" x2="12.5" y2="10.2" stroke="currentColor" stroke-opacity=".2" stroke-width="1.2" stroke-linecap="round"/></svg>
-              <span class="tlpv-label">Images: On</span>
-            </button>
-            <button class="tlp-vbtn" id="tlpv-phase">
-              <svg width="12" height="10" viewBox="0 0 12 10" fill="none" style="flex-shrink:0"><rect y="0" width="12" height="2" rx="1" fill="currentColor" fill-opacity=".7"/><rect y="4" width="9" height="2" rx="1" fill="currentColor" fill-opacity=".5"/><rect y="8" width="6" height="2" rx="1" fill="currentColor" fill-opacity=".35"/></svg>
-              By Phase
-            </button>
-          </div>
-          <button class="tlp-back" id="tlp-back"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M8.5 2.5L4 7L8.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="vertical-align:middle">Back to Home</span></button>
-        </div>
-      </div>
-      <div class="dtl-body" id="dtl-body"></div>
-      <div class="dtl-body" id="dtl-text-body" style="display:none"></div>
-      <div class="phase-outer" id="phase-outer" style="display:none"></div>
-    </div>
-
     <div class="page off" id="page-timeline2">
       <button class="tl2-back-floating map-back-pill" id="timeline2-back-btn" type="button"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M8.5 2.5L4 7L8.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="vertical-align:middle">Back</span></button>
       <div class="tl2-frame-wrap">
         <iframe class="tl2-frame" id="timeline2-frame" data-base-src="./timeline.html" title="timeline2"></iframe>
       </div>
     </div>
-
-    <!-- FULL CALENDAR -->
-    <div class="page off" id="page-cal">
-      <div class="cph">
-        <div class="cph-left">
-          <div class="cph-title" id="cph-title">1900 – 1934</div>
-          <div class="cph-sub">Kiruna Archive — Historical Event Calendar</div>
-        </div>
-        <div class="cph-right">
-          <button class="cpn-btn" id="cpnav-prev">‹</button>
-          <div class="cpn-yr" id="cpn-label">1900 – 1934</div>
-          <button class="cpn-btn" id="cpnav-next">›</button>
-          <button class="cp-back" id="cp-back"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M8.5 2.5L4 7L8.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="vertical-align:middle">Back to Map</span></button>
-        </div>
-      </div>
-      <div class="cpbody">
-        <div class="cpgrid-panel">
-          <div class="cpdow-row" id="cpdow"></div>
-          <div id="cal-grid-wrap"><div class="cpdays-grid" id="cpdays"></div></div>
-        </div>
-        <div class="cpevs-panel">
-          <div class="cpe-head">
-            <div class="cpe-head-copy">
-              <div class="cpe-yr" id="cpe-yr">Select a year</div>
-              <div class="cpe-count" id="cpe-count"></div>
-            </div>
-            <button class="cpe-fullscreen-btn" id="cpe-fullscreen-btn" type="button" aria-label="Open all events fullscreen" title="Fullscreen events">
-              <span class="cpe-fullscreen-open" aria-hidden="true">⛶</span>
-              <span class="cpe-fullscreen-close" aria-hidden="true">×</span>
-            </button>
-          </div>
-          <div class="cpe-list" id="cpe-list"></div>
-        </div>
-      </div>
-    </div>
-
 
     <!-- DIGITAL DISCOURSE PAGE -->
     <div class="page off" id="page-discourse">

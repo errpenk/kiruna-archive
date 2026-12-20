@@ -15,11 +15,11 @@ import {
 import { normalizeWhitespace, uniqueBy, getSourceTargetKey } from "./server/shared.js";
 import { searchWeakWeb } from "./server/web.js";
 import {
-  buildChunks, setArchiveChunks, archiveChunkCount, searchArchive,
+  buildChunks, renderArchiveScripts, setArchiveChunks, archiveChunkCount, searchArchive,
   sanitizeClientArchiveSource, stripSourceAnswerText
 } from "./server/archive.js";
 import {
-  toArchiveSource, buildArchiveOnlyAnswer, buildProvidedArchiveAnswer,
+  type Answer, toArchiveSource, buildArchiveOnlyAnswer, buildProvidedArchiveAnswer,
   getErrorMessage, generateArchiveHitAnswer, generateProvidedArchiveAnswer, generateAnswer
 } from "./server/answer.js";
 
@@ -37,18 +37,14 @@ let index = '', dataScript = '', searchScript = '', legacyScript = '';
 
 // Prepare the derived views inside the write transaction. Publish them together after commit.
 function prepare(snapshot: typeof base) {
-  const {inside,outside,discourse} = snapshot;
+  const {inside} = snapshot;
   const hasImported = inside.EVENTS.some(e=>e.cat==='imported');
   const html = renderArchive(template,snapshot)
     .replace('<!-- imported-filter -->',hasImported ? '<button class="era-opt" data-era="imported">Imported</button>' : '')
     .replace('<!-- imported-legend -->',hasImported ? '<div class="leg-row"><div class="leg-dot" style="background:#656d78"></div>Imported</div>' : '');
   const chunks = buildChunks(html,timeline,snapshot);
   const nextRoutes = routeState("http://archive.local/",inside.RANGE);
-  const records = `window.KirunaArchiveData=${JSON.stringify(inside)};\nwindow.KirunaOutsideData=${JSON.stringify(outside)};\nwindow.KirunaDiscourseData=${JSON.stringify(discourse)};\n`;
-  const raw = outside.DOCS.map(doc=>[doc.rawDate,doc.title,doc.actor,doc.field,doc.label,doc.desc,doc.hasImg,doc.id]);
-  const legacy = `${textUtilities}\n${records}window.KirunaOutsideData.RAW=${JSON.stringify(raw)};\n`;
-  const entries = chunks.map(({headingTokens,bodyTokens,...entry})=>entry);
-  const search = `window.KirunaArchiveIndex=${JSON.stringify(entries)};\n`;
+  const {records, legacy, search} = renderArchiveScripts(snapshot, chunks, textUtilities);
   return () => {
     routes = nextRoutes;
     index = html;
@@ -131,7 +127,6 @@ app.get("/api/health", (_req, res) => {
 app.post("/api/weak-web-search", async (req, res) => {
   const question = normalizeWhitespace(req.body?.question || "");
 
-
   try {
     const sources = await searchWeakWeb(question);
     return res.json({
@@ -147,21 +142,18 @@ app.post("/api/weak-web-search", async (req, res) => {
   }
 });
 
+function answerResponse(result: Answer) {
+  const {answer, sources, mode, used_ai, error_detail, web_search_unavailable} = result;
+  return {answer, sources, mode, used_ai, error_detail, web_search_unavailable: web_search_unavailable === true};
+}
+
 app.post("/api/archive-answer", async (req, res) => {
   const question = normalizeWhitespace(req.body?.question || "");
   const sources: Partial<Source>[] = Array.isArray(req.body?.sources) ? req.body.sources : [];
 
-
   try {
     const result = generateProvidedArchiveAnswer(question, sources);
-    return res.json({
-      answer: result.answer,
-      sources: result.sources,
-      mode: result.mode,
-      used_ai: result.used_ai,
-      error_detail: result.error_detail,
-      web_search_unavailable: result.web_search_unavailable === true
-    });
+    return res.json(answerResponse(result));
   } catch (error) {
     const errorMessage = getErrorMessage(error);
     console.error("Archive answer failed:", errorMessage || error);
@@ -186,7 +178,6 @@ app.post("/api/chat", async (req, res) => {
   const question = normalizeWhitespace(req.body?.question || "");
   const history = Array.isArray(req.body?.history) ? req.body.history : [];
 
-
   try {
     const archiveHits = searchArchive(question, MAX_ARCHIVE_HITS);
     const result = archiveHits.some(hit=>hit.imported) && ai.provider!=='ollama'
@@ -197,24 +188,14 @@ app.post("/api/chat", async (req, res) => {
       if (fallbackArchiveHits.length) {
         const archiveFallback = generateArchiveHitAnswer(question, fallbackArchiveHits);
         return res.json({
-          answer: archiveFallback.answer,
-          sources: archiveFallback.sources,
-          mode: archiveFallback.mode,
-          used_ai: archiveFallback.used_ai,
+          ...answerResponse(archiveFallback),
           error_detail: result.error_detail,
           web_search_unavailable: true
         });
       }
     }
 
-    return res.json({
-      answer: result.answer,
-      sources: result.sources,
-      mode: result.mode,
-      used_ai: result.used_ai,
-      error_detail: result.error_detail,
-      web_search_unavailable: result.web_search_unavailable === true
-    });
+    return res.json(answerResponse(result));
   } catch (error) {
     console.error("AI request failed", ai.provider, Number((error as {status?: number})?.status) || "unavailable");
     const archiveHits = searchArchive(question, MAX_ARCHIVE_HITS);

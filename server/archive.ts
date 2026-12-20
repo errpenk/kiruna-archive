@@ -169,6 +169,16 @@ function chunkArchiveEntries(entries: Entry[]) {
   return createArchiveIndex(chunks);
 }
 
+// Static exports and the live SQLite snapshot expose the same browser globals.
+export function renderArchiveScripts({inside, outside, discourse}: Archive, chunks: Chunk[], textUtilities: string) {
+  const records = `window.KirunaArchiveData=${JSON.stringify(inside)};\nwindow.KirunaOutsideData=${JSON.stringify(outside)};\nwindow.KirunaDiscourseData=${JSON.stringify(discourse)};\n`;
+  const raw = outside.DOCS.map(doc=>[doc.rawDate,doc.title,doc.actor,doc.field,doc.label,doc.desc,doc.hasImg,doc.id]);
+  const legacy = `${textUtilities}\n${records}window.KirunaOutsideData.RAW=${JSON.stringify(raw)};\n`;
+  const entries = chunks.map(({headingTokens,bodyTokens,...entry})=>entry);
+  const search = `window.KirunaArchiveIndex=${JSON.stringify(entries)};\n`;
+  return {records, legacy, search};
+}
+
 async function loadArchiveChunks(snapshot?: Archive) {
   const [html, timelineHtml, data] = await Promise.all([
     fs.readFile(INDEX_FILE, "utf8"), fs.readFile(TIMELINE_FILE, "utf8"), snapshot ?? loadArchiveData()

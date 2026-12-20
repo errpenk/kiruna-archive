@@ -1,6 +1,6 @@
 import type { Entry, Source } from "../lib/archive-search.mjs";
 interface Turn { role: "user" | "assistant"; text: string }
-interface Answer {
+export interface Answer {
   answer: string; sources: Source[]; mode: string; used_ai: boolean;
   web_search_unavailable?: boolean; error_detail?: string;
 }

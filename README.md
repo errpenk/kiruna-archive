@@ -66,7 +66,7 @@ Gallery tiles use small WebP previews. Opening an image still loads the original
 
 **Node and Docker use SQLite as the primary archive.** A new database starts from `data/*.json`. Subsequent starts use that database, including existing imports. The commands below edit the seed for new installations and static builds. They leave initialized databases unchanged. Read [Data maintenance](docs/DATA.md) for field definitions, examples, image naming, validation, and safe updates.
 
-The [SQLite schema diagram](diagram/inout_event_DB.png) ([editable SVG](diagram/inout_event_DB.svg)) shows how Inside and Outside records share `archive_records`. The `originals` view reads those records. The `catalogue` view also includes rows from `workplace_imports` when imports are enabled. Both views are temporary.
+The [SQLite schema diagram](diagram/inout_event_DB.png) shows how Inside and Outside records share `archive_records`. The `originals` view reads those records. The `catalogue` view also includes rows from `workplace_imports` when imports are enabled. Both views are temporary.
 
 ```sh
 npm run data -- validate

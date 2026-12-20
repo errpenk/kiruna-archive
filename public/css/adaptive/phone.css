@@ -213,41 +213,6 @@ html.phone-app.map-detail-open .map-ev-marker{
   transform:scale(.82)!important;
   pointer-events:none!important;
 }
-html.phone-app .tlp-controls{
-  align-items:center!important;
-  gap:10px!important;
-  flex-wrap:wrap!important;
-}
-html.phone-app .tlp-view-toggle{
-  gap:8px!important;
-  padding:4px!important;
-  border-radius:18px!important;
-}
-html.phone-app .tlp-vbtn,
-html.phone-app .tlp-back{
-  min-height:42px!important;
-  height:42px!important;
-  padding:0 14px!important;
-  border-radius:14px!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-}
-html.phone-app .tlp-vbtn{
-  min-width:96px!important;
-}
-html.phone-app #dtl-text-body .txt-stage{
-  padding:10px 0 28px 0!important;
-}
-html.phone-app #dtl-text-body .txt-center-line,
-html.phone-app #dtl-text-body .txt-dot,
-html.phone-app #dtl-text-body .txt-connector{
-  left:24px!important;
-}
-html.phone-app #dtl-text-body .txt-col{
-
-  padding:0 0 16px 52px!important;
-}
 
 @keyframes phoneSheetNudge{
   0%,100%{transform:translateY(0);}
@@ -257,64 +222,16 @@ html.phone-app #dtl-text-body .txt-col{
 
 /* ===== MOBILE-ONLY FIXES (phone-app) ===== */
 
-/* 1. Map: hide edge indicators when popup or detail card is open */
+/* Map: hide edge indicators when popup or detail card is open */
 html.phone-app.map-popup-open .map-edge-indicator,
 html.phone-app.map-detail-open .map-edge-indicator {
   opacity:0!important; pointer-events:none!important;
 }
 
-/* 2. Timeline: align by-time leftmost content with by-phase leftmost content */
-/* by-phase text starts at 58px (40px padding + 8px dot + 10px gap) */
-/* txt-dot is 10px wide, translate(-50%) centers it on left value → left:45px = left-edge at 40px */
-html.phone-app #dtl-text-body .txt-center-line,
-html.phone-app #dtl-text-body .txt-connector,
-html.phone-app #dtl-text-body .txt-dot{ left:45px!important; }
-html.phone-app #dtl-text-body .txt-col { min-height:82px!important; padding:0 0 16px 58px!important; }
-
-/* 3. Calendar: fix scrollable events list (flex min-height:auto bug) */
-html.phone-app #page-cal .cpe-list { min-height:0!important; }
-
-/* 4. Discourse: hide drag hint animation */
+/* Discourse: hide drag hint animation */
 html.phone-app .dc-drag-hint { display:none!important; }
 
-/* 5. Mobile map floating search bar */
-#mobile-map-search-wrap { display:none; }
-html.phone-app #mobile-map-search-wrap {
-  display:block; position:absolute;
-  top:calc(14px + env(safe-area-inset-top));
-  left:12px; right:12px; z-index:1003;
-}
-#mobile-map-search-bar {
-  display:flex; align-items:center; gap:8px;
-  background:rgba(255,255,255,.97); border-radius:24px;
-  padding:9px 16px;
-  box-shadow:0 2px 12px rgba(0,0,0,.18);
-  backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);
-}
-#mobile-map-search-bar svg { flex-shrink:0; color:#888; }
-#mobile-map-search-input {
-  flex:1; border:none; outline:none; background:transparent;
-  font-size:16px; color:var(--b,#111); min-width:0;
-}
-#mobile-map-search-input::placeholder { color:#aaa; }
-#mobile-map-search-results {
-  margin-top:6px; background:rgba(255,255,255,.97);
-  border-radius:16px; overflow:hidden;
-  box-shadow:0 2px 12px rgba(0,0,0,.15);
-  max-height:260px; overflow-y:auto; -webkit-overflow-scrolling:touch;
-}
-#mobile-map-search-results:empty { display:none; }
-.mmsr-item {
-  padding:11px 16px; font-size:14px; cursor:pointer;
-  border-bottom:.5px solid rgba(0,0,0,.07); color:var(--b,#111);
-}
-.mmsr-item:last-child { border-bottom:none; }
-.mmsr-item:active { background:rgba(0,0,0,.05); }
-.mmsr-item-title { font-weight:500; line-height:1.3; }
-.mmsr-item-meta { font-size:12px; color:#888; margin-top:2px; }
-
-/* 6. Map: completely hide sidebar (event list container) on phone map page */
+/* Map: completely hide sidebar (event list container) on phone map page */
 html.phone-app #sidebar,
 html.phone-app.map-popup-open #sidebar {
   display:none!important;
@@ -332,18 +249,17 @@ html.phone-app #map-fs-btn {
 html.phone-app .map-edge-indicator[style*="bottom"] {
   bottom:calc(var(--phone-ruler-h) + 16px + env(safe-area-inset-bottom))!important;
 }
-/* Move back-btn below the search bar */
 html.phone-app #map-back-btn {
-  top:calc(72px + env(safe-area-inset-top))!important;
+  top:calc(16px + env(safe-area-inset-top))!important;
   left:12px!important;
 }
 
-/* 7. Popup pane: CSS transition for fade-out animation */
+/* Popup pane: CSS transition for fade-out animation */
 html.phone-app .leaflet-popup-pane {
   transition:opacity 0.28s ease!important;
 }
 
-/* 8. Discourse stats: match stat-cell / image-3 design (serif, normal weight, centered, neutral) */
+/* Discourse stats: match stat-cell / image-3 design (serif, normal weight, centered, neutral) */
 html.phone-app #page-discourse .dc-hero-stats {
   border-radius:18px!important;
   overflow:hidden!important;
@@ -403,7 +319,7 @@ html.phone-app #page-discourse .dc-card-l {
   line-height:1.5!important;
 }
 
-/* 9. Discourse lightbox: center vertically (override max-width:540px flex-start) */
+/* Discourse lightbox: center vertically (override max-width:540px flex-start) */
 html.phone-app #dc-lightbox {
   align-items:center!important;
   padding-top:0!important;
@@ -413,7 +329,7 @@ html.phone-app #dc-lightbox-inner {
   margin:auto!important;
 }
 
-/* 10. Discourse numbers: match home stat-n size (16px on phone) */
+/* Discourse numbers: match home stat-n size (16px on phone) */
 html.phone-app #page-discourse .dc-hs-n,
 html.phone-app #page-discourse .dc-card-n,
 html.phone-app #page-discourse .dc-card-n.orange,
@@ -422,12 +338,7 @@ html.phone-app #page-discourse .dc-card-n.green {
   font-size:16px!important;
 }
 
-/* 11. Map search bar: removed */
-html.phone-app #mobile-map-search-wrap { display:none!important; }
-/* Move back-btn to top (search bar no longer occupies top space) */
-html.phone-app #map-back-btn { top:calc(16px + env(safe-area-inset-top))!important; }
-
-/* 12. Map buttons: keep visible and at consistent positions in all states */
+/* Map buttons: keep visible and at consistent positions in all states */
 html.phone-app.map-fs-active .map-home-btn {
   opacity:1!important; pointer-events:auto!important;
 }
@@ -442,7 +353,7 @@ html.phone-app.map-fs-active #map-fs-btn {
   bottom:calc(var(--phone-ruler-h) + 138px + env(safe-area-inset-bottom))!important;
 }
 
-/* 13. Map popup: auto-show expanded content; hide location box and toggle button */
+/* Map popup: auto-show expanded content; hide location box and toggle button */
 html.phone-app .popup-expand {
   display:block!important;
 }

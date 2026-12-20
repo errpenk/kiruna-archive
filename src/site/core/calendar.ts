@@ -1,5 +1,8 @@
 import type { CalendarEntry } from '../../../lib/import-data.mjs';
 
+export const categoryColors: Record<string,string> = {mine:'#b07070',urban:'#6e9ab8',infra:'#9b7fb3',social:'#6a9e7f',env:'#b8a868',imported:'#656d78'};
+export const categoryLabels = {mine:'Mining History',urban:'Urban Planning',infra:'Infrastructure',social:'Social Culture',env:'Environment',imported:'Imported'};
+
 // Start an unselected calendar near the latest import, keeping the usual period when possible.
 export function calendarStartYear(entries: CalendarEntry[], fallback: number, start: number, size: number) {
   let latest = fallback;
@@ -21,8 +24,8 @@ export function calendarRows(entries: CalendarEntry[], render: (entry: CalendarE
   }).join('');
 }
 
-export function calendarCategory(entry: CalendarEntry, labels: Record<string,string>) {
-  if(entry.cat!=='imported') return labels[entry.cat];
+export function calendarCategory(entry: CalendarEntry) {
+  if(entry.cat!=='imported') return categoryLabels[entry.cat];
   return 'outside' in entry ? 'Outside Map' : 'Inside Map';
 }
 
@@ -46,11 +49,6 @@ export function ensureCalendarGrid(container: HTMLElement, count: number, cellCl
     cell.dataset.idx = String(i);
     container.appendChild(cell);
   }
-}
-
-export function renderCalendarCell(cell: HTMLElement, buildFn: (cell: HTMLElement) => void){
-  cell.innerHTML = '';
-  buildFn(cell);
 }
 
 export function triggerCalDayInteraction(cell: HTMLElement){

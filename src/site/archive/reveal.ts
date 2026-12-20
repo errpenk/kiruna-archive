@@ -102,30 +102,6 @@ export function observeCards(){
   cards.forEach((el,i)=>{el.dataset.obsDelay=String(i*70);_cardObs?.observe(el);});
 }
 
-// ── Text timeline txt-cols (Images Off) — stagger, in+out with out-view ──
-let _txtObs: IntersectionObserver | null = null;
-export function observeTxtCols(){
-  const root=document.getElementById('dtl-text-body');
-  if(!root)return;
-  const cols=root.querySelectorAll<HTMLElement>('.txt-col');
-  if(!cols.length)return;
-  if(_txtObs)_txtObs.disconnect();
-  _txtObs=new IntersectionObserver((entries)=>{
-    entries.forEach(entry=>{
-      if(entry.isIntersecting){
-        entry.target.classList.remove('out-view');
-        setTimeout(()=>entry.target.classList.add('in-view'),Number((entry.target as HTMLElement).dataset.obsDelay)||0);
-      } else {
-        if(entry.target.classList.contains('in-view')){
-          entry.target.classList.remove('in-view');
-          entry.target.classList.add('out-view');
-        }
-      }
-    });
-  },{root,threshold:0.08,rootMargin:'0px 20px 0px 20px'});
-  cols.forEach((el,i)=>{el.dataset.obsDelay=String(i*35);_txtObs?.observe(el);});
-}
-
 // ── Ruler ticks — 30ms stagger ──
 let _rulerObs: IntersectionObserver | null = null;
 export function observeRulerTicks(){

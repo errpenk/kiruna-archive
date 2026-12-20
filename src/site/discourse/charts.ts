@@ -4,7 +4,7 @@ import { h, render } from 'vue';
 import KeywordPills from '../components/KeywordPills.vue';
 import { keywordPhrase, phraseNote, type KeywordTone } from './keyword-phrasing';
 import './chart-plugin';
-import './chart-lightbox';
+import { spokeBounds } from './chart-lightbox';
 
 export function renderCharts() {
   window.Chart = Chart;
@@ -204,18 +204,9 @@ export function renderCharts() {
   function normalizeInlineSpokeScale(svg: SVGSVGElement){
     if(!svg) return;
     try{
-      let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-      svg.querySelectorAll<SVGGraphicsElement>('line,circle,text,path,rect,ellipse,polyline,polygon').forEach(node=>{
-        if(typeof node.getBBox !== 'function') return;
-        const box = node.getBBox();
-        if(!Number.isFinite(box.x) || !Number.isFinite(box.y) || !Number.isFinite(box.width) || !Number.isFinite(box.height)) return;
-        if(box.width===0 && box.height===0) return;
-        minX = Math.min(minX, box.x);
-        minY = Math.min(minY, box.y);
-        maxX = Math.max(maxX, box.x + box.width);
-        maxY = Math.max(maxY, box.y + box.height);
-      });
-      if(!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) return;
+      const bounds = spokeBounds(svg);
+      if(!bounds) return;
+      const {minX, minY, maxX, maxY} = bounds;
       const contentSize = Math.max(maxX - minX, maxY - minY);
       if(!Number.isFinite(contentSize) || contentSize <= 0) return;
       // Fit longer phrases inside the card, including on narrow screens.

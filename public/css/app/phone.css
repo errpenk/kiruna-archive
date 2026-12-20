@@ -383,66 +383,6 @@ html.phone-app #map-fs-btn{
 html.phone-app .map-edge-indicator[style*="bottom"]{
   bottom:calc(var(--phone-sheet-h) + 78px + env(safe-area-inset-bottom))!important;
 }
-html.phone-app #page-timeline,
-html.phone-app #page-cal{
-  background:transparent;
-}
-html.phone-app .tlp-header,
-html.phone-app .cph{
-  margin:10px 12px 0;
-  padding:16px 16px 13px;
-  border:none;
-  border-radius:26px;
-  background:rgba(248,248,250,.9);
-  backdrop-filter:blur(24px) saturate(160%);
-  -webkit-backdrop-filter:blur(24px) saturate(160%);
-  box-shadow:var(--app-shadow);
-}
-html.phone-app .tlp-controls{
-  width:100%;
-  justify-content:space-between;
-}
-html.phone-app .tlp-view-toggle{
-  border-radius:16px;
-  background:rgba(118,118,128,.12);
-}
-html.phone-app #tlpv-combined{
-  display:none!important;
-}
-html.phone-app .tlp-back{
-  border-radius:16px;
-}
-html.phone-app .phase-outer{
-  padding:10px 12px calc(24px + env(safe-area-inset-bottom));
-  gap:10px;
-  background:transparent;
-}
-html.phone-app .phase-era-block{
-  border:none;
-  border-radius:26px;
-  box-shadow:var(--app-shadow);
-}
-html.phone-app .peb-events{
-  border-radius:0 0 var(--app-radius) var(--app-radius);
-}
-html.phone-app .cpbody{
-  flex-direction:column;
-  gap:10px;
-  padding:10px 12px calc(24px + env(safe-area-inset-bottom));
-}
-html.phone-app .cpgrid-panel,
-html.phone-app .cpevs-panel{
-  border:none;
-  border-radius:26px;
-  overflow:hidden;
-  background:rgba(248,248,250,.92);
-  box-shadow:var(--app-shadow);
-}
-html.phone-app .cpevs-panel{
-  width:100%;
-  flex:none;
-  height:220px;
-}
 html.phone-app #btn-top,
 html.phone-app #dc-btn-top,
 html.phone-app #rpt-compare-btn{

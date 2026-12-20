@@ -1,5 +1,6 @@
 import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { h } from 'vue';
@@ -31,6 +32,13 @@ test('editable map text is escaped at title, description, tag, stakeholder and r
   assert.equal($('.popup-expand-tag').text(),value);
   assert.equal($('.popup-stakeholder-pill').text(),value);
   assert.equal($('.popup-related-link small').text(),value+' →');
+});
+
+test('each main page has a navigation tab and vice versa', async () => {
+  const nav = await render('Navigation', {active:'home'});
+  const page = cheerio.load(await readFile(new URL('../public/index.html', import.meta.url), 'utf8'));
+  const targets = nav('.ntab').map((_,el)=>el.attribs.id.replace(/^ntab-/, 'page-')).get();
+  assert.deepEqual(page('.page').map((_,el)=>el.attribs.id).get().sort(), targets.sort());
 });
 
 test('navigation and iframe controls preserve the original selectors and active states', async () => {

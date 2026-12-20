@@ -8,7 +8,6 @@
 
 /* ── 1100px ── */
 @media(max-width:1100px){
-  .dtl-col,.txt-col{width:176px;}
   #nav{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right));}
   .nav-tabs{max-width:var(--nav-tabs-max-width,min(680px,calc(100vw - 300px)));}
   .nav-search-input{width:clamp(112px,14vw,150px);max-width:min(180px,22vw);}
@@ -70,22 +69,6 @@
   #leaflet-map .leaflet-bottom.leaflet-right{bottom:56px}
   .leaflet-control-zoom{margin-bottom:68px!important;}
   .legend{bottom:68px!important;}
-
-  /* Calendar */
-  .cpbody{flex-direction:column;}
-  .cpgrid-panel{border-right:none;border-bottom:1px solid var(--g4);}
-  .cpevs-panel{width:100%;flex:none;height:160px;border-left:none;border-top:none;box-shadow:none;flex-direction:row;}
-  .cpe-head{border-bottom:none;border-right:1px solid var(--g4);min-width:140px;padding:12px 14px;flex-shrink:0;}
-  .cpe-yr{font-size:16px;}
-  .cpe-list{flex:1;overflow-y:auto;}
-  .cpe-ev-desc{display:none;}
-  .cph{padding:14px 18px 10px;}
-
-  /* Timeline */
-  .tlp-header{padding:12px 18px 10px;flex-wrap:wrap;gap:8px;}
-  .tlp-controls{flex-wrap:wrap;gap:6px;}
-  .phase-outer{padding:12px 16px 24px;}
-  .peb-events{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important;}
 }
 
 /* ── 600px: Phone landscape / tablet portrait ── */
@@ -163,47 +146,6 @@
   .era-panel{top:10px!important;left:auto!important;right:8px!important;max-width:calc(100% - 110px);}
   .leaflet-bottom.leaflet-left{padding:0!important;}
   .leaflet-control-zoom{margin-bottom:72px!important;margin-left:10px!important;}
-
-  /* Calendar */
-  .cph{padding:8px 12px 6px;flex-wrap:wrap;gap:4px;align-items:center;}
-  .cph-left{flex:1;min-width:0;}
-  .cph-title{font-size:clamp(16px,5.5vw,22px);letter-spacing:-.03em;}
-  .cph-sub{font-size:var(--text-small);margin-top:2px;}
-  .cph-right{gap:4px;}
-  .cpn-yr{min-width:54px;font-size:var(--text-small);}
-  .cp-back{display:none;}
-  .cp-day{min-height:36px;padding:5px 4px 3px;gap:1px;}
-  .cp-yr-label{font-size:var(--text-small);}
-  /* Hide event text, dot only */
-  .cp-ev-tag,.cp-more{display:none;}
-  .cp-day.cp-milestone::after{
-    content:'';display:block;width:4px;height:4px;
-    border-radius:50%;background:var(--featured);margin-top:3px;
-  }
-  .cp-day.cp-selected::after{background:var(--accent);}
-  .cpevs-panel{height:130px;}
-  .cpe-head{min-width:100px;padding:10px 10px;}
-  .cpe-yr{font-size:14px;}
-
-  /* Timeline */
-  .tlp-header{padding:10px 12px 8px;flex-wrap:wrap;gap:5px;}
-  .tlp-title{font-size:clamp(14px,4.5vw,19px);}
-  .tlp-hint{font-size:var(--text-small);margin-top:2px;}
-  /* Images-On view hidden — phase view default on mobile */
-  #tlpv-combined{display:none!important;}
-  .tlp-vbtn .tlpv-label{display:none;}
-  .tlp-vbtn{font-size:var(--text-small);padding:5px 8px;}
-  .tlp-back{font-size:var(--text-small);padding:7px 10px;}
-  /* Phase view: clean single-col */
-  .phase-outer{padding:8px 10px 24px;gap:8px;}
-  .peb-head{padding:12px 14px;}
-  .peb-era-name{font-size:16px;}
-  .peb-era-range{font-size:var(--text-small);}
-  .peb-events{grid-template-columns:1fr!important;gap:.5px!important;}
-  .peb-event{padding:10px 14px;gap:10px;align-items:flex-start;}
-  .peb-evt-title{font-size:var(--text-small);white-space:normal;word-break:break-word;overflow:visible;line-height:1.4;}
-  .peb-evt-yr{font-size:var(--text-small);}
-  .phase-era-block{border-radius:12px;overflow:visible;}
 }
 
 /* ── 480px: Standard phone ── */
@@ -247,27 +189,12 @@
   .ruler-yr{font-size:var(--text-small);bottom:20px;}
   .ruler-tick-line{height:10px;margin-bottom:3px;}
 
-  /* Calendar full page */
-  .cph{padding:6px 10px 4px;}
-  .cph-title{font-size:clamp(15px,5vw,20px);}
-  .cph-sub{display:none;}
-  .cp-day{min-height:42px;}
-  .cp-yr-label{font-size:var(--text-small);}
-  .cpn-btn{width:26px;height:26px;font-size:13px;}
-  .cpn-yr{min-width:48px;font-size:var(--text-small);}
-
   /* Home */
   .hero-inner{padding:22px 12px 18px;}
   .h1{font-size:clamp(24px,8.5vw,36px);}
   .sub{font-size:12.5px;}
   .btn-dark,.btn-outline{padding:9px 14px;font-size:12.5px;}
   .stat-n{font-size:18px;}
-
-  /* Phase view on timeline */
-  .phase-outer{padding:6px 8px 20px;gap:6px;}
-  .peb-head{padding:10px 12px;}
-  .peb-era-name{font-size:15px;}
-  .peb-event{padding:9px 10px;}
 }
 
 /* ── 380px: Small phone ── */
@@ -279,7 +206,4 @@
   .sub{font-size:12px;}
   .stat-n{font-size:17px;}
   .section-inner{padding:0 10px;}
-  .cp-day{min-height:38px;}
-  .cp-yr-label{font-size:var(--text-small);}
-  .dtl-col,.txt-col{width:124px;}
 }

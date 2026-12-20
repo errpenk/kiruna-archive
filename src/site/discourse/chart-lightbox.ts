@@ -1,6 +1,22 @@
 import { requiredElement } from '../core/dom';
 import Chart from 'chart.js/auto';
 
+export function spokeBounds(svg: SVGSVGElement) {
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  svg.querySelectorAll<SVGGraphicsElement>('line,circle,text,path,rect,ellipse,polyline,polygon').forEach(node=>{
+    if(typeof node.getBBox !== 'function') return;
+    const box = node.getBBox();
+    if(!Number.isFinite(box.x) || !Number.isFinite(box.y) || !Number.isFinite(box.width) || !Number.isFinite(box.height)) return;
+    if(box.width===0 && box.height===0) return;
+    minX = Math.min(minX, box.x);
+    minY = Math.min(minY, box.y);
+    maxX = Math.max(maxX, box.x + box.width);
+    maxY = Math.max(maxY, box.y + box.height);
+  });
+  if(!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) return;
+  return {minX, minY, maxX, maxY};
+}
+
 /* ═══════════════════════════════════════════════════════════════
    CHART LIGHTBOX ENGINE v2
    - Only triggers on the visual element itself (canvas / SVG / rank-grid / table)
@@ -272,18 +288,9 @@ import Chart from 'chart.js/auto';
   function _fitSpokeSvgToContent(svg: SVGSVGElement){
     if(!svg) return;
     try{
-      let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-      svg.querySelectorAll<SVGGraphicsElement>('line,circle,text,path,rect,ellipse,polyline,polygon').forEach(node=>{
-        if(typeof node.getBBox !== 'function') return;
-        const box = node.getBBox();
-        if(!Number.isFinite(box.x) || !Number.isFinite(box.y) || !Number.isFinite(box.width) || !Number.isFinite(box.height)) return;
-        if(box.width===0 && box.height===0) return;
-        minX = Math.min(minX, box.x);
-        minY = Math.min(minY, box.y);
-        maxX = Math.max(maxX, box.x + box.width);
-        maxY = Math.max(maxY, box.y + box.height);
-      });
-      if(!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) return;
+      const bounds = spokeBounds(svg);
+      if(!bounds) return;
+      const {minX, minY, maxX, maxY} = bounds;
       const padX = 18;
       const padY = 16;
       svg.setAttribute('viewBox', `${minX-padX} ${minY-padY} ${(maxX-minX)+(padX*2)} ${(maxY-minY)+(padY*2)}`);

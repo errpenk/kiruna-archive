@@ -1,4 +1,6 @@
-/* Tablet mirrors the phone presentation everywhere except timeline, which keeps the web layout above. */
+html.tablet-app #page-discourse{
+  -webkit-overflow-scrolling:touch!important;
+}
 html.tablet-app{
   --app-card:rgba(255,255,255,.88);
   --app-border:rgba(60,60,67,.14);
@@ -364,73 +366,6 @@ html.tablet-app .popup-btn-row{
   bottom:0!important;
   background:#fff!important;
   padding-top:8px!important;
-}
-html.tablet-app #page-cal{
-  background:#fafbfc!important;
-  overflow-y:auto!important;
-}
-html.tablet-app .cph{
-  padding:20px 18px 12px!important;
-  margin:0!important;
-  border:none!important;
-  border-radius:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
-  backdrop-filter:none!important;
-  -webkit-backdrop-filter:none!important;
-}
-html.tablet-app .cpbody{
-  display:block!important;
-  gap:0!important;
-  padding:0 18px calc(32px + env(safe-area-inset-bottom))!important;
-  overflow:visible!important;
-}
-html.tablet-app .cpgrid-panel,
-html.tablet-app .cpevs-panel{
-  border-radius:26px!important;
-  border:1px solid rgba(15,23,42,.08)!important;
-  background:#fff!important;
-  box-shadow:none!important;
-}
-html.tablet-app .cpgrid-panel{
-  margin-bottom:14px!important;
-  overflow:hidden!important;
-}
-html.tablet-app #cal-grid-wrap{
-  overflow:visible!important;
-  max-height:none!important;
-}
-html.tablet-app .cpdays-grid{
-  height:auto!important;
-  grid-auto-rows:minmax(78px,auto)!important;
-}
-html.tablet-app .cp-day,
-html.tablet-app .cp-day-empty{
-  min-height:78px!important;
-  padding:10px 10px 8px!important;
-}
-html.tablet-app .cp-yr-label{
-  font-size:14px!important;
-}
-html.tablet-app .cp-ev-tag{
-  font-size:var(--text-small)!important;
-  line-height:1.2!important;
-}
-html.tablet-app .cpevs-panel{
-  width:100%!important;
-  flex:none!important;
-  height:auto!important;
-  min-height:260px!important;
-  max-height:none!important;
-  overflow:visible!important;
-}
-html.tablet-app .cpe-list{
-  max-height:none!important;
-  overflow-y:auto!important;
-  -webkit-overflow-scrolling:touch!important;
-}
-html.tablet-app .cp-back{
-  display:none!important;
 }
 html.tablet-app #page-discourse .dc-hero-stats,
 html.tablet-app #page-discourse .dc-cards{

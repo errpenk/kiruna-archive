@@ -136,7 +136,6 @@ interface Window {
   selectCmpModule(key: string): void;
   selectEvent(id: number, options?: MapSelectionOptions): void;
   showPage(page: SitePage, from?: SitePage | "preserve"): void;
-  showPhaseView(): void;
   syncOutsideAdaptiveUi?(): void;
   syncEmbeddedAppMode(): void;
   syncTimelineAdaptiveUi(): void;

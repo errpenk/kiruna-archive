@@ -105,9 +105,6 @@
     if(!chatInputFocused){
       document.documentElement.style.setProperty('--app-vh', `${window.innerHeight * 0.01}px`);
     }
-    if(phoneEnabled && document.body.classList.contains('on-timeline') && typeof window.showPhaseView === 'function'){
-      window.showPhaseView();
-    }
     syncEmbeddedAdaptiveFrames();
     requestAnimationFrame(()=>window.scheduleResponsiveCollisionHides?.());
   }
@@ -146,42 +143,3 @@
   var iv=setInterval(function(){if(getMap()){attachFade();clearInterval(iv);}},300);
   setTimeout(function(){clearInterval(iv);},15000);
 })();
-
-/* Mobile map search bar — phone-app only, wired to existing window.EVS/window.CL/window.selectEvent */
-document.addEventListener('DOMContentLoaded',()=>{
-  var inp = (document.getElementById('mobile-map-search-input') as HTMLInputElement);
-  const results = document.getElementById('mobile-map-search-results');
-  if(!inp || !results) return;
-  const res = results;
-  function esc(s: string){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-  inp.addEventListener('input', function(){
-    var q = inp.value.trim().toLowerCase();
-    res.innerHTML = '';
-    if(!q) return;
-    var evList = (typeof window.EVS !== 'undefined') ? window.EVS : [];
-    var matches = evList.filter(function(ev){
-      return ev.title.toLowerCase().includes(q) ||
-        (ev.desc && ev.desc.toLowerCase().includes(q)) ||
-        (ev.tags && ev.tags.some(function(t){ return t.toLowerCase().includes(q); })) ||
-        String(ev.year).includes(q) ||
-        (typeof window.CL !== 'undefined' && window.CL[ev.cat] && window.CL[ev.cat].toLowerCase().includes(q));
-    }).slice(0, 8);
-    matches.forEach(function(ev){
-      var item = document.createElement('div');
-      item.className = 'mmsr-item';
-      var cat = (typeof window.CL !== 'undefined' && window.CL[ev.cat]) ? esc(window.CL[ev.cat]) : '';
-      item.innerHTML = '<div class="mmsr-item-title">'+esc(ev.title)+'</div>' +
-        '<div class="mmsr-item-meta">'+(ev.year ? esc(String(ev.year)) : '')+(cat ? ' · '+cat : '')+'</div>';
-      item.addEventListener('click', function(){
-        inp.value = '';
-        res.innerHTML = '';
-        inp.blur();
-        if(typeof window.selectEvent === 'function') window.selectEvent(ev.id);
-      });
-      res.appendChild(item);
-    });
-  });
-  inp.addEventListener('blur', function(){
-    setTimeout(function(){ res.innerHTML = ''; }, 200);
-  });
-},{once:true});

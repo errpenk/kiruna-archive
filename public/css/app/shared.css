@@ -27,24 +27,16 @@ html.phone-app .btn-outline,
 html.phone-app .nbadge,
 html.phone-app .popup-btn,
 html.phone-app .popup-btn-sec,
-html.phone-app .tlp-back,
-html.phone-app .cp-back,
-html.phone-app .cpn-btn,
 html.phone-app .cal-btn,
 html.phone-app .cal-expand,
-html.phone-app .tlp-vbtn,
 html.phone-app .era-opt,
 html.tablet-app .btn-dark,
 html.tablet-app .btn-outline,
 html.tablet-app .nbadge,
 html.tablet-app .popup-btn,
 html.tablet-app .popup-btn-sec,
-html.tablet-app .tlp-back,
-html.tablet-app .cp-back,
-html.tablet-app .cpn-btn,
 html.tablet-app .cal-btn,
 html.tablet-app .cal-expand,
-html.tablet-app .tlp-vbtn,
 html.tablet-app .era-opt{
   border-radius:var(--ui-radius-sm)!important;
 }
@@ -82,13 +74,6 @@ html.tablet-app .htl-section-outer,
 html.tablet-app .cards-section-outer .section-inner{
   background:var(--ui-fill-soft);
   box-shadow:none;
-}
-html.phone-app .htl-section-outer .section-inner,
-html.phone-app .htl-scroll-area,
-html.phone-app .htl-drag-hint-row,
-html.phone-app .cards-section-outer .section-inner,
-html.tablet-app .htl-section-outer,
-html.tablet-app .cards-section-outer .section-inner{
   border-color:var(--ui-stroke);
 }
 html.phone-app .cards-grid{
@@ -115,62 +100,24 @@ html:is(.phone-app,.tablet-app) .card:hover{
   box-shadow:none;
   transform:none;
 }
-html.phone-app #sidebar,
-html.phone-app #map-ruler,
-html.phone-app .tlp-header,
-html.phone-app .cph,
-html.phone-app .cpgrid-panel,
-html.phone-app .cpevs-panel,
-html.phone-app .phase-era-block,
-html.phone-app .era-panel,
-html.phone-app .legend,
-html.tablet-app #sidebar,
-html.tablet-app #map-ruler,
-html.tablet-app .tlp-header,
-html.tablet-app .cph,
-html.tablet-app .cpgrid-panel,
-html.tablet-app .cpevs-panel,
-html.tablet-app .phase-era-block,
-html.tablet-app .era-panel,
-html.tablet-app .legend,
+html:is(.phone-app,.tablet-app) #sidebar,
+html:is(.phone-app,.tablet-app) #map-ruler,
+html:is(.phone-app,.tablet-app) .era-panel,
+html:is(.phone-app,.tablet-app) .legend,
 html.tablet-app #page-discourse{
   border:1px solid var(--ui-stroke);
   box-shadow:var(--ui-shadow-soft);
 }
-html.phone-app #sidebar,
-html.phone-app #map-ruler,
-html.phone-app .tlp-header,
-html.phone-app .cph,
-html.phone-app .cpgrid-panel,
-html.phone-app .cpevs-panel,
-html.phone-app .phase-era-block,
-html.phone-app .era-panel,
-html.phone-app .legend,
-html.tablet-app #sidebar,
-html.tablet-app #map-ruler,
-html.tablet-app .tlp-header,
-html.tablet-app .cph,
-html.tablet-app .cpgrid-panel,
-html.tablet-app .cpevs-panel,
-html.tablet-app .phase-era-block,
-html.tablet-app .era-panel,
-html.tablet-app .legend{
+html:is(.phone-app,.tablet-app) #sidebar,
+html:is(.phone-app,.tablet-app) #map-ruler,
+html:is(.phone-app,.tablet-app) .era-panel,
+html:is(.phone-app,.tablet-app) .legend{
   background:var(--ui-fill-soft);
 }
-html.phone-app #sidebar,
-html.phone-app .tlp-header,
-html.phone-app .cph,
-html.phone-app .cpgrid-panel,
-html.phone-app .cpevs-panel,
-html.phone-app .phase-era-block{
+html.phone-app #sidebar{
   border-radius:22px;
 }
-html.tablet-app #sidebar,
-html.tablet-app .tlp-header,
-html.tablet-app .cph,
-html.tablet-app .cpgrid-panel,
-html.tablet-app .cpevs-panel,
-html.tablet-app .phase-era-block{
+html.tablet-app #sidebar{
   border-radius:24px;
 }
 html:is(.phone-app,.tablet-app) #map-ruler{
@@ -178,10 +125,6 @@ html:is(.phone-app,.tablet-app) #map-ruler{
   box-shadow:0 10px 24px rgba(15,23,42,.09);
 }
 html:is(.phone-app,.tablet-app) .sb-tabs::after{
-  box-shadow:none;
-}
-html:is(.phone-app,.tablet-app) .tlp-view-toggle{
-  border:1px solid var(--ui-stroke);
   box-shadow:none;
 }
 html:is(.phone-app,.tablet-app) .tl-row{
@@ -205,16 +148,6 @@ html:is(.phone-app,.tablet-app) .tl-row.on::before{
   background:#f0f0f2;
   box-shadow:none;
 }
-html:is(.phone-app,.tablet-app) .peb-events{
-  background:rgba(15,23,42,.08);
-}
-html:is(.phone-app,.tablet-app) .peb-event{
-  background:#fff;
-}
-html:is(.phone-app,.tablet-app) .peb-event:hover{
-  background:rgba(244,247,251,.96);
-  transform:none!important;
-}
 html:is(.phone-app,.tablet-app) .popup-btn-row{
   gap:8px;
 }
@@ -233,9 +166,7 @@ html.tablet-app .dp-loc{
   border-radius:12px;
 }
 html.phone-app .srd-empty,
-html.phone-app .cpe-empty,
-html.tablet-app .srd-empty,
-html.tablet-app .cpe-empty{
+html.tablet-app .srd-empty{
   background:rgba(250,251,253,.9);
 }
 html:is(.phone-app,.tablet-app) .leaflet-popup-content-wrapper{
