@@ -2,6 +2,7 @@ export type Counts = Record<string, number>;
 export interface Summary {
   total: number;
   scored: number;
+  translated: number;
   sentiment: Counts;
   languages: Counts;
   relevance: Counts;

@@ -26,7 +26,7 @@ const groups = computed(() => {
         <Download :size="17" aria-hidden="true"/>JSON
       </button>
     </div>
-    <p class="note">VADER scores English and Swedish text. Other languages and blank rows are unscored. Short texts may be misidentified. Relevance and topics use keyword lists. A row can match several topics. Word counts include repeated words.</p>
+    <p class="note">VADER scores English text. This report includes {{ summary.translated ?? 0 }} translated {{ summary.translated === 1 ? "row" : "rows" }}. Language detection and translation can affect scores. Relevance and topics use keyword lists. A row can match several topics. Word counts include repeated words.</p>
     <div class="charts">
       <article v-for="g in groups" :key="g.label">
         <h3>{{ g.label }}</h3>

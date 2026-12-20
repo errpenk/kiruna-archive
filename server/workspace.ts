@@ -59,18 +59,32 @@ export function workspace(store: ArchiveStore, worker: string, imports?: express
     }
     if (busy) return res.status(429).json({error:'Another file is being analyzed. Try again shortly.'});
     busy = true;
+    const controller = new AbortController();
+    const idle = setTimeout(()=>controller.abort(), 90000);
+    res.once('close',()=>controller.abort());
     try {
-      const response = await fetch(endpoint + '/analyze?' + new URLSearchParams({fmt,column}), {
+      const response = await fetch(endpoint + '/analyze?' + new URLSearchParams({fmt,column,stream:"true"}), {
         method:'POST', headers:{'content-type':'application/octet-stream'}, body:new Uint8Array(req.body),
-        redirect:'error', signal: AbortSignal.timeout(90000)
+        redirect:'error', signal:controller.signal
       });
-      const result = await response.json();
-      if (!response.ok) return res.status(422).json({error: typeof result.detail === 'string' ? result.detail : 'Check the file and column.'});
-      res.json(result);
+      if (!response.ok || !response.body) {
+        const result = await response.json();
+        return res.status(422).json({error: typeof result.detail === 'string' ? result.detail : 'Check the file and column.'});
+      }
+      res.type('json');
+      const reader = response.body.getReader();
+      while (true) {
+        const {done,value} = await reader.read();
+        if (done) break;
+        idle.refresh();
+        res.write(value);
+      }
+      res.end();
     } catch (error) {
+      if (res.headersSent || res.destroyed) return res.destroy();
       console.error('Analysis unavailable', error instanceof Error ? error.name : 'unknown');
       res.status(503).json({error:'Analysis unavailable. Check the research service or try a smaller file.'});
-    } finally { busy = false; }
+    } finally { clearTimeout(idle); busy = false; }
   });
   return api;
 }

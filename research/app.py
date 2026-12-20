@@ -1,17 +1,19 @@
 """Private analysis worker. No input files or row text are stored."""
 from collections import Counter
 import csv
+import json
 from io import BytesIO, StringIO
 import re
 from typing import Literal
 from zipfile import ZipFile
 
 from fastapi import Body, FastAPI, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from langdetect import DetectorFactory, LangDetectException, detect
 from openpyxl import load_workbook
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
-from sv_vader import SentimentIntensityAnalyzer as SwedishVader
+from translation import translate
 from classifier import classify
 import Keywords as kw
 
@@ -19,7 +21,6 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 DetectorFactory.seed = 0
 detect("Initialize the language profiles before serving requests.")
 vader = SentimentIntensityAnalyzer()
-ANALYZERS = {"en": vader, "sv": SwedishVader()}
 MAX_ROWS, MAX_COLS = 2000, 100
 TOPICS = {
     "Mining and LKAB": kw.MINING_KEYWORDS,
@@ -102,20 +103,34 @@ def language(text):
         return "unknown"
 
 
-def analyze(texts):
+def analysis_batches(texts):
+    detected = {}
+    for i, text in enumerate(dict.fromkeys(texts), 1):
+        detected[text] = language(text)
+        if i % 100 == 0:
+            yield
+    targets = {text: lang for text, lang in detected.items() if lang not in ("en", "unknown")}
+    translations = {}
+    yield from translate(targets, translations)
+    for i, (source, (status, english)) in enumerate(translations.items(), 1):
+        if status == "Translated" and (source.casefold() == english.casefold() or language(english) != "en"):
+            translations[source] = ("Unverified translation", english)
+        if i % 100 == 0:
+            yield
+    translated = 0
     languages, topics, words, relevance = Counter(), Counter(), Counter(), Counter()
     sentiments = dict.fromkeys(["Positive", "Neutral", "Negative", "Unscored"], 0)
     rows = []
-    for index, value in enumerate(texts, 2):
-        text = cell(value)
-        if len(text) > 5000:
-            fail(f"Text in row {index} exceeds 5,000 characters.")
-        lang = language(text)
+    for index, text in enumerate(texts, 2):
+        lang = detected[text]
         languages[lang] += 1
+        status, english = translations.get(text, (
+            "English" if lang == "en" else "Unknown language" if text else "Blank", ""))
+        translated += status == "Translated"
         label = "Unscored"
         scores = {}
-        if lang in ANALYZERS:
-            scores = ANALYZERS[lang].polarity_scores(text)
+        if status in ("English", "Translated"):
+            scores = vader.polarity_scores(english or text)
             n = scores["compound"]
             label = "Positive" if n >= .05 else "Negative" if n <= -.05 else "Neutral"
         sentiments[label] += 1
@@ -126,12 +141,31 @@ def analyze(texts):
         topics.update(matches)
         terms = re.findall(r"[^\W\d_]{3,}", re.sub(r"https?://\S+", "", text.lower()))
         words.update(term for term in terms if term not in STOP and len(term) <= 40)
-        rows.append(dict(row=index, language=lang, sentiment=label, compound=scores.get("compound"),
+        rows.append(dict(row=index, language=lang, analysis_status=status, translation=english,
+                         sentiment=label, compound=scores.get("compound"),
                          positive=scores.get("pos"), neutral=scores.get("neu"), negative=scores.get("neg"),
                          relevance=relation, reason=reason, topics=" | ".join(matches)))
-    return {"summary": dict(total=len(rows), scored=len(rows)-sentiments["Unscored"],
+    yield {"summary": dict(total=len(rows), translated=translated, scored=len(rows)-sentiments["Unscored"],
                             languages=languages, sentiment=sentiments, relevance=relevance,
                             topics=topics, keywords=dict(words.most_common(12))), "rows": rows}
+
+
+def analyze(values, stream=False):
+    texts = [cell(value) for value in values]
+    for index, text in enumerate(texts, 2):
+        if len(text) > 5000:
+            fail(f"Text in row {index} exceeds 5,000 characters.")
+    batches = analysis_batches(texts)
+    if not stream:
+        return next(result for result in batches if result is not None)
+
+    def report():
+        # JSON allows leading whitespace. Keep the connection alive between
+        # CPU batches without buffering partial results or creating a job store.
+        yield b" "
+        for result in batches:
+            yield b" " if result is None else json.dumps(result, ensure_ascii=False).encode()
+    return StreamingResponse(report(), media_type="application/json")
 
 
 @app.get("/health")
@@ -146,7 +180,7 @@ def has_text(data, pos):
 
 @app.post("/analyze")
 def run(fmt: Literal["csv", "xlsx"], column: str = Query("", max_length=160),
-        raw: bytes = Body(media_type="application/octet-stream")):
+        raw: bytes = Body(media_type="application/octet-stream"), stream: bool = False):
     headers, data = table(raw, fmt)
     if not column:
         text_columns = [name for i, name in enumerate(headers) if has_text(data, i)]
@@ -158,4 +192,4 @@ def run(fmt: Literal["csv", "xlsx"], column: str = Query("", max_length=160),
     pos = headers.index(column)
     if not has_text(data, pos):
         fail("Choose a column with text, such as comments or descriptions.")
-    return analyze(row[pos] if pos < len(row) else None for row in data)
+    return analyze((row[pos] if pos < len(row) else None for row in data), stream)

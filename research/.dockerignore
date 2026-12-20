@@ -1,5 +1,3 @@
 *
 !requirements.txt
 !*.py
-!sv_vader/
-sv_vader/__pycache__/

@@ -1,10 +1,13 @@
 // One command for the standalone Node + Python edition and Railway.
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const root = new URL('../research/', import.meta.url);
 const python = fileURLToPath(new URL(process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python', root));
+if (process.argv.includes('--prepare-model')) {
+  execFileSync(python, ['-B', 'prepare_model.py'], {cwd:root, stdio:'inherit'});
+}
 const port = process.env.RESEARCH_PORT || '8000';
 process.env.RESEARCH_URL = `http://127.0.0.1:${port}`;
 process.env.ARCHIVE_BIND_HOST ??= '127.0.0.1';

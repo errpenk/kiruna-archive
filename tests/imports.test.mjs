@@ -22,6 +22,7 @@ test('import preview, duplicate detection, origin checks, rollback, persistence 
   const file=join(folder,'catalogue.sqlite');
   let store=new ArchiveStore(file,data);
   let imports=new Imports(store.db,data);
+  store.includeImports();
   let current=imports.snapshot(), fail=false;
   const app=express().use(express.json()).use(workspace(store,'',imports.router(snapshot=>{
     if (fail) throw new Error('test failure');
@@ -52,6 +53,8 @@ test('import preview, duplicate detection, origin checks, rollback, persistence 
   assert.deepEqual(await (await post([located,document,located])).json(),{saved:2,duplicates:1});
   assert.deepEqual(await (await post([located])).json(),{saved:0,duplicates:1});
   const [outside,inside]=imports.list();
+  assert.equal(store.suggestionIndex().find(r=>r.id===outside.id).title,document.title);
+  assert.equal(store.catalog({source:'inside',from:1800,to:2199,page:1,q:'Aurora Observatory'}).total,1);
   assert.equal(current.inside.EVENTS.at(-1).id,inside.id);
   assert.equal(current.outside.DOCS.at(-1).id,outside.id);
   assert.equal(current.inside.RANGE.start,1898);
@@ -66,11 +69,11 @@ test('import preview, duplicate detection, origin checks, rollback, persistence 
   assert.equal((await post([],'/'+data.inside.EVENTS[0].id,'DELETE')).status,422);
   assert.equal(searchArchiveIndex('北城规划文献',await loadArchiveChunks(current)).length,0);
   store.db.close();
-  store=new ArchiveStore(file,data);
-  imports=new Imports(store.db,data);
+  store=await ArchiveStore.open(file,()=>assert.fail("unexpected reseed"));
+  imports=new Imports(store.db,store.snapshot());
   assert.deepEqual(imports.snapshot(),current);
   assert.equal(imports.list().length,1);
-  assert.deepEqual(store.snapshot(data),data);
+  assert.deepEqual(store.snapshot(),data);
 });
 
 test('temporary imports are scoped to one tab and use the same validation, maps and search as SQLite',async t=>{

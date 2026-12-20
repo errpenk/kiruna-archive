@@ -12,13 +12,13 @@ This setup listens on the local computer only. It has no login or quota controls
 
 ## Catalogue imports
 
-Open [Workplace](http://127.0.0.1:3000/workplace) to [import CSV or XLSX](RESEARCH.md#import-into-the-catalogue) in either edition. Compose stores confirmed imports separately from the rebuilt archive catalogue in the archive-db volume. Keep the loopback binding and preserve the volume when upgrading. Removing the volume deletes the imports.
+Open [Workplace](http://127.0.0.1:3000/workplace) to [import CSV or XLSX](RESEARCH.md#import-into-the-catalogue) in either edition. Compose stores the archive, Discourse aggregates and confirmed imports in SQLite in the archive-db volume. Keep the loopback binding and preserve the volume when upgrading. Removing the volume deletes the database, including imports.
 
 ## Optional sentiment analysis
 
 For the Research edition, run `docker compose --profile research up -d --build --wait`. Open the [Workplace](http://127.0.0.1:3000/workplace) and choose **Sentiment analysis**. This adds an internal Python container with no published port. Use `docker compose --profile research stop research` to return to Standard. The catalogue remains available. Running the Standard start command alone leaves a previously started worker running.
 
-SQLite lives in the `archive-db` volume. The catalogue is refreshed at startup from the mounted JSON. Download results as JSON and CSV before leaving the workspace. Analysis results are never written to the volume. Older study tables are left untouched. See [Research guide](RESEARCH.md) before sharing access or removing any volumes.
+SQLite lives in the `archive-db` volume. A new database uses the mounted JSON once. Each restart reads SQLite. The Research build downloads a pinned translation model (about 496 MB) and allows up to 2 GiB for its private worker. Analysis runs offline. Download results as JSON and CSV before leaving the workspace. Analysis results are never written to the volume. Older study tables are left untouched. See [Research guide](RESEARCH.md) before sharing access or removing any volumes.
 
 ## Configure a copy
 
@@ -48,11 +48,11 @@ See [Choose the chat provider](AI.md) for Ark, OpenAI, Gemini, DeepSeek, local O
 | Change | Command |
 | --- | --- |
 | Port, folder paths or AI settings in `.env` | `docker compose up -d --wait` |
-| JSON records in the mounted folder | `docker compose restart archive` |
+| JSON records for a new installation | Start with a new Compose project name and unused host port to initialize a separate volume. Existing databases retain their records. |
 | Image or video contents at the same path | Refresh the browser |
 | Application code or dependencies | `docker compose up -d --build --wait` |
 
-After changing the port, open the new address, for example [http://127.0.0.1:8080/](http://127.0.0.1:8080/). The internal port stays at 3000. The image build compiles TypeScript and bundles the view scripts with Vite. Each startup validates mounted records and regenerates HTML, browser data and the search index.
+After changing the port, open the new address, for example [http://127.0.0.1:8080/](http://127.0.0.1:8080/). The internal port stays at 3000. The image build compiles TypeScript and bundles the view scripts with Vite. Each startup generates HTML, browser data and the search index from SQLite.
 
 ### Image previews
 

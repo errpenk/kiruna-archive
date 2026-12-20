@@ -26,3 +26,5 @@ public/js/outside-data.js
 /storage/
 /research/**/__pycache__/
 /research/.venv/
+
+/server/index.template.html

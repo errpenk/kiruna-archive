@@ -1,5 +1,6 @@
 from io import BytesIO
 import unittest
+from unittest.mock import patch
 
 from fastapi import HTTPException
 from openpyxl import Workbook
@@ -26,15 +27,35 @@ class ResearchTest(unittest.TestCase):
         self.assertIsNone(result["rows"][3]["compound"])
         self.assertNotIn("bright reading rooms", str(result))
 
-    def test_swedish_polarity_and_unsupported_language(self):
+    def test_translation_to_english_before_scoring(self):
         raw = ("text\n"
                "Jag älskar det nya biblioteket i Kiruna och jag är mycket glad över de vackra läsrummen.\n"
                "Jag hatar det nya beslutet och jag är väldigt ledsen och arg över flytten.\n"
                "Det här är inte bra för människorna i Kiruna.\n"
-               "Cette ville est située dans le nord de la Suède.\n").encode()
+               "Cette ville est située dans le nord de la Suède.\n"
+               "我非常喜欢基律纳的新图书馆。\n"
+               "Mi piace tanto la nuova biblioteca di Kiruna.\n").encode()
         rows = run("csv", "text", raw)["rows"]
-        self.assertEqual([r["sentiment"] for r in rows], ["Positive", "Negative", "Negative", "Unscored"])
-        self.assertIsNone(rows[-1]["compound"])
+        self.assertEqual([r["sentiment"] for r in rows],
+                         ["Positive", "Negative", "Negative", "Neutral", "Positive", "Positive"])
+        self.assertTrue(all(r["analysis_status"] == "Translated" and r["translation"] for r in rows))
+
+    def test_translation_rejected_or_unavailable(self):
+        def fake(items, results):
+            self.assertEqual(len(items), 2)
+            for text in items:
+                results[text] = ("Translated", text) if text.startswith("Cette") else ("Translation failed", "")
+            yield
+        raw = ("text\n" + "Cette ville est située dans le nord de la Suède.\n" * 2 +
+               "我非常喜欢基律纳的新图书馆。\n").encode()
+        with patch("app.translate", fake):
+            result = run("csv", "text", raw)
+        self.assertEqual(result["summary"]["scored"], 0)
+        self.assertEqual(result["summary"]["translated"], 0)
+        self.assertEqual(result["rows"][0]["analysis_status"], "Unverified translation")
+        with patch("translation.model", side_effect=OSError):
+            rows = run("csv", "text", raw)["rows"]
+        self.assertTrue(all(r["compound"] is None and r["analysis_status"] == "Model unavailable" for r in rows))
 
     def test_text_columns(self):
         raw = "留言\n城市搬迁".encode()

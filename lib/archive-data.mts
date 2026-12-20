@@ -265,3 +265,13 @@ export function archiveSummary(data: Awaited<ReturnType<typeof loadArchiveData>>
   summary.discourseTotal = total.toLocaleString('en-US');
   return summary;
 }
+
+export function renderArchive(template:string, data:Awaited<ReturnType<typeof loadArchiveData>>) {
+  const summary = archiveSummary(data);
+  return template.replace(/\{\{archive\.(\w+)\}\}/g, (_match, key) => {
+    if (!Object.hasOwn(summary, key)) throw new Error(`Unknown archive summary field: ${key}`);
+    const value = summary[key];
+    return typeof value === "number" && /^(xp|xr|rp|rr)(Total|Scored|Unscored)$/.test(key)
+      ? value.toLocaleString("en-US") : String(value);
+  });
+}

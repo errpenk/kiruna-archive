@@ -11,7 +11,7 @@ import { loadArchiveData } from '../lib/archive-data.mjs';
 
 const data = await loadArchiveData();
 const all = {source:'', from:1800, to:2199, q:'', page:1};
-test('catalogue rebuilds leave legacy study tables untouched and new databases omit them', async t => {
+test('SQLite survives restarts, ignores new seeds and preserves legacy studies', async t => {
   const folder = await mkdtemp(join(tmpdir(),'kiruna-db-'));
   const path = join(folder,'test.sqlite');
   let store = new ArchiveStore(path,data);
@@ -19,21 +19,40 @@ test('catalogue rebuilds leave legacy study tables untouched and new databases o
     store.db.close();
     await rm(folder,{recursive:true,force:true});
   });
-  assert.deepEqual(store.snapshot(data),data);
+  assert.deepEqual(store.snapshot(),data);
   assert.equal(store.catalog(all).total,data.inside.EVENTS.length+data.outside.DOCS.length);
   assert.equal(store.catalog({...all,q:"' OR 1=1 --"}).total,0);
   assert.equal(store.catalog({...all,source:'outside'}).total,data.outside.DOCS.length);
   assert.equal(store.db.prepare("SELECT name FROM sqlite_master WHERE name='saved_studies'").get(),undefined);
   store.db.exec("CREATE TABLE saved_studies(id INTEGER PRIMARY KEY, summary TEXT); INSERT INTO saved_studies VALUES(1,'legacy')");
+  store.db.prepare("UPDATE archive_records SET title=? WHERE source='inside' AND id=?")
+    .run("Revised title",data.inside.EVENTS[0].id);
   store.db.close();
-  const changed = structuredClone(data);
-  changed.inside.EVENTS[0].title = 'Revised title';
-  changed.inside.EVENTS.push(changed.inside.EVENTS[0]);
-  assert.throws(() => new ArchiveStore(path,changed), /UNIQUE/);
-  changed.inside.EVENTS.pop();
-  store = new ArchiveStore(path,changed);
+  store = await ArchiveStore.open(path,()=>assert.fail("seed was loaded on restart"));
+  assert.equal(store.snapshot().inside.EVENTS[0].title,'Revised title');
   assert.equal(store.catalog({...all,q:'REVISED TITLE'}).total,1);
   assert.equal(store.db.prepare('SELECT summary FROM saved_studies WHERE id=1').get().summary,'legacy');
+  store.db.exec('DELETE FROM archive_records');
+  store.db.close();
+  store = new ArchiveStore(path,data);
+  assert.equal(store.catalog(all).total,0);
+  assert.deepEqual(store.snapshot().discourse,data.discourse);
+});
+
+test('legacy metadata migration keeps existing rows, seed failure rolls back', async t=>{
+  const folder=await mkdtemp(join(tmpdir(),'kiruna-db-'));
+  const file=join(folder,'test.sqlite');
+  t.after(()=>rm(folder,{recursive:true,force:true}));
+  const duplicate=structuredClone(data);
+  duplicate.inside.EVENTS.push(duplicate.inside.EVENTS[0]);
+  assert.throws(()=>new ArchiveStore(file,duplicate),/UNIQUE/);
+  const old=new ArchiveStore(file,data);
+  old.db.exec("DROP TABLE archive_state; DELETE FROM archive_records WHERE source='outside'");
+  old.db.close();
+  const migrated=await ArchiveStore.open(file);
+  assert.equal(migrated.snapshot().outside.DOCS.length,0);
+  assert.deepEqual(migrated.snapshot().inside,data.inside);
+  migrated.db.close();
 });
 
 async function serve(t, app) {

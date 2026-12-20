@@ -4,13 +4,13 @@ import { ArchiveStore } from "./server/database.js";
 import { Imports } from "./server/imports.js";
 import { workspace } from "./server/workspace.js";
 import type { Source } from "./lib/archive-search.mjs";
-import { archiveSummary, loadArchiveData } from "./lib/archive-data.mjs";
+import { renderArchive } from "./lib/archive-data.mjs";
 import { routeState, withWorkspace } from "./lib/route-state.mjs";
 import express from "express";
 import compression from "compression";
 import { ensurePreview } from "./lib/previews.mjs";
 import {
-  PUBLIC_DIR, INDEX_FILE, TIMELINE_FILE, PORT, ai, MAX_ARCHIVE_HITS, MAX_SOURCE_CARDS
+  PUBLIC_DIR, TIMELINE_FILE, PORT, ai, MAX_ARCHIVE_HITS, MAX_SOURCE_CARDS
 } from "./server/config.js";
 import { normalizeWhitespace, uniqueBy, getSourceTargetKey } from "./server/shared.js";
 import { searchWeakWeb } from "./server/web.js";
@@ -23,35 +23,37 @@ import {
   getErrorMessage, generateArchiveHitAnswer, generateProvidedArchiveAnswer, generateAnswer
 } from "./server/answer.js";
 
-const data = await loadArchiveData();
-const store = new ArchiveStore(process.env.ARCHIVE_DB || "storage/archive.sqlite", data);
+const store = await ArchiveStore.open(process.env.ARCHIVE_DB || "storage/archive.sqlite");
 const bindHost = process.env.ARCHIVE_BIND_HOST || (process.env.NODE_ENV==='production' ? '0.0.0.0':'127.0.0.1');
 const allowImports = process.env.WORKPLACE_IMPORTS === 'true' ||
   (process.env.WORKPLACE_IMPORTS !== 'false' && ['127.0.0.1','localhost','::1'].includes(bindHost));
-const base = store.snapshot(data);
+const base = store.snapshot();
 const workspaceEnabled = process.env.WORKSPACE_ENABLED !== "false";
-const template = withWorkspace(await readFile(INDEX_FILE, "utf8"), workspaceEnabled ? "" : undefined);
+const template = withWorkspace(await readFile(new URL("./server/index.template.html",import.meta.url), "utf8"), workspaceEnabled ? "" : undefined);
 const timeline = await readFile(TIMELINE_FILE,"utf8");
+const textUtilities = await readFile(new URL("./public/js/generated/text.js", import.meta.url), "utf8");
 let routes: ReturnType<typeof routeState>;
-let index = '', dataScript = '', searchScript = '';
+let index = '', dataScript = '', searchScript = '', legacyScript = '';
 
 // Prepare the derived views inside the write transaction. Publish them together after commit.
-function prepare(snapshot: typeof data) {
+function prepare(snapshot: typeof base) {
   const {inside,outside,discourse} = snapshot;
-  const summary = archiveSummary(snapshot);
   const hasImported = inside.EVENTS.some(e=>e.cat==='imported');
-  const html = template.replace(/(data-stat="(\w+)">(?:All )?)\d+/g, (_,prefix,key)=>prefix+summary[key])
+  const html = renderArchive(template,snapshot)
     .replace('<!-- imported-filter -->',hasImported ? '<button class="era-opt" data-era="imported">Imported</button>' : '')
     .replace('<!-- imported-legend -->',hasImported ? '<div class="leg-row"><div class="leg-dot" style="background:#656d78"></div>Imported</div>' : '');
   const chunks = buildChunks(html,timeline,snapshot);
   const nextRoutes = routeState("http://archive.local/",inside.RANGE);
   const records = `window.KirunaArchiveData=${JSON.stringify(inside)};\nwindow.KirunaOutsideData=${JSON.stringify(outside)};\nwindow.KirunaDiscourseData=${JSON.stringify(discourse)};\n`;
+  const raw = outside.DOCS.map(doc=>[doc.rawDate,doc.title,doc.actor,doc.field,doc.label,doc.desc,doc.hasImg,doc.id]);
+  const legacy = `${textUtilities}\n${records}window.KirunaOutsideData.RAW=${JSON.stringify(raw)};\n`;
   const entries = chunks.map(({headingTokens,bodyTokens,...entry})=>entry);
   const search = `window.KirunaArchiveIndex=${JSON.stringify(entries)};\n`;
   return () => {
     routes = nextRoutes;
     index = html;
     dataScript = records;
+    legacyScript = legacy;
     searchScript = search;
     setArchiveChunks(chunks);
   };
@@ -61,12 +63,14 @@ const imports = workspaceEnabled && allowImports ? new Imports(store.db,base) : 
 prepare(imports?.snapshot() ?? base)();
 if (imports) {
   app.use('/api/workspace/imports',express.json({limit:'12mb'}));
-  for (const file of ['data','archive-index']) {
-    app.get('/js/generated/'+file+'.js', (_req,res)=>res.type('js').set({
-      'Cache-Control':'no-store','Cross-Origin-Resource-Policy':'same-origin'
-    }).send(file==='data'?dataScript:searchScript));
-  }
+  store.includeImports();
 }
+// Even read-only installations and older bookmarks must see the SQLite snapshot.
+app.get(['/js/generated/data.js','/js/generated/archive-index.js','/js/archive-data.js','/js/outside-data.js'], (req,res)=>{
+  const body = req.path.endsWith('/archive-index.js') ? searchScript :
+    req.path.endsWith('/data.js') ? dataScript : legacyScript;
+  res.type('js').set({'Cache-Control':'no-store','Cross-Origin-Resource-Policy':'same-origin'}).send(body);
+});
 app.use(express.json({ limit: "1mb" }));
 app.use('/api', (req, res, next) => {
   const endpoint = req.path.toLowerCase().replace(/\/$/, '');

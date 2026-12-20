@@ -1,6 +1,8 @@
 # Data maintenance
 
-The editable source is JSON in `data/`. Do not edit generated JavaScript or HTML. No database server, API key, or admin account is needed to maintain archive records.
+Node and Docker load the archive from SQLite. The files in `data/` seed new databases and supply static exports (including GitHub Pages). The following commands edit those files. Restarting an existing installation preserves its records, field settings and Discourse aggregates. Catalogue imports remain in a separate table in the same database.
+
+On upgrade from the earlier SQLite layout, startup keeps existing archive records and imports and initializes missing metadata from the seed once. Back up the database before upgrading. With the server stopped, copy the storage directory including any WAL files. A running database can also be backed up with `sqlite3 storage/archive.sqlite ".backup 'archive-backup.sqlite'"`. Store backups outside the public directory and back up media separately. For a fresh Node installation with different seeds, set `ARCHIVE_DB` to a new file. Keep the original file to return to the previous archive.
 
 ## Files and ownership
 
@@ -126,7 +128,7 @@ For example, ID `4` uses `outside-004.jpg`; ID `122` uses `inside-122.jpg`. Reta
 
 ## Discourse data
 
-The page uses the aggregates in `data/discourse.json`. The current snapshot counts each nonempty title or text once per row in four sheets of `Clean Data.xlsx`. Identical texts can appear on separate rows. Original capture sheets, repeated tabs and rows with flags alone do not add records.
+The initial Discourse aggregates come from `data/discourse.json`. The current snapshot counts each nonempty title or text once per row in four sheets of `Clean Data.xlsx`. Identical texts can appear on separate rows. Original capture sheets, repeated tabs and rows with flags alone do not add records.
 
 | Cleaned sheet | Field | Platform file | Collected | English originals | Translations | Scored |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -174,9 +176,9 @@ rm "$PRIVATE/source.csv" "$PRIVATE/translated.csv"
 rmdir "$PRIVATE"
 ```
 
-Omit both options to reproduce the original English-only baseline. The importer rejects incomplete or duplicate mappings and checks the language of accepted translations again. The deployed website needs no model files.
+Omit both options to reproduce the original English-only baseline. The importer rejects incomplete or duplicate mappings and checks the language of accepted translations again. Viewing the saved Discourse charts needs no model files. The separate Workplace research worker includes its own translation model.
 
-When changing the corpus, review the page descriptions in `src/index.html`, the snapshot assertions and the table above against the new workbook. Rebuild the static site or restart the archive service to refresh the page, comparison panel and search index.
+When changing the corpus, review the page descriptions in `src/index.html`, the snapshot assertions and the table above against the new workbook. Rebuild the static site or initialize a separate database from the revised corpus.
 
 ## Validate, preview, and publish
 

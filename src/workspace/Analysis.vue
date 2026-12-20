@@ -81,12 +81,26 @@ async function run() {
   } catch (e) { if (pending) error.value = String(e); }
   finally { pending = undefined; busy.value = false; }
 }
-function exportRows() {
-  if (!result.value) return;
-  const rows = result.value.rows;
+async function exportRows() {
+  if (!result.value || !file.value) return;
+  const report = result.value, selected = file.value, field = column.value;
+  const rows = report.rows;
   const names = Object.keys(rows[0]);
-  const quote = (v:unknown) => '"' + String(v ?? "").replaceAll('"','""') + '"';
-  const lines = rows.map(r => names.map(k => quote(r[k])).join(","));
+  // Join locally so the worker never echoes original spreadsheet text.
+  let originals:string[] | undefined;
+  try {
+    const {readTable} = await import("./sheets");
+    const [head,...data] = await readTable(selected);
+    const index = head.findIndex(h=>h.trim()===field);
+    if (index >= 0 && data.length === rows.length) originals = data.map(row=>row[index] ?? "");
+  } catch { /* Scores are still downloadable when local preview is unavailable. */ }
+  if (result.value !== report) return;
+  if (originals) names.splice(2,0,"original");
+  const quote = (v:unknown) => {
+    const text = typeof v === "string" && /^\s*[=+@-]/.test(v) ? "'" + v : String(v ?? "");
+    return '"' + text.replaceAll('"','""') + '"';
+  };
+  const lines = rows.map((r,i) => names.map(k => quote(k==="original" ? originals?.[i] : r[k])).join(","));
   download("kiruna-scores.csv", [names.join(","), ...lines].join("\r\n"), "text/csv;charset=utf-8");
 }
 </script>
@@ -114,11 +128,11 @@ function exportRows() {
         </label>
         <button class="primary" :disabled="busy">Run analysis</button>
       </form>
-      <OriginalData v-if="file" :file="file" />
+      <OriginalData v-if="file" :file="file" :result="result" />
       <p v-if="headers.includes('text_for_vader')" class="note">
         To include translations from the Python toolkit, select <strong>text_for_vader</strong>. Workplace checks the language of this column again.
       </p>
-      <p v-if="busy" role="status">Processing spreadsheet…</p>
+      <p v-if="busy" role="status">{{ file ? "Translating and scoring…" : "Processing spreadsheet…" }}</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <template v-if="result">
         <p class="note download-reminder" role="status"><strong>Results are temporary.</strong> Download the summary (JSON) and row scores (CSV) before leaving, resetting or running another analysis.</p>
@@ -130,9 +144,10 @@ function exportRows() {
           </button>
         </div>
         <div class="scroll"><table>
-          <thead><tr><th>Row</th><th>Language</th><th>Sentiment</th><th>Compound</th><th>Relevance</th><th>Topics</th></tr></thead>
+          <thead><tr><th>Row</th><th>Language</th><th>Sentiment</th><th>Compound</th><th>Relevance</th><th>Topics</th><th>Status</th><th>English translation</th></tr></thead>
           <tbody><tr v-for="row in result.rows.slice(0,preview)" :key="String(row.row)">
             <td>{{ row.row }}</td><td>{{ row.language }}</td><td>{{ row.sentiment }}</td><td>{{ row.compound ?? '—' }}</td><td>{{ row.relevance }}</td><td>{{ row.topics || '—' }}</td>
+            <td>{{ row.analysis_status }}</td><td class="translation">{{ row.translation || '—' }}</td>
           </tr></tbody>
         </table></div>
         <button v-if="preview < result.rows.length" @click="preview += 50">Show more rows</button>
@@ -140,3 +155,7 @@ function exportRows() {
     </template>
   </section>
 </template>
+
+<style scoped>
+.translation { min-width:min(19rem,68vw); overflow-wrap:anywhere; white-space:pre-wrap }
+</style>

@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { ref, shallowRef } from "vue";
+import { computed, ref, shallowRef } from "vue";
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
+import type { Result } from "./api";
 
-const props = defineProps<{file:File}>();
+const props = defineProps<{file:File; result?:Result}>();
 const table = shallowRef<string[][]>();
+const translations = computed(()=>{
+  const report = props.result;
+  return report?.summary.translated && table.value?.length === report.rows.length+1 ? report.rows : undefined;
+});
 const loading = ref(false), error = ref("");
 const start = ref(1), size = 25;
 const viewport = ref<HTMLDivElement>();
@@ -35,10 +40,13 @@ function move(offset:number) {
     <template v-if="table">
       <div class="scroll" ref="viewport">
         <table aria-label="Original data">
-          <thead><tr><th>Row</th><th v-for="(header,j) in table[0]" :key="j">{{ header }}</th></tr></thead>
+          <thead><tr><th>Row</th><th v-for="(header,j) in table[0]" :key="j">{{ header }}</th>
+            <th v-if="translations">English translation</th>
+          </tr></thead>
           <tbody><tr v-for="(row,i) in table.slice(start,start+size)" :key="start+i">
             <td>{{ start+i+1 }}</td>
             <td v-for="(_,j) in table[0]" :key="j" :class="{long:(row[j]?.length ?? 0)>24}">{{ row[j] }}</td>
+            <td v-if="translations" class="long">{{ translations[start+i-1].translation || '—' }}</td>
           </tr></tbody>
         </table>
       </div>

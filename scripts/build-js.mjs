@@ -1,13 +1,12 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { loadArchiveData, archiveSummary } from "../lib/archive-data.mjs";
+import { loadArchiveData, renderArchive } from "../lib/archive-data.mjs";
 import { fileURLToPath } from "node:url";
 import { buildPreviews } from "../lib/previews.mjs";
 import { loadArchiveChunks } from "../server/archive.js";
 
 const output = new URL("../public/js/generated/", import.meta.url);
 await mkdir(output, { recursive: true });
-const data = await loadArchiveData();
-const summary = archiveSummary(data);
+
 const template = await readFile(new URL("../src/index.html", import.meta.url), "utf8");
 // Only adjacent local sheets can be combined without changing cascade order.
 // Keep named links, remote fonts and scripts in their original positions.
@@ -23,12 +22,11 @@ for (const [tags] of groups) {
   await writeFile(new URL(name, styles), parts.join("\n"));
   page = page.replace(tags, `<link rel="stylesheet" href="./css/generated/${name}">\n`);
 }
-const html = page.replace(/\{\{archive\.(\w+)\}\}/g, (_match, key) => {
-  if (!Object.hasOwn(summary, key)) throw new Error(`Unknown archive summary field: ${key}`);
-  const value = summary[key];
-  return typeof value === "number" && /^(xp|xr|rp|rr)(Total|Scored|Unscored)$/.test(key)
-    ? value.toLocaleString("en-US") : String(value);
-});
+await writeFile(new URL("../server/index.template.html", import.meta.url), page);
+// Server builds read the SQLite snapshot at runtime. Static hosts still need a self-contained export.
+if (process.argv.includes("--server")) process.exit(0);
+const data = await loadArchiveData();
+const html = renderArchive(page, data);
 const origin = process.env.NETLIFY_RAILWAY_API_ORIGIN?.trim().replace(/\/+$/, "");
 const netlify = process.env.NETLIFY && origin;
 const index = netlify ? (await import("../lib/route-state.mjs")).withWorkspace(html, origin) : html;
@@ -42,7 +40,7 @@ const legacyOutside = {...data.outside, RAW:data.outside.DOCS.map(doc => [doc.ra
 const legacyBootstrap = `// Generated compatibility asset. Edit data/*.json.\n${textUtilities}\nwindow.KirunaArchiveData=${JSON.stringify(data.inside)};\nwindow.KirunaOutsideData=${JSON.stringify(legacyOutside)};\nwindow.KirunaDiscourseData=${JSON.stringify(data.discourse)};\n`;
 for (const name of ["archive-data.js", "outside-data.js"]) await writeFile(new URL("../public/js/" + name, import.meta.url), legacyBootstrap);
 
-const entries = (await loadArchiveChunks()).map(({headingTokens, bodyTokens, ...entry}) => entry);
+const entries = (await loadArchiveChunks(data)).map(({headingTokens, bodyTokens, ...entry}) => entry);
 await writeFile(new URL("archive-index.js", output), `window.KirunaArchiveIndex=${JSON.stringify(entries)};\n`);
 console.log(`Built offline archive index: ${entries.length} excerpts.`);
 

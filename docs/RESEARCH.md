@@ -38,9 +38,9 @@ Open [Workplace](http://127.0.0.1:3000/workplace) from the home page. If you hav
 
 - Provide one named text column with one post, comment or description per row. Any column name works. IDs, titles and dates are optional. The selector offers columns with at least one cell containing a letter in any language. This check cannot tell whether a column holds useful prose, so choose the column you want to analyze.
 - Use UTF-8 CSV with a comma, semicolon or tab separator, or the first worksheet in an XLSX workbook. Use unique, nonempty headers up to 160 characters. Export formulas as values if the workbook lacks cached values.
-- Each file can contain up to 2 MiB, 2,000 data rows and 100 columns. Text cells in the selected column can contain up to 5,000 characters. XLSX archives may have up to 256 entries and 16 MiB of expanded data. Process one file at a time. Split files that exceed the 90-second worker timeout.
-- To include translated text, first use the [Python toolkit](https://github.com/errpenk/text-analysis-toolkit#offline-translation-before-vader) with reviewed translations or an existing local model. Review the output and choose `text_for_vader` as the text column in Workplace. Workplace runs language detection again, so counts can differ from the Python results. Language totals describe the selected column. Keep the original file and `analysis_status` for provenance.
-- The worker detects the language of each row using seeded langdetect. English rows use VADER. Swedish rows use the [Swedish adaptation of VADER](https://github.com/AlexGustafsson/vaderSentiment-swedish). Compound scores at or above 0.05 are positive. Scores at or below −0.05 are negative. The remaining scored rows are neutral. Other languages, blank rows and undetectable text remain unscored. Language detection and sentiment can be unreliable for short, mixed or sarcastic posts.
+- Each file can contain up to 2 MiB, 2,000 data rows and 100 columns. Text cells in the selected column can contain up to 5,000 characters. XLSX archives may have up to 256 entries and 16 MiB of expanded data. Process one file at a time. Long translations run in batches. The proxy times out after 90 seconds of inactivity.
+- The worker detects the source language with seeded langdetect. English rows go directly to VADER. Other supported languages use [M2M100 418M](https://huggingface.co/jncraton/m2m100_418M-ct2-int8/tree/7c1b2620a4e58dacecbd8bf89cfd6da7eb9eb7b0) locally through CTranslate2 and SentencePiece. A translation must differ from its source and be detected as English. Empty, unknown, unsupported, failed and unverified inputs remain unscored. The status column explains each outcome.
+- The worker translates identical text once per file and counts each row. Language, topics and relevance describe the source. Compound scores at or above 0.05 are positive. Scores at or below −0.05 are negative. Other scored rows are neutral. Short or mixed-language texts may be misidentified. Check names and tone against the originals. The score CSV includes translations and joins the original column in the browser when the local preview matches the row count. The JSON summary contains counts.
 - The relevance classifier adapts the Kiruna media analysis project's X/Post keyword lists and spam rules. It keeps all rows, including noise. Direct mentions, indirect matches and other items form separate groups. Topic counts apply independent keyword matches with word boundaries. One row can contribute to multiple topics. These counts do not represent a trained topic model.
 - Frequent words are the top twelve token counts after removing URLs, short tokens and a small English stop list. Repeated words count again. Results are exploratory. Verify a sample against the source before drawing conclusions.
 
@@ -48,7 +48,7 @@ Open [Workplace](http://127.0.0.1:3000/workplace) from the home page. If you hav
 
 The browser sends the spreadsheet to the Workplace server once for inspection and again for analysis. The TypeScript API passes the bytes to the private Python worker. For Sentiment analysis, neither service saves the file or report to disk. The browser keeps the report in page memory and the API sends `Cache-Control: no-store`. Downloaded files remain on your device. Frequent words may contain names or other sensitive material.
 
-The hosted workspace processes data on its server. For confidential data, use a local installation. No AI provider is involved. Keep the worker private, disable request body logging on any proxies and use HTTPS for public access. Set `WORKSPACE_ENABLED=false` to disable the page and API.
+The hosted workspace processes data on its server. For confidential data, use a local installation. Translation runs on the Workplace server without external translation or chat APIs. Keep the worker private, disable request body logging on any proxies and use HTTPS for public access. Set `WORKSPACE_ENABLED=false` to disable the page and API.
 
 SQLite holds the archive catalogue. Upgrading leaves any old saved studies in their existing database, inaccessible to the new API. Export any old summaries you need before upgrading. Keep the original Compose volume if you need to access those records with an earlier version. Sentiment analysis never writes to the catalogue or Discourse charts.
 
@@ -62,6 +62,8 @@ python3.12 -m venv research/.venv
 research/.venv/bin/python -m pip install -r research/requirements.txt
 npm run start:research
 ```
+
+The first Research start downloads about 496 MB of model files into `research/.venv/m2m100` and checks their SHA-256 digests. Subsequent starts can run offline. Run `research/.venv/bin/python research/prepare_model.py` to prepare the files separately before running Python tests.
 
 On Windows use `py -3.12` to create the environment and `research\.venv\Scripts\python.exe` to install dependencies. Open [Workplace](http://127.0.0.1:3000/workplace). This launcher binds both services to the local computer. Set `PORT` or `RESEARCH_PORT` to change the default ports of 3000 and 8000.
 

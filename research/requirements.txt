@@ -4,3 +4,6 @@ langdetect==1.0.9
 vaderSentiment==3.3.2
 openpyxl==3.1.5
 defusedxml==0.7.1
+ctranslate2==4.9.4
+sentencepiece==0.2.3
+requests>=2.32.4,<3

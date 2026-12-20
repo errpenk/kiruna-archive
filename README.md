@@ -6,7 +6,7 @@ Explore the relocation of Kiruna, Sweden, through maps, timelines, photographs a
 
 ## Workplace
 
-Use **Catalogue → Import** to open CSV and XLSX files on mobile or desktop. On the public site, imports stay in the current tab for the session. Only a [self-hosted Workplace](http://127.0.0.1:3000/workplace) with storage enabled saves records in SQLite. Only Name and Year are required. Rows with both coordinates appear on Inside Map and other rows without coordinates appear on Outside Map. Imports update local Chat and Time. See the [import guide](docs/RESEARCH.md#import-into-the-catalogue). The separate Sentiment analysis tab processes files temporarily.
+Use **Catalogue → Import** to open CSV and XLSX files on mobile or desktop. On the public site, imports stay in the current tab for the session. Only a [self-hosted Workplace](http://127.0.0.1:3000/workplace) with storage enabled saves records in SQLite. Only Name and Year are required. Rows with both coordinates appear on Inside Map and other rows without coordinates appear on Outside Map. Imports update local Chat and Time. See the [import guide](docs/RESEARCH.md#import-into-the-catalogue). Sentiment analysis translates supported non-English rows into English locally before VADER scoring. Results are temporary.
 
 ## Choose a deployment
 
@@ -46,7 +46,7 @@ Open `http://localhost:3000/`. No API key is required. To enable AI answers, cop
 
 ### Development
 
-Run `npm run dev` for the Express site with Vite watching the Vue components and TypeScript views. Refresh after a rebuild. Restart the dev command after changing server code, HTML, JSON or the list of entries. The default port is 3000. Use `PORT=3001 npm run dev` on macOS or Linux to run alongside Docker.
+Run `npm run dev` for the Express site with Vite watching the Vue components and TypeScript views. Refresh after a rebuild. Restart the dev command after changing server code, HTML or the list of entries. The default port is 3000. Use `PORT=3001 npm run dev` on macOS or Linux to run alongside Docker.
 
 - `npm run typecheck` checks the TypeScript modules without writing files.
 - `npm run build:code` compiles the server, checks Vue components and builds the browser scripts with Vite.
@@ -64,7 +64,7 @@ Gallery tiles use small WebP previews. Opening an image still loads the original
 
 ## Maintain data
 
-**Edit `data/*.json`, not generated JavaScript.** Read [Data maintenance](docs/DATA.md) for field definitions, examples, image naming, validation, and safe updates.
+**Node and Docker use SQLite as the primary archive.** A new database starts from `data/*.json`. Subsequent starts use that database, including existing imports. The commands below edit the seed for new installations and static builds. They leave initialized databases unchanged. Read [Data maintenance](docs/DATA.md) for field definitions, examples, image naming, validation, and safe updates.
 
 ```sh
 npm run data -- validate
