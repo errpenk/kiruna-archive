@@ -66,6 +66,8 @@ Gallery tiles use small WebP previews. Opening an image still loads the original
 
 **Node and Docker use SQLite as the primary archive.** A new database starts from `data/*.json`. Subsequent starts use that database, including existing imports. The commands below edit the seed for new installations and static builds. They leave initialized databases unchanged. Read [Data maintenance](docs/DATA.md) for field definitions, examples, image naming, validation, and safe updates.
 
+The [SQLite schema diagram](diagram/inout_event_DB.png) ([editable SVG](diagram/inout_event_DB.svg)) shows how Inside and Outside records share `archive_records`. The `originals` view reads those records. The `catalogue` view also includes rows from `workplace_imports` when imports are enabled. Both views are temporary.
+
 ```sh
 npm run data -- validate
 npm run data -- list inside --query church
@@ -128,4 +130,4 @@ Chat endpoints include `GET /api/health`, `POST /api/chat`, `POST /api/archive-a
 
 ## Review notes
 
-See [Maintenance review](docs/REVIEW.md) for the concrete problems fixed, checks performed, and remaining limitations. Historical image catalogues in `event_data/` and the diagram in `diagram/` remain reference material; they are not editable application data sources.
+See [Maintenance review](docs/REVIEW.md) for the concrete problems fixed, checks performed, and remaining limitations. The historical image catalogues in `event_data/` are for reference only.
