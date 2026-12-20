@@ -17,7 +17,7 @@ const datasets = [
   {id:'xp',name:'X Posts',color:'#5d7a96'},
   {id:'xr',name:'X Replies',color:'#5d7a96'},
   {id:'rp',name:'Reddit Posts',color:'#7a8f6b'},
-  {id:'rr',name:'Reddit Replies',color:'#7a8f6b'}
+  {id:'rr',name:'Reddit Replies (Fig. 44)',color:'#7a8f6b'}
 ];
 function sentimentRows(sentiment: string) {
   return datasets.map(dataset=>{
@@ -35,7 +35,7 @@ function keywordSets(sentiment?: string) {
   }));
 }
 const CMP_MODULES: Record<string,Comparison> = {
-  Sentiment:{desc:'VADER sentiment and engagement across English originals and translations',sections:[
+  Sentiment:{desc:'Sentiment and engagement in the four reports. Reddit replies use the sample in Figure 44.',sections:[
     {label:'Positive sentiment %',rows:sentimentRows('Positive'),max:100},
     {label:'Negative sentiment %',rows:sentimentRows('Negative'),max:100},
     {label:'Average engagement for positive sentiment',rows:datasets.map(dataset=>{

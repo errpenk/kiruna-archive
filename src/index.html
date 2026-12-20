@@ -271,12 +271,12 @@
       <!-- Hero -->
       <div class="dc-hero">
         <h1 id="digital-discourse-target">How the world talks<br>about <em>Kiruna</em></h1>
-        <p class="dc-hero-lead">The archive contains {{archive.discourseTotal}} posts and replies from X and Reddit. VADER scored {{archive.discourseScored}} records, including {{archive.discourseSample}}. Keyword rankings use the same texts.</p>
+        <p class="dc-hero-lead">The archive contains {{archive.discourseTotal}} posts and replies from X and Reddit. VADER scored {{archive.discourseScored}} records, including {{archive.discourseSample}}. The Reddit replies report covers the {{archive.thesisReplies}} replies analysed in Chapter 5, Figure 44.</p>
         <div class="dc-hero-stats">
           <div class="dc-hs"><span class="dc-hs-n">{{archive.xpTotal}}</span><span class="dc-hs-l">X Original Posts</span></div>
           <div class="dc-hs"><span class="dc-hs-n">{{archive.xrTotal}}</span><span class="dc-hs-l">X Replies</span></div>
           <div class="dc-hs"><span class="dc-hs-n">{{archive.rpTotal}}</span><span class="dc-hs-l">Reddit Posts</span></div>
-          <div class="dc-hs"><span class="dc-hs-n">{{archive.rrTotal}}</span><span class="dc-hs-l">Reddit Replies</span></div>
+          <div class="dc-hs"><span class="dc-hs-n">{{archive.rrTotal}}</span><span class="dc-hs-l">Reddit Replies Archived</span></div>
           <div class="dc-hs"><span class="dc-hs-n">{{archive.discourseTotal}}</span><span class="dc-hs-l">Total Records</span></div>
         </div>
       </div>
@@ -593,27 +593,55 @@
       <div class="dc-platform-panel" id="dc-panel-rreply">
 
         <div class="dc-section dc-rv" id="dc-sec-rreply-overview" data-label="Overview">
-          <h2 class="dc-h2">{{archive.rrTotal}} replies on Reddit</h2>
-          <p class="dc-p">The cleaned sheet contains {{archive.rrTotal}} of the {{archive.rrSource}} replies in the Reddit file. It marks {{archive.rrRelated}} as related to Kiruna. Rows with flags but no comment text are excluded.</p>
+          <h2 class="dc-h2">Reddit replies in the thesis</h2>
+          <p class="dc-p">Chapter 5, Figure 44 examines how readers discussed Kiruna across eight topics. Relocation drew the most replies and had the lowest mean compound score.</p>
           <div class="dc-cards">
-            <div class="dc-card-stat"><span class="dc-card-n">{{archive.rrTotal}}</span><span class="dc-card-l">Replies collected</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n orange">{{archive.rrHigh}}</span><span class="dc-card-l">High value (score ≥ 4)</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n">{{archive.rrRelated}}</span><span class="dc-card-l">Related to Kiruna</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n">{{archive.thesisReplies}}</span><span class="dc-card-l">Replies analysed</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n">{{archive.thesisRelocationTotal}}</span><span class="dc-card-l">Relocation replies</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n" style="color:#963e2b">{{archive.thesisRelocationScore}}</span><span class="dc-card-l">Relocation mean compound</span></div>
+          </div>
+        </div>
+
+        <div class="dc-section dc-rv" id="dc-sec-rreply-topics" data-label="Thesis topics">
+          <h2 class="dc-h2">Sentiment by topic</h2>
+          <p class="dc-p">The {{archive.thesisRelocationTotal}} Reddit replies about <strong>Relocation</strong> had a mean compound score of <strong>{{archive.thesisRelocationScore}}</strong>. Negative language was more common in this group than in any other topic.</p>
+
+          <div class="dc-two-col">
+            <div class="dc-chart-card">
+              <div class="dc-chart-title">Compound sentiment by topic</div>
+              <div class="dc-chart-desc">Mean compound score on a scale from −1 to +1</div>
+              <div class="dc-chart-canvas" style="height:250px"><canvas id="rr-compound-bar"></canvas></div>
+            </div>
+            <div class="dc-chart-card">
+              <div class="dc-chart-title">Replies by topic</div>
+              <div class="dc-chart-desc">{{archive.thesisTopicTotal}} replies across eight topics in Figure 44</div>
+              <div class="dc-chart-canvas" style="height:250px"><canvas id="rr-topic-bar"></canvas></div>
+            </div>
+          </div>
+          <div class="dc-chart-card">
+            <div class="dc-chart-title">Sentiment counts by topic</div>
+            <div class="dc-chart-desc">Figure 44 reports different totals for each sentiment in the topic table and the overall chart.</div>
+            <div class="dc-tbl-wrap">
+              <table class="dc-tbl" id="rr-sent-table">
+                <thead><tr><th>Topic</th><th>Replies</th><th>Positive</th><th>Neutral</th><th>Negative</th><th>Mean compound</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rreply-sentiment" data-label="Sentiment Analysis">
-          <h2 class="dc-h2">Sentiment in Reddit comments</h2>
-          <p class="dc-p">VADER scored {{archive.rrScored}} replies, including {{archive.rrTranslated}} translations. Of these, {{archive.rrPositivePercent}}% were positive, {{archive.rrNeutralPercent}}% neutral and {{archive.rrNegativePercent}}% negative. The other {{archive.rrUnscored}} replies have no score.</p>
+          <h2 class="dc-h2">Overall sentiment in Reddit replies</h2>
+          <p class="dc-p">Of the {{archive.thesisReplies}} replies in Figure 44, {{archive.thesisPositivePercent}}% were positive, {{archive.thesisNeutralPercent}}% neutral and {{archive.thesisNegativePercent}}% negative.</p>
 
-          <div class="dc-three-col-wrap"><div class="dc-three-col-inner"><div class="dc-three-col">
+          <div class="dc-two-col">
             <div class="dc-chart-card">
               <div class="dc-chart-title">Sentiment Distribution</div>
-              <div class="dc-chart-desc">{{archive.rrScored}} scored replies out of {{archive.rrTotal}} collected</div>
+              <div class="dc-chart-desc">Overall distribution for {{archive.thesisReplies}} replies</div>
               <div class="dc-legend">
-                <span><span class="dc-ldot" style="background:#6b9e8f"></span>Positive {{archive.rrPositivePercent}}%</span>
-                <span><span class="dc-ldot" style="background:#9eaab4"></span>Neutral {{archive.rrNeutralPercent}}%</span>
-                <span><span class="dc-ldot" style="background:#c07a6a"></span>Negative {{archive.rrNegativePercent}}%</span>
+                <span><span class="dc-ldot" style="background:#6b9e8f"></span>Positive {{archive.thesisPositivePercent}}%</span>
+                <span><span class="dc-ldot" style="background:#9eaab4"></span>Neutral {{archive.thesisNeutralPercent}}%</span>
+                <span><span class="dc-ldot" style="background:#c07a6a"></span>Negative {{archive.thesisNegativePercent}}%</span>
               </div>
               <div class="dc-chart-canvas" style="height:180px"><canvas id="rr-sent-donut"></canvas></div>
             </div>
@@ -622,45 +650,17 @@
               <div class="dc-chart-desc">Average recorded likes for each sentiment</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="rr-likes-bar"></canvas></div>
             </div>
-            <div class="dc-chart-card">
-              <div class="dc-chart-title">Compound sentiment by topic</div>
-              <div class="dc-chart-desc">Mean VADER compound score among scored replies, from −1 to +1</div>
-              <div class="dc-chart-canvas" style="min-height:220px"><canvas id="rr-compound-bar"></canvas></div>
-            </div>
-          </div></div><div class="dc-drag-hint"><div class="dc-drag-hint-track"><div class="dc-drag-hint-thumb"></div></div><span>drag to explore</span></div></div>
+          </div>
 
           <div class="dc-bq dc-rv">
-            <p>A positive score describes the language in a comment. A reader can praise the church move while opposing the relocation of the town.</p>
+            <p>A score describes the tone of a comment. A reader can criticise the loss of a familiar place while supporting the decision to move.</p>
             <cite>Reading the sentiment scores</cite>
-          </div>
-        </div>
-
-        <div class="dc-section dc-rv" id="dc-sec-rreply-topics" data-label="Topic Analysis">
-          <h2 class="dc-h2">What counts as a Kiruna topic?</h2>
-          <p class="dc-p">The topic chart counts the {{archive.rrRelated}} replies marked as related to Kiruna, including comments about relocation, mining, tourism and life in northern Sweden. The table shows only the comments with sentiment scores in each topic.</p>
-
-          <div class="dc-two-col-chart-table">
-            <div class="dc-chart-card">
-              <div class="dc-chart-title">Comment volume per topic cluster</div>
-              <div class="dc-chart-desc">All replies marked as related, grouped by the workbook topic</div>
-              <div class="dc-chart-canvas" style="min-height:260px"><canvas id="rr-topic-bar"></canvas></div>
-            </div>
-            <div class="dc-chart-card">
-              <div class="dc-chart-title">Sentiment × topic breakdown</div>
-              <div class="dc-chart-desc">Scored replies only. The grey segment shows neutral comments.</div>
-              <div class="dc-tbl-wrap">
-                <table class="dc-tbl" id="rr-sent-table">
-                  <thead><tr><th>Topic</th><th>Scored</th><th style="color:#4a7c6f">Pos</th><th style="color:#a05252">Neg</th><th>Tone</th><th>Split</th></tr></thead>
-                  <tbody></tbody>
-                </table>
-              </div>
-            </div>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rreply-language" data-label="Language">
           <h2 class="dc-h2">Words in Reddit replies</h2>
-          <p class="dc-p">Compare words across all {{archive.rrScored}} scored replies, then select a topic or sentiment to narrow the list. Repeated words count each time they appear.</p>
+          <p class="dc-p">Compare words across all {{archive.thesisReplies}} replies, then select a topic or sentiment to narrow the list. Repeated words count each time they appear.</p>
 
           <div class="dc-kw-wrap">
             <div class="dc-kw-tabs" id="rr-kw-tabs"></div>
@@ -687,7 +687,7 @@
 
           <div class="dc-pill-wrap dc-rv" id="rr-top-bars-wrap">
             <div class="dc-pill-card-title">Top 25 global keywords</div>
-            <div class="dc-pill-card-desc">Frequency across {{archive.rrScored}} scored Reddit replies</div>
+            <div class="dc-pill-card-desc">Frequency across {{archive.thesisReplies}} Reddit replies</div>
             <div id="rr-top-bars" class="dc-bar-grid"></div>
           </div>
         </div>

@@ -4,7 +4,7 @@ import type { Entry, Chunk, Source } from "../lib/archive-search.mjs";
 type Archive = Awaited<ReturnType<typeof loadArchiveData>>;
 import * as cheerio from "cheerio";
 import fs from "node:fs/promises";
-import { loadArchiveData } from "../lib/archive-data.mjs";
+import { discourseReport, loadArchiveData } from "../lib/archive-data.mjs";
 import {
   INDEX_FILE, TIMELINE_FILE, MAX_ARCHIVE_HITS
 } from "./config.js";
@@ -88,7 +88,7 @@ function buildDiscourseDataEntries($: cheerio.CheerioAPI, data: Archive["discour
   };
   for (const [id, chart] of Object.entries(data.charts)) {
     const collected = id.endsWith("-sent-donut") ? data.coverage?.[id.slice(0, 2) + "Total"] : undefined;
-    const basis = collected === undefined ? "" :
+    const basis = id === "rr-sent-donut" ? `Thesis Figure 44, ${chart.datasets[0].data.reduce((a,b) => a+b, 0)} replies. ` : collected === undefined ? "" :
       `${collected.toLocaleString("en-US")} records collected, ${chart.datasets[0].data.reduce((a,b) => a+b, 0).toLocaleString("en-US")} scored by VADER. `;
     const translated = collected === undefined ? undefined : data.coverage?.[id.slice(0, 2) + "Translated"];
     const method = translated ? `Scores include ${translated.toLocaleString("en-US")} translations into English. ` : "";
@@ -103,7 +103,7 @@ function buildDiscourseDataEntries($: cheerio.CheerioAPI, data: Archive["discour
   add("xr-view-tag", data.tables.xrViewTag.map(row => `${row.t}: ${row.v}`).join("; "));
   add("rp-sub-bars", data.tables.rpSubData.map(row => `${row.s}: ${row.c}`).join("; "));
   for (const row of data.tables.xrTagSent) add("xr-tag-sent-table", `${row.t}: Scored ${row.total}; Positive ${row.pos}; Negative ${row.neg}; Neutral ${row.neu}`);
-  for (const [topic, row] of Object.entries(data.tables.rrTopicData)) add("rr-sent-table", `${topic}: Records ${row.records}; Scored ${row.total}; Positive ${row.pos}; Negative ${row.neg}; Neutral ${row.neu}; Compound ${row.compound}`);
+  for (const [topic, row] of Object.entries(data.tables.rrTopicData)) add("rr-sent-table", `Thesis Figure 44, ${topic}: ${row.total} replies; Positive ${row.pos}; Negative ${row.neg}; Neutral ${row.neu}; Compound ${row.compound.toFixed(3)}`);
 
   return entries;
 }
@@ -171,7 +171,7 @@ function chunkArchiveEntries(entries: Entry[]) {
 
 // Static exports and the live SQLite snapshot expose the same browser globals.
 export function renderArchiveScripts({inside, outside, discourse}: Archive, chunks: Chunk[], textUtilities: string) {
-  const records = `window.KirunaArchiveData=${JSON.stringify(inside)};\nwindow.KirunaOutsideData=${JSON.stringify(outside)};\nwindow.KirunaDiscourseData=${JSON.stringify(discourse)};\n`;
+  const records = `window.KirunaArchiveData=${JSON.stringify(inside)};\nwindow.KirunaOutsideData=${JSON.stringify(outside)};\nwindow.KirunaDiscourseData=${JSON.stringify(discourseReport(discourse))};\n`;
   const raw = outside.DOCS.map(doc=>[doc.rawDate,doc.title,doc.actor,doc.field,doc.label,doc.desc,doc.hasImg,doc.id]);
   const legacy = `${textUtilities}\n${records}window.KirunaOutsideData.RAW=${JSON.stringify(raw)};\n`;
   const entries = chunks.map(({headingTokens,bodyTokens,...entry})=>entry);
@@ -187,7 +187,7 @@ async function loadArchiveChunks(snapshot?: Archive) {
 }
 export function buildChunks(html:string, timelineHtml:string, data:Archive) {
   const $ = cheerio.load(html);
-  const discourseEntries = buildDiscourseDataEntries($, data.discourse);
+  const discourseEntries = buildDiscourseDataEntries($, discourseReport(data.discourse));
   const entries = [
     ...buildInsideEventEntries(data.inside),
     ...buildArchiveEntries($),

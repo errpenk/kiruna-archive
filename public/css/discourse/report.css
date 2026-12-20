@@ -202,6 +202,12 @@ html:is(.phone-app,.tablet-app) #page-discourse .dc-data-aside{display:none!impo
 }
 .dc-p strong{font-weight:600;color:var(--dp);}
 
+#dc-sec-rreply-topics .dc-tbl-wrap{overflow-x:auto;}
+#rr-sent-table{width:100%;font-variant-numeric:tabular-nums;}
+#rr-sent-table :is(td,th):not(:first-child){text-align:right;}
+#rr-sent-table tbody tr:first-child{background:#fbf3ef;}
+#rr-sent-table tbody tr:first-child td:last-child{font-weight:700;color:#963e2b;}
+
 /* ── Stat cards (inline 3-col) ── */
 .dc-cards{
   display:grid;grid-template-columns:repeat(3,1fr);

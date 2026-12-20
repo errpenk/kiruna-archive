@@ -590,7 +590,7 @@ function initDiscourse(){
     xpost:  [{slug:'overview',  label:'Overview'},  {slug:'sentiment', label:'Sentiment'}, {slug:'language',  label:'Language'}],
     xreply: [{slug:'overview',  label:'Overview'},  {slug:'sentiment', label:'Sentiment'}, {slug:'topics',    label:'Topics'},   {slug:'language',  label:'Language'}],
     rpost:  [{slug:'overview',  label:'Overview'},  {slug:'sentiment', label:'Sentiment'}, {slug:'communities',label:'Communities'},{slug:'language', label:'Language'}],
-    rreply: [{slug:'overview',  label:'Overview'},  {slug:'sentiment', label:'Sentiment'}, {slug:'topics',    label:'Topics'},   {slug:'language',  label:'Language'}],
+    rreply: [{slug:'overview',  label:'Overview'},  {slug:'topics', label:'Thesis topics'}, {slug:'sentiment', label:'Sentiment'},   {slug:'language',  label:'Language'}],
   };
   /* Varying tick widths for visual rhythm (mirrors report TOC) */
   const TICK_WIDTHS = [18, 12, 18, 12, 18, 12, 18];

@@ -132,8 +132,7 @@ html.phone-app .popup-btn-row{
     padding:7px 6px;
     font-size:var(--text-small);
   }
-  #xr-tag-sent-table td:last-child > div,
-  #rr-sent-table td:last-child > div{
+  #xr-tag-sent-table td:last-child > div{
     width:44px !important;
   }
   .xr-vt-row{

@@ -262,12 +262,19 @@ test("static chat indexes every shared record and retrieves page statistics and 
   for (const question of ['Reddit回复有多少负面情绪？', 'How many negative Reddit replies are there?']) {
     const hits = searchArchiveIndex(question, index);
     assert.equal(hits[0].sectionId, 'rr-sent-donut');
-    assert.match(hits[0].text, /2,032 records collected, 1,917 scored by VADER/);
-    assert.match(hits[0].text, /Negative: 374/);
+    assert.match(hits[0].text, /Figure 44.*907 replies/);
+    assert.match(hits[0].text, /Negative: 216/);
     assert.ok(hits.every(hit => !hit.dataset || hit.dataset === 'Reddit replies'));
   }
-  const prose = entries.find(entry => entry.sectionId === 'dc-sec-rreply-sentiment' && entry.text.includes('VADER scored 1,917 replies'));
-  assert.match(prose.text, /and 19\.5% negative/);
+  for (const question of ['Reddit Relocation compound score', 'Reddit回复搬迁情感分数']) {
+    for (const source of [index, serverIndex]) {
+      const [hit] = searchArchiveIndex(question, source);
+      assert.match(hit.text, /[−-]0\.315/);
+      assert.doesNotMatch(hit.text, /0\.175/);
+    }
+  }
+  const prose = entries.find(entry => entry.sectionId === 'dc-sec-rreply-sentiment' && entry.text.includes('907 replies in Figure 44'));
+  assert.match(prose.text, /and 23\.8% negative/);
   assert.deepEqual(extractQuestionYears('2023年和2024年的事件'), [2023, 2024]);
   const yearHits = searchArchiveIndex('2023年发生了什么？', index);
   assert.equal(yearHits[0].eventId, 11);
@@ -442,7 +449,7 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
 
     for (const [question, expected] of [
       ['搬迁预算是多少？', /22\.5B kr/],
-      ['How many negative Reddit replies are there?', /Negative: 374/]
+      ['How many negative Reddit replies are there?', /Negative: 216/]
     ]) {
       const localResponse = await fetch(`http://127.0.0.1:${port}/api/chat`, {
         method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({question})

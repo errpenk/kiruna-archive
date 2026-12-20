@@ -1,3 +1,4 @@
+import { thesisTopics, thesisCharts, thesisKeywords, thesisRanking } from './thesis-replies.mjs';
 import { check, dateParts, normalizeInside, normalizeOutside } from './normalize.mjs';
 export { dateParts, normalizeInside, normalizeOutside } from './normalize.mjs';
 import type { Chart, Collections, Discourse, InsideRecord, Keyword, OutsideRecord } from './records.mjs';
@@ -220,6 +221,19 @@ export function discourseCharts(data: {
   charts['rr-topic-bar'] = {labels:topics.map(([topic]) => topic), datasets:[{data:topics.map(([,row]) => row.records)}], measure:'count'};
   return charts;
 }
+
+// Use the complete Figure 44 report for Reddit replies in both static and SQLite-backed views.
+export function discourseReport(source: ReturnType<typeof normalizeDiscourse>) {
+  const tables = {...source.tables, rrTopicData:thesisTopics};
+  const charts = discourseCharts({charts:{...source.charts, ...thesisCharts}, tables});
+  const keywords = {...source.keywords, 'rr-kw-cloud':thesisKeywords};
+  const words = {...source.words, 'rr-top-bars':thesisRanking, 'rr-pos-words':thesisKeywords.Positive,
+    'rr-neg-words':thesisKeywords.Negative, 'rr-neu-words':thesisKeywords.Neutral};
+  // Coverage describes the workbook. Its reply and translation counts do not apply to Figure 44.
+  const coverage = Object.fromEntries(Object.entries(source.coverage ?? {}).filter(([key]) => !key.startsWith('rr')));
+  return {charts, keywords, words, tables, coverage};
+}
+
 export async function loadArchiveData(directory = DATA_DIR) {
   const [inside, outside, discourse] = await Promise.all([
     readCollection('inside', directory), readCollection('outside', directory), readCollection('discourse', directory)
@@ -235,6 +249,17 @@ export function archiveSummary(data: Awaited<ReturnType<typeof loadArchiveData>>
     startYear:data.inside.RANGE.start, endYear:data.inside.RANGE.end,
     yearSpan:data.inside.RANGE.end-data.inside.RANGE.start
   };
+  const thesis = thesisTopics.Relocation;
+  summary.thesisTopicTotal = Object.values(thesisTopics).reduce((sum, row) => sum + row.total, 0);
+  summary.thesisRelocationTotal = thesis.total;
+  summary.thesisRelocationScore = thesis.compound.toFixed(3).replace('-', '−');
+  const distribution = thesisCharts['rr-sent-donut'];
+  const counts = distribution.datasets[0].data;
+  const sample = counts.reduce((total, count) => total + count, 0);
+  summary.thesisReplies = sample;
+  distribution.labels.forEach((label, index) => {
+    summary['thesis' + label + 'Percent'] = (counts[index] / sample * 100).toFixed(1);
+  });
   const coverage = data.discourse.coverage;
   for (const key of ['xpSource','xrSource','rpSource','rrSource','fpSource','frSource','facebookReplyRows',
       'xpAuthors','xpAvgLikes','xpLikes','xpViews','xrHigh','xrFlagged','rpAvgReplies','rpReplies',

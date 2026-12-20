@@ -152,6 +152,12 @@ The [Python toolkit](https://github.com/errpenk/text-analysis-toolkit/tree/5f31b
 - Positive and negative keyword charts, sentiment tabs and Compare use illustrative phrases from `src/site/discourse/keyword-phrasing.ts`. VADER scores the full text. The labels illustrate possible framings and do not establish an author's view of a specific term. Counts and ranks always refer to the original words. Hover over a label to check its source word and count. Unmapped words, neutral groups and overall rankings keep their original labels.
 - `tables` includes overlapping X tags and the original Reddit classifications. Reddit topic volume uses all 1,064 replies marked related. Within each topic, sentiment totals and average compound scores use only scored replies. Scores describe wording and do not establish support for relocation.
 
+**Reddit reply topics in Chapter 5**
+
+The public topic chart, volume chart, table and Chat excerpts reproduce the eight topic aggregates in [the Figure 44 snapshot](https://github.com/errpenk/kiruna-archive/blob/a447470d0071297a465fb1cdad360c23218c77ff/data/discourse.json). The archived Relocation row reports a mean compound score of −0.315 across 252 replies (25 positive, 82 neutral, 145 negative). The eight rows total 907 replies. Their polarity counts differ from the historical overall chart, so the two distributions cannot be reconciled from these aggregates alone.
+
+The complete Reddit reply report in `lib/thesis-replies.mts` also includes the archived distribution (222 positive, 469 neutral, 216 negative), average likes and keyword counts. `discourseReport()` uses it for the public page, Compare and Chat in both editions. The archive-wide inventory, workbook and SQLite seed retain the underlying collection statistics. The other three reports use workbook data.
+
 **Rebuild from the seven workbooks**
 
 Keep the seven original workbooks in `$SHEETS` outside the repository. Set `$TOOLKIT` to the Python toolkit checkout and `$MODEL` to an existing local model directory. Use a Python environment with the toolkit dependencies, CTranslate2 and SentencePiece. Only the aggregate JSON belongs in the site. The intermediate CSVs contain private text and should stay on the local machine.

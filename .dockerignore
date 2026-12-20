@@ -16,6 +16,7 @@ public/_redirects
 server.js
 server/*.js
 lib/archive-data.mjs
+lib/thesis-replies.mjs
 lib/normalize.mjs
 lib/import-data.mjs
 lib/archive-search.mjs

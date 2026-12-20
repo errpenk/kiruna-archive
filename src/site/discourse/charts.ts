@@ -681,16 +681,18 @@ export function renderCharts() {
     options: vBarOpts('Avg Likes')
   });
   const rrTopicData=D.tables.rrTopicData;
-  const rrCompLabels=Object.keys(rrTopicData);
-  const rrCompVals=rrCompLabels.map(k=>rrTopicData[k].compound);
+  const rrCompound=D.charts['rr-compound-bar'];
+  const rrCompVals=rrCompound.datasets[0].data;
+  const formatScore=(v:number)=>(v>0?'+':'')+v.toFixed(3).replace('-', '−');
   mkChart('rr-compound-bar',{type:'bar',
-    data:{labels:rrCompLabels,datasets:[{
+    data:{labels:rrCompound.labels,datasets:[{
       data:rrCompVals,
-      backgroundColor:rrCompVals.map(v=>v<-0.1?cNeg:v>0.15?cPos:cNeu),
+      backgroundColor:rrCompVals.map(v=>v<0?cNeg:v>0?cPos:cNeu),
       borderRadius:4, borderWidth:0
     }]},
     options:{
       ...hBarOpts(),
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>formatScore(Number(c.raw))}}},
       scales:{
         x:{ grid:{color:gridC}, border:{display:false}, suggestedMin:-0.4, suggestedMax:0.6, ticks:{color:textC} },
         y:{ grid:{display:false}, ticks:{font:{size:12},color:textC} }
@@ -709,15 +711,9 @@ export function renderCharts() {
     options: hBarOpts()
   });
   const rrTbody=document.querySelector<HTMLElement>('#rr-sent-table tbody');
-  if(rrTbody) Object.entries(rrTopicData).forEach(([topic,d])=>{
-    const pr=((d.total?d.pos/d.total:0)*100).toFixed(0);
-    const pw=Math.round((d.total?d.pos/d.total:0)*54),nw=Math.round((d.total?d.neg/d.total:0)*54),nuw=Math.round((d.total?d.neu/d.total:0)*54);
-    let tone;
-    if(d.compound<-0.1)tone=`<span style="color:${cNeg};font-weight:600">−${((d.total?d.neg/d.total:0)*100).toFixed(0)}% Neg</span>`;
-    else if(d.compound>0.1)tone=`<span style="color:${cPos};font-weight:600">+${pr}% Pos</span>`;
-    else tone=`<span style="color:#b0b8c0;font-weight:600">Neutral</span>`;
-    rrTbody.innerHTML+=`<tr><td style="font-weight:500">${window.KirunaText.escape(topic)}</td><td>${d.total}</td><td style="color:${cPos}">${d.pos}</td><td style="color:${cNeg}">${d.neg}</td><td>${tone}</td><td><div style="display:flex;gap:1px;height:6px;width:54px;border-radius:3px;overflow:hidden"><div style="width:${pw}px;height:100%;background:${cPos}"></div><div style="width:${nuw}px;height:100%;background:${cNeu}"></div><div style="width:${nw}px;height:100%;background:${cNeg}"></div></div></td></tr>`;
-  });
+  if(rrTbody) rrTbody.innerHTML=Object.entries(rrTopicData).map(([topic,d])=>
+    `<tr><td>${window.KirunaText.escape(topic)}</td><td>${d.total}</td><td>${d.pos}</td><td>${d.neu}</td><td>${d.neg}</td><td>${formatScore(d.compound)}</td></tr>`
+  ).join('');
   const rrKw=D.keywords['rr-kw-cloud'];
   kwCloud('rr-kw-cloud','rr-kw-tabs',rrKw,Object.keys(rrKw)[0],cReddit);
   radialSpoke('rr-pos-words',rrKw['Positive'],cPos,'pos');

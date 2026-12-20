@@ -96,6 +96,34 @@ test('cleaned texts, scored subsets and platform copies stay separate',async()=>
   assert.throws(()=>validateCollection('discourse',collection),/counts disagree/);
 });
 
+test('the public Reddit topic charts reproduce Figure 44 without changing the workbook results', async () => {
+  const window = {};
+  vm.runInNewContext(await readFile(new URL('../public/js/generated/data.js',import.meta.url),'utf8'), {window});
+  const {charts,tables}=window.KirunaDiscourseData;
+  const topics=Object.entries(tables.rrTopicData);
+  assert.equal(topics.length,8);
+  assert.equal(topics.reduce((n,[,row])=>n+row.total,0),907);
+  for (const [i,[name,row]] of topics.entries()) {
+    assert.equal(row.pos+row.neg+row.neu,row.total);
+    assert.equal(charts['rr-topic-bar'].labels[i],name);
+    assert.equal(charts['rr-topic-bar'].datasets[0].data[i],row.total);
+    assert.equal(charts['rr-compound-bar'].labels[i],name);
+    assert.equal(charts['rr-compound-bar'].datasets[0].data[i],row.compound);
+  }
+  const {pos,neu,neg,compound}=tables.rrTopicData.Relocation;
+  assert.deepEqual([pos,neu,neg,compound],[25,82,145,-0.315]);
+  const data=await loadArchiveData();
+  assert.equal(data.discourse.tables.rrTopicData.Relocation.compound,0.175);
+  const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+  assert.match(html,/mean compound score of <strong>−0\.315/);
+  const replyPanel=html.split('id="dc-panel-rreply"')[1].split('<!-- /rreply -->')[0];
+  assert.doesNotMatch(replyPanel,/<details|0\.175|1,917|2,032|current pipeline/);
+  assert.match(replyPanel,/907 replies in Figure 44, 24.5% were positive, 51.7% neutral and 23.8% negative/);
+  assert.deepEqual(Array.from(charts['rr-sent-donut'].datasets[0].data),[222,469,216]);
+  assert.deepEqual(Array.from(charts['rr-likes-bar'].datasets[0].data),[25.14,15.22,17.13]);
+  assert.equal(window.KirunaDiscourseData.words['rr-top-bars'][0].c,164);
+});
+
 test('comparison statistics and generated page summaries use chart data',async()=>{
   const data=await loadArchiveData();const summary=archiveSummary(data);
   assert.equal(summary.xrPositivePercent, (726/1535*100).toFixed(1));
