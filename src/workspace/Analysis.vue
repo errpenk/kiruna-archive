@@ -104,7 +104,7 @@ function exportRows() {
     </div>
     <div v-else class="drop" @dragover.prevent @drop.prevent="inspect($event.dataTransfer?.files[0])">
       <SheetGuide v-if="!file"/>
-      <h2>{{ file ? file.name + ' · ' + total + ' rows' : 'Drop CSV / XLSX HERE' }}</h2>
+      <h2>{{ file ? file.name + ' · ' + total + ' rows' : 'Drop CSV / XLSX here' }}</h2>
       <p v-if="!file">Include one text column with a name of your choice. Put each post or comment on its own row.</p>
       <p>Up to 2 MiB and 2,000 rows.</p>
       <p class="privacy">The server processes your file in memory. It does not save your file or results.</p>
@@ -117,7 +117,7 @@ function exportRows() {
         </button>
       </div>
     </div>
-    <a class="method" href="https://github.com/errpenk/KirunaMediaData_Analysis_Visualization#readme" target="_blank" rel="noopener noreferrer">
+    <a class="method" href="https://github.com/errpenk/text-analysis-toolkit#readme" target="_blank" rel="noopener noreferrer">
       View analysis methods on GitHub <ArrowUpRight :size="16" aria-hidden="true"/>
     </a>
     <template v-if="online">
