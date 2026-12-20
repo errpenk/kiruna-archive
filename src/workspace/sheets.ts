@@ -14,17 +14,21 @@ export const keys = Object.keys(fields) as Key[];
 export interface Sheet {
   file:string; headers:string[]; rows:string[][]; mapping:Record<Key,number>;
 }
-export async function sheet(file: File):Promise<Sheet> {
+export async function readTable(file: File) {
   let data: unknown[][];
   if (/\.xlsx$/i.test(file.name)) {
-    data = await readXlsxFile(file);
+    data = await readXlsxFile(file,{trim:false});
   } else if (/\.csv$/i.test(file.name)) {
     const text = await file.text();
     const header = text.split(/[\r\n]/,1)[0];
     const delimiter = [',',';','\t'].sort((a,b)=>header.split(b).length-header.split(a).length)[0];
     data = parse(text,{bom:true,delimiter,skip_empty_lines:false,relax_column_count:true});
   } else throw new Error('Choose a CSV or XLSX file.');
-  const [headers,...rows] = data.map(row=>row.map(cell=>String(cell??'').trim()));
+  return data.map(row=>row.map(cell=>cell instanceof Date ? cell.toISOString() : String(cell??'')));
+}
+
+export async function sheet(file: File):Promise<Sheet> {
+  const [headers,...rows] = (await readTable(file)).map(row=>row.map(cell=>cell.trim()));
   if (!headers?.length || headers.length>100 || !rows.length || !headers.every(Boolean) ||
       new Set(headers).size!==headers.length || rows.some(row=>row.length>headers.length))
     throw new Error('Use 1–100 distinct, named columns and at least one data row.');

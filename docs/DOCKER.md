@@ -14,9 +14,9 @@ This setup listens on the local computer only. It has no login or quota controls
 
 Open [Workplace](http://127.0.0.1:3000/workplace) to [import CSV or XLSX](RESEARCH.md#import-into-the-catalogue) in either edition. Compose stores confirmed imports separately from the rebuilt archive catalogue in the archive-db volume. Keep the loopback binding and preserve the volume when upgrading. Removing the volume deletes the imports.
 
-## Optional text analysis
+## Optional sentiment analysis
 
-For the Research edition, run `docker compose --profile research up -d --build --wait`. Open the [Workplace](http://127.0.0.1:3000/workplace) and choose **Text analysis**. This adds an internal Python container with no published port. Use `docker compose --profile research stop research` to return to Standard. The catalogue remains available. Running the Standard start command alone leaves a previously started worker running.
+For the Research edition, run `docker compose --profile research up -d --build --wait`. Open the [Workplace](http://127.0.0.1:3000/workplace) and choose **Sentiment analysis**. This adds an internal Python container with no published port. Use `docker compose --profile research stop research` to return to Standard. The catalogue remains available. Running the Standard start command alone leaves a previously started worker running.
 
 SQLite lives in the `archive-db` volume. The catalogue is refreshed at startup from the mounted JSON. Download results as JSON and CSV before leaving the workspace. Analysis results are never written to the volume. Older study tables are left untouched. See [Research guide](RESEARCH.md) before sharing access or removing any volumes.
 

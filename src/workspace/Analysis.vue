@@ -2,6 +2,7 @@
 import { onUnmounted, ref } from "vue";
 import { ArrowUpRight, Download } from "@lucide/vue";
 import { download, request, type Result } from "./api";
+import OriginalData from "./OriginalData.vue";
 import Report from "./Report.vue";
 import ImportPanel from "./ImportPanel.vue";
 
@@ -95,13 +96,13 @@ function exportRows() {
     <div v-if="!online" class="empty">
       <template v-if="online === false">
         <h2>Analysis offline</h2>
-        <p>Text analysis is currently unavailable. Try again in a moment.</p>
+        <p>Sentiment analysis is currently unavailable. Try again in a moment.</p>
         <button @click="$emit('retry')">Check again</button>
       </template>
       <p v-else>Connecting to the analysis service…</p>
     </div>
     <ImportPanel v-else :busy="busy" :can-reset="!!(file || error)"
-                 :selection="file ? file.name + ' · ' + total + ' rows' : undefined"
+                 :selection="file ? file.name + ' · ' + total + (total === 1 ? ' row' : ' rows') : undefined"
                  @choose="inspect($event[0])" @example="demo" @reset="resetAnalysis" />
     <a class="method" href="https://github.com/errpenk/text-analysis-toolkit#readme" target="_blank" rel="noopener noreferrer">
       View analysis methods on GitHub <ArrowUpRight :size="16" aria-hidden="true"/>
@@ -113,6 +114,7 @@ function exportRows() {
         </label>
         <button class="primary" :disabled="busy">Run analysis</button>
       </form>
+      <OriginalData v-if="file" :file="file" />
       <p v-if="headers.includes('text_for_vader')" class="note">
         To include translations from the Python toolkit, select <strong>text_for_vader</strong>. Workplace checks the language of this column again.
       </p>

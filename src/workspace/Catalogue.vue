@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef } from "vue";
+import { computed, nextTick, onUnmounted, ref, shallowRef } from "vue";
 import { ArrowUpRight, ChevronLeft, ChevronRight, RotateCcw, Search, Pencil, Trash2 } from "@lucide/vue";
 import { request } from "./api";
 import ImportPanel from "./ImportPanel.vue";
@@ -16,10 +16,10 @@ const data = shallowRef<RecordData[]>([]);
 const temporary = ref(false), loaded = ref(false), busy = ref(false);
 const message = ref(""), error = ref("");
 const page = ref(1), pageSize = 12;
-const form = ref<HTMLFormElement>();
+const form = ref<HTMLFormElement>(), notice = ref<HTMLParagraphElement>();
 const editor = ref<HTMLDialogElement>(), editing = ref<RecordData>();
 const removing = ref(false);
-const sheets = ref<Sheet[]>([]), preview = shallowRef<Preview>();
+const sheets = ref<(Sheet & {needsMapping:boolean})[]>([]), preview = shallowRef<Preview>();
 const reader = shallowRef<typeof import("./sheets")>();
 const inside = computed(()=>preview.value?.valid.filter(r=>r.latitude!==null).length??0);
 const index = computed(()=>data.value.map(r=>({...r,
@@ -63,13 +63,17 @@ if(channel) channel.onmessage=()=>{ if(!temporary.value) load(); };
 onUnmounted(()=>channel?.close());
 load();
 
-function demo() {
-  const csv = [
-    "Name,Year,Latitude,Longitude,Description,Source",
-    "Kiruna Church,2025,67.851,20.23,Sample record with coordinates,Example",
-    "City Hall,2018,,,Sample record without coordinates,Example"
-  ].join("\n");
-  choose([new File([csv], "example.csv", {type:"text/csv"})]);
+async function demo() {
+  if(busy.value) return;
+  clear();
+  await save([
+    {title:"Kiruna Church",year:2025,latitude:67.851,longitude:20.23,
+      description:"Sample record with coordinates",reference:"Example",file:"example.csv",row:2},
+    {title:"City Hall",year:2018,latitude:null,longitude:null,
+      description:"Sample record without coordinates",reference:"Example",file:"example.csv",row:3}
+  ]);
+  await nextTick();
+  notice.value?.scrollIntoView({block:"start"});
 }
 function clear() {
   sheets.value=[];preview.value=undefined;error.value="";message.value="";
@@ -97,7 +101,9 @@ async function choose(files:FileList|File[]|null) {
       try { result.push(await reader.value.sheet(f)); }
       catch(e) {throw new Error(f.name+" — "+String(e));}
     }
-    sheets.value=result;
+    sheets.value=result.map(sheet=>({
+      ...sheet, needsMapping:sheet.mapping.title<0 || sheet.mapping.year<0
+    }));
     await inspect();
   } catch(e) {error.value=String(e);}
   finally {busy.value=false;}
@@ -107,7 +113,7 @@ function edit(record:RecordData,remove=false) {
   removing.value=remove;editing.value={...record};
   editor.value?.showModal();
 }
-async function save() {
+async function save(input=preview.value?.valid) {
   if(busy.value) return;
   busy.value=true;error.value="";
   try {
@@ -117,12 +123,12 @@ async function save() {
       else await submit("/"+item.id,[item],removing.value?"DELETE":"PUT");
       editor.value?.close();
       message.value=removing.value?"Record deleted.":"Record updated.";
-    } else {
-      const result=temporary.value ? changeSession(preview.value!.valid)
-        : await submit<{saved:number;duplicates:number}>("",preview.value!.valid);
+    } else if(input) {
+      const result=temporary.value ? changeSession(input)
+        : await submit<{saved:number;duplicates:number}>("",input);
       clear();apply(true);
       message.value=result.saved+" imported."+(result.duplicates?" "+result.duplicates+" duplicates skipped.":"");
-    }
+    } else return;
     message.value+=" Maps and local Chat updated.";
     if(temporary.value) {
       setRecords(readSession());
@@ -145,17 +151,18 @@ async function save() {
       <template v-else>This installation saves imports in its local database.</template>
     </p>
     <div v-if="sheets.length && reader" class="import-preview">
-      <div v-for="(sheet,i) in sheets" :key="i">
-        <h3 v-if="sheets.length > 1">{{ sheet.file }}</h3>
+      <details v-for="(sheet,i) in sheets" :key="i" :open="sheet.needsMapping">
+        <summary>Match columns<span v-if="sheets.length > 1"> · {{ sheet.file }}</span></summary>
         <div class="mapping">
           <label v-for="key in reader.keys" :key="key">{{ reader.fields[key][0] }}{{ ['title','year'].includes(key)?' *':'' }}
             <select v-model="sheet.mapping[key]" :disabled="busy" @change="inspect">
               <option :value="-1">Select column</option>
-              <option v-for="(h,j) in sheet.headers" :key="j" :value="j">{{ h }}</option>
+              <option v-for="(h,j) in sheet.headers" :key="j" :value="j"
+                      :disabled="reader.keys.some(k=>k!==key && sheet.mapping[k]===j)">{{ h }}</option>
             </select>
           </label>
         </div>
-      </div>
+      </details>
       <template v-if="preview">
         <p class="note">{{ inside }} Inside Map · {{ preview.valid.length-inside }} Outside Map · {{ preview.duplicates }} duplicates skipped</p>
         <div v-if="preview.errors.length" class="issues" role="alert">
@@ -172,12 +179,12 @@ async function save() {
       </template>
       <p class="note">{{ temporary ? 'Maps and the timeline will show these records. Chat will search locally without AI.' : 'These records will appear in the maps, timeline and local Chat.' }}</p>
       <div class="actions">
-        <button class="primary" :disabled="busy || !preview?.valid.length || !!preview.errors.length" @click="save">Import {{ preview?.valid.length||'' }}</button>
+        <button class="primary" :disabled="busy || !preview?.valid.length || !!preview.errors.length" @click="save()">Import {{ preview?.valid.length||'' }}</button>
         <button :disabled="busy" @click="clear">Cancel</button>
       </div>
     </div>
     <p v-if="error && !editing" role="alert">{{ error }}</p>
-    <p v-if="message" class="note" role="status">{{ message }}</p>
+    <p v-if="message" ref="notice" class="note" role="status">{{ message }}</p>
     <form v-if="data.length" class="filters" ref="form" @submit.prevent="apply()">
       <CatalogueInput field="q" v-model="filters.q" :options="options.titles" :ready="loaded" @select="apply()" />
       <CatalogueInput field="year" v-model="filters.year" :options="options.years" :ready="loaded" @select="apply()" />
@@ -208,7 +215,7 @@ async function save() {
       <button class="icon" aria-label="Next" :disabled="page*pageSize>=matches.length" @click="move(page+1)"><ChevronRight :size="20"/></button>
     </div>
     <dialog ref="editor" @close="editing=undefined;error=''" @cancel="busy && $event.preventDefault()">
-      <form v-if="editing" @submit.prevent="save">
+      <form v-if="editing" @submit.prevent="save()">
         <h2>{{ removing?'Delete record?':'Edit record' }}</h2>
         <p v-if="removing" class="note">“{{ editing.title }}” will be removed from the catalogue, maps, timeline and local Chat search.</p>
         <div v-else class="edit-fields">

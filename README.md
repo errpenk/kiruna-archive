@@ -6,7 +6,7 @@ Explore the relocation of Kiruna, Sweden, through maps, timelines, photographs a
 
 ## Workplace
 
-Use **Catalogue → Import** to open CSV and XLSX files on mobile or desktop. On the public site, imports stay in the current tab for the session. Only a [self-hosted Workplace](http://127.0.0.1:3000/workplace) with storage enabled saves records in SQLite. Only Name and Year are required. Rows with both coordinates appear on Inside Map and other rows without coordinates appear on Outside Map. Imports update local Chat and Time. See the [import guide](docs/RESEARCH.md#import-into-the-catalogue). The separate Text analysis tab processes files temporarily.
+Use **Catalogue → Import** to open CSV and XLSX files on mobile or desktop. On the public site, imports stay in the current tab for the session. Only a [self-hosted Workplace](http://127.0.0.1:3000/workplace) with storage enabled saves records in SQLite. Only Name and Year are required. Rows with both coordinates appear on Inside Map and other rows without coordinates appear on Outside Map. Imports update local Chat and Time. See the [import guide](docs/RESEARCH.md#import-into-the-catalogue). The separate Sentiment analysis tab processes files temporarily.
 
 ## Choose a deployment
 
@@ -16,7 +16,7 @@ Use **Catalogue → Import** to open CSV and XLSX files on mobile or desktop. On
 | Standard | `docker compose up -d --build --wait` | Node.js, SQLite catalogue and optional AI chat |
 | Research | `docker compose --profile research up -d --build --wait` | Standard plus local Python analysis for CSV and Excel |
 
-Open [Workplace](http://127.0.0.1:3000/workplace) in either Docker edition. [Research guide](docs/RESEARCH.md) covers file limits, privacy and setup without Docker. Download results as JSON and CSV before leaving the page. Text analysis does not save reports.
+Open [Workplace](http://127.0.0.1:3000/workplace) in either Docker edition. [Research guide](docs/RESEARCH.md) covers file limits, privacy and setup without Docker. Download results as JSON and CSV before leaving the page. Sentiment analysis does not save reports.
 
 For [local analysis without Docker](docs/RESEARCH.md#run-without-docker), install the Python requirements in `research/.venv` and run `npm run start:research`.
 

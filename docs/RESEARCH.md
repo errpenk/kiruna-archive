@@ -2,7 +2,7 @@
 
 ## Import into the catalogue
 
-In **Catalogue**, choose **Example** to preview two sample rows. Choose **Import** or drop CSV and XLSX files into the catalogue. The maximum batch is 2 MiB and 2,000 data rows. Use a named header row, UTF-8 CSV with commas, tabs or semicolons, or the first worksheet in an XLSX file. Map your columns in the preview if the names differ.
+In **Catalogue**, choose **Example** to import two sample records immediately, one for each map. Choose **Import** or drop CSV and XLSX files into the catalogue. The maximum batch is 2 MiB and 2,000 data rows. Use a named header row, UTF-8 CSV with commas, tabs or semicolons, or the first worksheet in an XLSX file. Open **Match columns** to adjust the detected fields. It opens automatically if Name or Year is missing.
 
 | Column | Accepted values |
 | --- | --- |
@@ -29,8 +29,8 @@ docker compose --profile research up -d --build --wait
 Open [Workplace](http://127.0.0.1:3000/workplace) from the home page. If you have changed `ARCHIVE_PORT`, use that port instead.
 
 1. In **Catalogue**, filter by collection, keywords and year. Open a record to see it on the map or timeline. Type in **Keywords** for matching titles, people and places. **Year** accepts a prefix such as `202` and shows an example title and count for each matching year. Both lists respect Collection and the other field. Click a suggestion or use the arrow keys and Enter to apply it. Escape dismisses the list. Press Enter without a selection to search the typed text or year prefix.
-2. In **Text analysis**, try the five synthetic rows with **Example**. Alternatively, use **Import** to select a CSV or XLSX file. The server inspects the headings and row count first.
-3. Select a text column and choose **Run analysis**. The report stays in the current page while you switch between Catalogue and Text analysis.
+2. In **Sentiment analysis**, try the five synthetic rows with **Example**. Alternatively, use **Import** to select a CSV or XLSX file. The server inspects the headings and row count first. Open **Original data** to view all columns in the browser before or after analysis without uploading the file again.
+3. Select a text column and choose **Run analysis**. The report stays in the current page while you switch between Catalogue and Sentiment analysis.
 4. Download the summary as **JSON** and row scores as **CSV** before changing the file or column, running again, resetting, refreshing or leaving. The header counts as row 1. Each CSV record counts once, including quoted multiline records.
 5. **Reset analysis** clears the selected file and results. The site has no study history.
 
@@ -44,13 +44,13 @@ Open [Workplace](http://127.0.0.1:3000/workplace) from the home page. If you hav
 - The relevance classifier adapts the Kiruna media analysis project's X/Post keyword lists and spam rules. It keeps all rows, including noise. Direct mentions, indirect matches and other items form separate groups. Topic counts apply independent keyword matches with word boundaries. One row can contribute to multiple topics. These counts do not represent a trained topic model.
 - Frequent words are the top twelve token counts after removing URLs, short tokens and a small English stop list. Repeated words count again. Results are exploratory. Verify a sample against the source before drawing conclusions.
 
-## Text analysis and privacy
+## Sentiment analysis and privacy
 
-The browser sends the spreadsheet to the Workplace server once for inspection and again for analysis. The TypeScript API passes the bytes to the private Python worker. For Text analysis, neither service saves the file or report to disk. The browser keeps the report in page memory and the API sends `Cache-Control: no-store`. Downloaded files remain on your device. Frequent words may contain names or other sensitive material.
+The browser sends the spreadsheet to the Workplace server once for inspection and again for analysis. The TypeScript API passes the bytes to the private Python worker. For Sentiment analysis, neither service saves the file or report to disk. The browser keeps the report in page memory and the API sends `Cache-Control: no-store`. Downloaded files remain on your device. Frequent words may contain names or other sensitive material.
 
 The hosted workspace processes data on its server. For confidential data, use a local installation. No AI provider is involved. Keep the worker private, disable request body logging on any proxies and use HTTPS for public access. Set `WORKSPACE_ENABLED=false` to disable the page and API.
 
-SQLite holds the archive catalogue. Upgrading leaves any old saved studies in their existing database, inaccessible to the new API. Export any old summaries you need before upgrading. Keep the original Compose volume if you need to access those records with an earlier version. Text analysis never writes to the catalogue or Discourse charts.
+SQLite holds the archive catalogue. Upgrading leaves any old saved studies in their existing database, inaccessible to the new API. Export any old summaries you need before upgrading. Keep the original Compose volume if you need to access those records with an earlier version. Sentiment analysis never writes to the catalogue or Discourse charts.
 
 ## Run without Docker
 
@@ -65,6 +65,6 @@ npm run start:research
 
 On Windows use `py -3.12` to create the environment and `research\.venv\Scripts\python.exe` to install dependencies. Open [Workplace](http://127.0.0.1:3000/workplace). This launcher binds both services to the local computer. Set `PORT` or `RESEARCH_PORT` to change the default ports of 3000 and 8000.
 
-To run just Node, use `npm start`. Set `RESEARCH_URL` to an existing private Python worker to enable text analysis. Without a worker Catalogue and file imports are available without text analysis. The default catalogue file is `storage/archive.sqlite`.
+To run just Node, use `npm start`. Set `RESEARCH_URL` to an existing private Python worker to enable sentiment analysis. Without a worker Catalogue and file imports are available without sentiment analysis. The default catalogue file is `storage/archive.sqlite`.
 
 Run `npm test` for the Node tests. To check a running installation use `node scripts/check-workspace.mjs http://127.0.0.1:3000`. Run the analysis tests with `docker compose --profile research exec -T research python -m unittest -v` or use the virtual environment from the research directory.

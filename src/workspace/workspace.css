@@ -177,6 +177,8 @@ th { position:sticky; top:0; background:#f2f2f2; font-weight:500 }
 .record-row .entry p:last-child { font-size:var(--text-small); margin-top:4px }
 .mapping,.edit-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:16px 0 24px }
 .mapping select,.edit-fields input,.edit-fields textarea { font-size:var(--text-small) }
+.import-preview .note { text-align:left; text-wrap:wrap }
+section summary { cursor:pointer; font-size:var(--text-nav); padding:8px 0 }
 .import-preview,.issues,dialog { overflow-wrap:anywhere }
 .import-preview td,.import-preview th { border:0; padding:8px; background:white }
 .import-preview th { font-weight:600 }

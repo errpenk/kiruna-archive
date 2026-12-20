@@ -5,7 +5,7 @@ import Catalogue from "./Catalogue.vue";
 import Analysis from "./Analysis.vue";
 import { request } from "./api";
 
-const tabs = ["Catalogue", "Text analysis"];
+const tabs = ["Catalogue", "Sentiment analysis"];
 const tab = ref(0);
 const online = ref<boolean>();
 const status = computed(() => online.value === undefined ? "Checking service" : online.value ? "Analysis online" : "Analysis offline");
