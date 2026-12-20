@@ -27,7 +27,7 @@ header { background: white }
 header .line { height:52px }
 header img,header picture { display:block }
 @media(max-width:600px){ header img { width:28px } }
-.back,.count,.pager,.status,.note,.empty p,.drop p,article p { color: var(--quiet); font-size:var(--text-small) }
+.back,.count,.pager,.status,.note,.empty p,article p { color: var(--quiet); font-size:var(--text-small) }
 [role=alert] { color: var(--accent) }
 .back,.method { display:inline-flex; align-items:center; gap:6px; transition:color .2s ease }
 .method { margin-top:16px; font-size:var(--text-nav); color:var(--quiet); text-decoration:underline; text-underline-offset:4px; text-decoration-color:#c5c5ca; transition:color .2s ease,text-decoration-color .2s ease }
@@ -92,7 +92,11 @@ small { font-size:var(--text-small); line-height:1.4; color:var(--quiet); text-t
 .drop,.empty { text-align:center; background:#fff; padding:34px 18px; border-radius:8px; overflow-wrap:anywhere }
 .drop { border:1px dashed #aaa }
 .sheet-guide { display:block; width:min(442px,100%); height:auto; margin:0 auto 22px; color:#111 }
-.drop p { font-size:var(--text-nav); line-height:1.65 }
+.drop-instructions { container-type:inline-size; display:grid; gap:5px; color:var(--quiet); font-size:var(--text-nav); line-height:1.65 }
+.drop-instructions p { text-wrap:balance }
+@container (max-width:40em) {
+  .drop-instructions span { display:block }
+}
 .drop h2,.empty h2 { margin:10px 0 }
 .drop-actions { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:20px; flex-wrap:wrap }
 .empty button { margin:20px 8px 0 }
@@ -100,7 +104,6 @@ small { font-size:var(--text-small); line-height:1.4; color:var(--quiet); text-t
 .grow { flex: 1 1 210px }
 .note,[role=alert] { margin:16px 0 }
 .note { font-size:var(--text-nav); text-wrap:pretty }
-.drop .privacy { margin-top:10px; color:var(--accent) }
 .download-reminder { color:var(--accent); line-height:1.55 }
 .report { margin:18px 0 42px }
 .charts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr)); gap:28px 36px; margin-top:24px }
@@ -158,21 +161,12 @@ th { position:sticky; top:0; background:#f2f2f2; font-weight:500 }
   .back:is(:hover,:focus-visible) svg,.method:is(:hover,:focus-visible) svg,.entry:is(:hover,:focus-visible)>svg { transform:none }
 }
 
-/* Imported records use the catalogue's year and title styles without thumbnails. */
 .storage-note {
-  display:flex; align-items:center; gap:4px; margin:12px 0 24px; color:var(--quiet);
-  font-size:var(--text-nav); line-height:1.55;
+  margin:16px 0 24px; color:var(--quiet); font-size:var(--text-nav); line-height:1.65;
+  text-align:left; overflow-wrap:anywhere;
 }
-.storage-note p {
-  flex:1; min-width:0; text-align:left; white-space:nowrap;
-  overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding-block:4px;
-}
-.storage-note button { width:28px; height:32px }
-.storage-note p:has(+button) { mask-image:linear-gradient(to right,#000 90%,transparent) }
-.storage-note p:has(+button.at-end) { mask-image:linear-gradient(to left,#000 90%,transparent) }
-@media(prefers-reduced-motion:no-preference) {
-  .storage-note p { scroll-behavior:smooth }
-}
+
+/* Imported records use the catalogue's year and title styles without thumbnails. */
 .plain { display:inline-flex; align-items:center; justify-content:center; background:none; border:0; color:var(--quiet); padding:0 }
 .plain:hover { color:#111 }
 .record-row { display:flex; align-items:center }

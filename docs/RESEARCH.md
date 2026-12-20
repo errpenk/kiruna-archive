@@ -2,7 +2,7 @@
 
 ## Import into the catalogue
 
-In **Catalogue**, choose **Template** to download a blank CSV. Choose **Import data** or drop CSV and XLSX files into the catalogue. The maximum batch is 2 MiB and 2,000 data rows. Use a named header row, UTF-8 CSV with commas, tabs or semicolons, or the first worksheet in an XLSX file. Map your columns in the preview if the names differ.
+In **Catalogue**, choose **Example** to preview two sample rows. Choose **Import** or drop CSV and XLSX files into the catalogue. The maximum batch is 2 MiB and 2,000 data rows. Use a named header row, UTF-8 CSV with commas, tabs or semicolons, or the first worksheet in an XLSX file. Map your columns in the preview if the names differ.
 
 | Column | Accepted values |
 | --- | --- |
@@ -29,7 +29,7 @@ docker compose --profile research up -d --build --wait
 Open [Workplace](http://127.0.0.1:3000/workplace) from the home page. If you have changed `ARCHIVE_PORT`, use that port instead.
 
 1. In **Catalogue**, filter by collection, keywords and year. Open a record to see it on the map or timeline. Type in **Keywords** for matching titles, people and places. **Year** accepts a prefix such as `202` and shows an example title and count for each matching year. Both lists respect Collection and the other field. Click a suggestion or use the arrow keys and Enter to apply it. Escape dismisses the list. Press Enter without a selection to search the typed text or year prefix.
-2. In **Text analysis**, try the five synthetic rows with **Try example data**. Alternatively choose a CSV or XLSX file. The server inspects the headings and row count first.
+2. In **Text analysis**, try the five synthetic rows with **Example**. Alternatively, use **Import** to select a CSV or XLSX file. The server inspects the headings and row count first.
 3. Select a text column and choose **Run analysis**. The report stays in the current page while you switch between Catalogue and Text analysis.
 4. Download the summary as **JSON** and row scores as **CSV** before changing the file or column, running again, resetting, refreshing or leaving. The header counts as row 1. Each CSV record counts once, including quoted multiline records.
 5. **Reset analysis** clears the selected file and results. The site has no study history.

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
+import { computed, onUnmounted, ref, shallowRef } from "vue";
 import { ArrowUpRight, ChevronLeft, ChevronRight, RotateCcw, Search, Pencil, Trash2 } from "@lucide/vue";
-import { request, download } from "./api";
-import SheetGuide from "./SheetGuide.vue";
+import { request } from "./api";
+import ImportPanel from "./ImportPanel.vue";
 import CatalogueInput from "./CatalogueInput.vue";
 import { suggestions, type IndexedRecord } from "./suggestions";
 import type { Sheet } from "./sheets";
@@ -15,27 +15,8 @@ const filters = ref({...defaults}), applied = ref({...defaults});
 const data = shallowRef<RecordData[]>([]);
 const temporary = ref(false), loaded = ref(false), busy = ref(false);
 const message = ref(""), error = ref("");
-const note = ref<HTMLElement>();
-const overflow = ref(false), atEnd = ref(false);
-function checkNote() {
-  const el=note.value;
-  if (!el) return;
-  overflow.value=el.scrollWidth>el.clientWidth+1;
-  atEnd.value=el.scrollLeft+el.clientWidth>=el.scrollWidth-1;
-}
-watch(note,(el,_,cleanup)=>{
-  if (!el) return;
-  const observer=new ResizeObserver(checkNote);
-  observer.observe(el);
-  cleanup(()=>observer.disconnect());
-});
-function scrollNote() {
-  const el=note.value;
-  if (!el) return;
-  el.scrollLeft=atEnd.value ? 0 : el.scrollLeft + el.clientWidth - 44;
-}
 const page = ref(1), pageSize = 12;
-const form = ref<HTMLFormElement>(), input = ref<HTMLInputElement>();
+const form = ref<HTMLFormElement>();
 const editor = ref<HTMLDialogElement>(), editing = ref<RecordData>();
 const removing = ref(false);
 const sheets = ref<Sheet[]>([]), preview = shallowRef<Preview>();
@@ -82,8 +63,13 @@ if(channel) channel.onmessage=()=>{ if(!temporary.value) load(); };
 onUnmounted(()=>channel?.close());
 load();
 
-function template() {
-  download("Workplace-template.csv","\uFEFFName,Year,Latitude,Longitude,Description,Source\r\n","text/csv;charset=utf-8");
+function demo() {
+  const csv = [
+    "Name,Year,Latitude,Longitude,Description,Source",
+    "Kiruna Church,2025,67.851,20.23,Sample record with coordinates,Example",
+    "City Hall,2018,,,Sample record without coordinates,Example"
+  ].join("\n");
+  choose([new File([csv], "example.csv", {type:"text/csv"})]);
 }
 function clear() {
   sheets.value=[];preview.value=undefined;error.value="";message.value="";
@@ -99,10 +85,9 @@ async function inspect() {
   } catch(e) {error.value=String(e);}
   finally {busy.value=false;}
 }
-async function choose(files:FileList|null) {
+async function choose(files:FileList|File[]|null) {
   if(!files?.length || busy.value) return;
   const list=Array.from(files);
-  if(input.value) input.value.value="";
   clear();busy.value=true;
   try {
     if(list.reduce((sum,f)=>sum+f.size,0)>2*1024*1024) throw new Error("Choose up to 2 MiB of files at a time.");
@@ -152,34 +137,13 @@ async function save() {
 
 <template>
   <section @dragover.prevent @drop.prevent="loaded && choose($event.dataTransfer?.files??null)">
-    <div v-if="loaded" class="drop">
-      <template v-if="!sheets.length">
-        <SheetGuide catalogue />
-        <h2>Drop CSV / XLSX here</h2>
-        <p>Each row needs a name and a year.</p>
-        <p>Include latitude and longitude for Inside Map. Leave both blank for Outside Map.</p>
-        <p class="privacy">Up to 2 MiB and 2,000 rows per import · First worksheet only</p>
-      </template>
-      <h2 v-else>{{ sheets.length === 1 ? sheets[0].file : sheets.length + ' files selected' }}</h2>
-      <input hidden type="file" ref="input" multiple accept=".csv,.xlsx" @change="choose(input?.files??null)">
-      <div class="drop-actions">
-        <button :disabled="busy" @click="input?.click()">{{ sheets.length ? 'Change files' : 'Import data' }}</button>
-        <button title="Download CSV template" @click="template">Template</button>
-        <button class="icon" aria-label="Reset import" title="Reset import"
-                :disabled="busy || (!sheets.length && !error && !message)" @click="clear">
-          <RotateCcw :size="18" aria-hidden="true"/>
-        </button>
-      </div>
-    </div>
-    <div v-if="loaded" class="storage-note">
-      <p ref="note" :tabindex="overflow ? 0 : undefined" @scroll="checkNote">
-        <template v-if="temporary">Imports are temporary until you close this tab. Only self-hosted installations with storage enabled save your records.</template>
-        <template v-else>This installation saves imports in its local database.</template>
-      </p>
-      <button v-if="overflow" class="plain" :class="{'at-end':atEnd}" :aria-label="atEnd ? 'Read from start' : 'Read more about storage'" @click="scrollNote">
-        <ChevronLeft v-if="atEnd" :size="16" /><ChevronRight v-else :size="16" />
-      </button>
-    </div>
+    <ImportPanel v-if="loaded" catalogue :busy="busy" :can-reset="!!(sheets.length || error || message)"
+                 :selection="sheets.length ? (sheets.length === 1 ? sheets[0].file : sheets.length + ' files selected') : undefined"
+                 @choose="choose" @example="demo" @reset="clear" />
+    <p v-if="loaded" class="storage-note">
+      <template v-if="temporary">Imports are temporary until you close this tab. Only self-hosted installations with storage enabled save your records.</template>
+      <template v-else>This installation saves imports in its local database.</template>
+    </p>
     <div v-if="sheets.length && reader" class="import-preview">
       <div v-for="(sheet,i) in sheets" :key="i">
         <h3 v-if="sheets.length > 1">{{ sheet.file }}</h3>

@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { onUnmounted, ref } from "vue";
-import { ArrowUpRight, Download, RotateCcw } from "@lucide/vue";
+import { ArrowUpRight, Download } from "@lucide/vue";
 import { download, request, type Result } from "./api";
 import Report from "./Report.vue";
-import SheetGuide from "./SheetGuide.vue";
+import ImportPanel from "./ImportPanel.vue";
 
 defineProps<{online?:boolean}>();
 defineEmits<{retry:[]}>();
-const input = ref<HTMLInputElement>();
 const file = ref<File>();
 const headers = ref<string[]>([]);
 const total = ref(0);
@@ -38,7 +37,6 @@ function upload<T>(file:File, column?:string) {
   });
 }
 function resetAnalysis() {
-  if (input.value) input.value.value = "";
   error.value = "";
   result.value = undefined;
   file.value = undefined;
@@ -102,21 +100,9 @@ function exportRows() {
       </template>
       <p v-else>Connecting to the analysis service…</p>
     </div>
-    <div v-else class="drop" @dragover.prevent @drop.prevent="inspect($event.dataTransfer?.files[0])">
-      <SheetGuide v-if="!file"/>
-      <h2>{{ file ? file.name + ' · ' + total + ' rows' : 'Drop CSV / XLSX here' }}</h2>
-      <p v-if="!file">Include one text column with a name of your choice. Put each post or comment on its own row.</p>
-      <p>Up to 2 MiB and 2,000 rows.</p>
-      <p class="privacy">The server processes your file in memory. It does not save your file or results.</p>
-      <input hidden ref="input" type="file" accept=".csv,.xlsx" @change="inspect(input?.files?.[0])">
-      <div class="drop-actions">
-        <button :disabled="busy" @click="input?.click()">{{ file ? 'Change file' : 'Choose file' }}</button>
-        <button :disabled="busy" @click="demo">Try example data</button>
-        <button class="icon" aria-label="Reset analysis" title="Reset analysis" :disabled="busy || (!file && !error)" @click="resetAnalysis">
-          <RotateCcw :size="18" aria-hidden="true"/>
-        </button>
-      </div>
-    </div>
+    <ImportPanel v-else :busy="busy" :can-reset="!!(file || error)"
+                 :selection="file ? file.name + ' · ' + total + ' rows' : undefined"
+                 @choose="inspect($event[0])" @example="demo" @reset="resetAnalysis" />
     <a class="method" href="https://github.com/errpenk/text-analysis-toolkit#readme" target="_blank" rel="noopener noreferrer">
       View analysis methods on GitHub <ArrowUpRight :size="16" aria-hidden="true"/>
     </a>
