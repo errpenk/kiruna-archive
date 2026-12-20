@@ -2642,6 +2642,9 @@ window.forceTimelineLayout = function(){
   alignHeaderCenterToParentTabs();
 };
 window.applyTimeRoute=async function(state){
+  if(state.source==='outside' && state.fromWorkspace && state.event!=null && state.view==='overview'){
+    requiredElement('outside-frame-wrap').classList.add('workspace-arrival');
+  }
   requiredElement('map-tab-'+(state.source??'inside')).click();
   if(state.source==='outside'){
     const frame=requiredControl('outside-frame', HTMLIFrameElement);
@@ -2650,7 +2653,10 @@ window.applyTimeRoute=async function(state){
     }
     if(state.event!=null){
       if(state.view==='cards')frame.contentWindow?.openOutsideDocFromGallery?.(state.event);
-      else frame.contentWindow?.openOutsideDocSearch?.(state.event);
+      else {
+        if(state.fromWorkspace) window.parent.applyAdaptiveAppMode?.();
+        frame.contentWindow?.openOutsideDocSearch?.(state.event,state.fromWorkspace);
+      }
     }else if(state.year!=null){
       frame.contentWindow?.applyOutsideYearRoute?.(state.year,state.view??'overview');
     }else if(state.view==='cards'){

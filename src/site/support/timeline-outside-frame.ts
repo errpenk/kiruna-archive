@@ -16,7 +16,7 @@
     } else {
       if (wrap.classList.contains('visible')) {
         wrap.classList.add('hiding');
-        wrap.classList.remove('visible');
+        wrap.classList.remove('visible','workspace-arrival');
         wrap.addEventListener('animationend', function handler() {
           wrap.removeEventListener('animationend', handler);
           wrap.classList.remove('hiding');

@@ -43,11 +43,13 @@ test('archive entry only requests the opening video and animation on a fresh vis
   assert.doesNotMatch(html, /<video[^>]+\ssrc=|<script[^>]+\/intro\.js|How the records were counted/);
   const loader = await readFile(new URL('../public/js/generated/loading.js', import.meta.url), 'utf8');
   const origin = 'https://archive.test';
-  for (const [type, referrer, play] of [
+  for (const [type, referrer, play, backToWorkspace = false, state = null] of [
     ['navigate', '', true],
     ['navigate', 'https://external.test/workspace', true],
-    ['navigate', origin + '/workspace', false],
-    ['navigate', origin + '/workspace/?tab=1', false],
+    ['navigate', origin + '/workspace-notes', true],
+    ['navigate', origin + '/workspace', false, true],
+    ['navigate', origin + '/workspace/?tab=1', false, true],
+    ['back_forward', '', false, true, {leftForWorkspace:true}],
     ['back_forward', '', false],
     ['reload', '', false]
   ]) {
@@ -58,10 +60,28 @@ test('archive entry only requests the opening video and animation on a fresh vis
       referrer, getElementById:()=>({remove(){removed=true;}}), querySelector:()=>video,
       createElement:()=>({}), body:{classList:{add(){}}, append(script){requests.push(script.src);}}
     };
-    vm.runInNewContext(loader, {document, location:{origin}, window:{}, URL,
+    const window = {history:{state}};
+    vm.runInNewContext(loader, {document, location:{origin}, window, URL,
       performance:{getEntriesByType:()=>[{type}]}});
+    assert.equal(window.__kirunaFromWorkspace, backToWorkspace);
+    assert.equal(window.__kirunaSkipIntro, !play);
     assert.equal(removed, !play);
     assert.equal(video.src, play ? 'intro.mov' : undefined);
     assert.deepEqual(requests, play ? ['./js/generated/intro.js'] : []);
   }
+});
+
+test('only the initial Workspace record opens with direct positioning and a highlight', async () => {
+  const routes = await readFile(new URL('../public/js/generated/routes.js', import.meta.url), 'utf8');
+  const visits = [];
+  const window = {__kirunaFromWorkspace:true, addEventListener(){}, showPage(){},
+    applyTimeRoute(state){ visits.push([state.year, state.event, state.fromWorkspace]); }};
+  const document = {addEventListener(){}, body:{classList:{remove(){}}},
+    getElementById:()=>({contentWindow:window})};
+  const location = new URL('https://archive.test/time/outside/overview?year=2014&event=46');
+  vm.runInNewContext(routes, {URL, URLSearchParams, window, document, location, history:{replaceState(){}}});
+  await window.KirunaRoutes.restore();
+  location.search = '?year=2016&event=49';
+  await window.KirunaRoutes.restore();
+  assert.deepEqual(visits, [[2014,46,true],[2016,49,undefined]]);
 });

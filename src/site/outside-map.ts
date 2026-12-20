@@ -59,7 +59,8 @@ import FieldOptions from './components/FieldOptions.vue';
       initOverviewWheel();
       initZoneHovers();
       syncControls();
-      update();
+      // Workspace supplies the selected document on load. Skip the default cards.
+      if (!window.frameElement?.closest('.workspace-arrival')) update();
     }
 
     // ─── Timeline scrub ──────────────────────────────
@@ -431,7 +432,7 @@ import FieldOptions from './components/FieldOptions.vue';
 
     let _prevYear: string | null = null;
 
-    function update() {
+    function update(fromWorkspace = false) {
       const years = filteredYears();
       if (S.yIdx >= years.length) S.yIdx = 0;
       const activeYear = years[S.yIdx] || null;
@@ -458,7 +459,9 @@ import FieldOptions from './components/FieldOptions.vue';
       // Animate yb-year number smoothly
       const ybYear = requiredElement("yb-year");
       const nextYr = activeYear || "—";
-      if (ybYear.textContent !== nextYr) {
+      if (fromWorkspace) {
+        ybYear.textContent = nextYr;
+      } else if (ybYear.textContent !== nextYr) {
         ybYear.style.opacity = "0";
         ybYear.style.transform = "translateY(3px)";
         requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -469,12 +472,12 @@ import FieldOptions from './components/FieldOptions.vue';
       }
 
       setYearStats(docs);
-      setWatermark(activeYear);
-      renderDensity(activeYear, years);
+      setWatermark(activeYear, fromWorkspace);
+      renderDensity(activeYear, years, fromWorkspace);
 
       if (S.view === "collapsed") {
         const animateRows = (S.prevView === "expanded" && S.view === "collapsed");
-        renderOverview(activeYear, docs, animateRows);
+        renderOverview(activeYear, docs, animateRows, fromWorkspace);
       } else {
         const cardDir = (S.prevView === "collapsed" && S.view === "expanded") ? "fromEvents" : S.dir;
         renderCards(docs, cardDir);
@@ -549,7 +552,7 @@ import FieldOptions from './components/FieldOptions.vue';
       });
     }
 
-    function renderOverview(activeYear: string | null, docs: OutsideDoc[], animated?: boolean) {
+    function renderOverview(activeYear: string | null, docs: OutsideDoc[], animated = false, fromWorkspace = false) {
       const panel = requiredElement("overview-panel"); panel.innerHTML = "";
       const fieldBarRow = document.getElementById("field-comp-row");
       if (fieldBarRow) fieldBarRow.innerHTML = "";
@@ -595,7 +598,10 @@ import FieldOptions from './components/FieldOptions.vue';
           <div class="ov-ev-title">${window.KirunaText.escape(d.title)}</div>
           <span class="ov-ev-actor">${window.KirunaText.escape(d.actor)}</span><span class="ov-ev-link">Open</span>
           <button class="ov-ev-gallery" data-outside-idx="${d.idx}">View in Gallery <span class="icon-out" aria-hidden="true"></span></button>`;
-        if (animated) {
+        if (fromWorkspace) {
+          row.style.opacity = "1";
+          if (d.idx === S.activeDocIdx) row.classList.add("workspace-target");
+        } else if (animated) {
           const delay = Math.min(i, 12) * 0.045;
           row.style.animation = `rowEnter .42s var(--ease-spring) ${delay}s both`;
         } else {
@@ -751,15 +757,16 @@ import FieldOptions from './components/FieldOptions.vue';
     }
 
     let _wmYear: string | null = null;
-    function setWatermark(yr: string | null) {
+    function setWatermark(yr: string | null, instant = false) {
       if (yr === _wmYear) return;
       _wmYear = yr;
       const wm = requiredElement("watermark");
+      if(instant) { wm.textContent = yr || ""; return; }
       wm.style.opacity = "0";
       setTimeout(() => { wm.textContent = yr || ""; wm.style.opacity = "1"; }, 120);
     }
 
-    function renderDensity(activeYear: string | null, activeYears: string[]) {
+    function renderDensity(activeYear: string | null, activeYears: string[], instant = false) {
       const chart = requiredElement("density-chart"); chart.innerHTML = "";
       const counts = ALL_YEARS.map(yr => ({ yr, n: docsForYear(yr).length }));
       const maxN = Math.max(1, ...counts.map(c => c.n));
@@ -769,6 +776,7 @@ import FieldOptions from './components/FieldOptions.vue';
       counts.forEach(({yr, n}) => {
         const bw = document.createElement("div");
         bw.className = "density-bubble-wrap" + (yr === activeYear ? " active" : "") + (!activeYears.includes(yr) ? " dim" : "");
+        if (instant) bw.classList.add("instant");
         const d = n === 0 ? MIN_D : Math.round(MIN_D + (n / maxN) * (MAX_D - MIN_D));
         bw.innerHTML = `<div class="density-bubble" style="width:${d}px;height:${d}px"></div><div class="density-tooltip">${yr} · ${n} events</div>`;
         bw.onclick = () => {
@@ -928,18 +936,23 @@ import FieldOptions from './components/FieldOptions.vue';
       return target;
     }
 
-    window.openOutsideDocSearch = function(docIdx) {
+    window.openOutsideDocSearch = function(docIdx, fromWorkspace = false) {
       const target = selectOutsideDoc(docIdx);
-      if (!target) return false;
+      if (!target) {
+        if (fromWorkspace) update();
+        return false;
+      }
 
       setView("collapsed");
-      update();
+      update(fromWorkspace);
 
-      requestAnimationFrame(() => {
+      const positionRow = () => {
         const panel = document.getElementById("overview-panel");
         const row = panel ? panel.querySelector<HTMLElement>(`[data-doc-idx="${target.idx}"]`) : null;
-        if (row) row.scrollIntoView({ block: "center", behavior: "smooth" });
-      });
+        if (row) row.scrollIntoView({ block: "center", behavior: fromWorkspace ? "instant" : "smooth" });
+      };
+      if (fromWorkspace) positionRow();
+      else requestAnimationFrame(positionRow);
 
       return true;
     };

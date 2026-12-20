@@ -6,6 +6,7 @@ type SitePage = import('./components/types').Page;
 type ChartInstance = import('chart.js').Chart;
 interface SiteRoute {
   page: SitePage;
+  fromWorkspace?: boolean;
   source?: 'inside' | 'outside';
   view?: string;
   type?: string;
@@ -56,7 +57,8 @@ interface Window {
   __kirunaIntroStartProgressLoop(): void;
   __kirunaIntroTryPlay(): void;
   __kirunaIntroUpdateProgress(): void;
-  __kirunaIsReload: boolean;
+  __kirunaFromWorkspace: boolean;
+  __kirunaSkipIntro: boolean;
   __kirunaPrepareIntroLogo(): void;
   _cmpFsSelectModule(key: string): void;
   _discourseChartsResizeBound: boolean;
@@ -114,7 +116,7 @@ interface Window {
   openGalleryToMap(id: number): void;
   openOutsideCards(): void;
   openOutsideDocFromGallery(id: number): boolean;
-  openOutsideDocSearch(id: number): boolean;
+  openOutsideDocSearch(id: number, fromWorkspace?: boolean): boolean;
   openOutsideFromGallery(id: number, year: number | null): void;
   openOutsideSearchResult(id: number, year: number | null): void;
   openTimeline2View(view?: string, year?: number | null, origin?: SitePage | "preserve", id?: number): Promise<Window | null | undefined>;

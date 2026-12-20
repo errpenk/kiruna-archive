@@ -34,7 +34,7 @@
         75%  { transform: scale(1.08); }
         100% { transform: scale(1); }
       }
-      .density-bubble-wrap.active .density-bubble { animation: bubblePop .5s var(--ease-spring) both; }
+      .density-bubble-wrap.active:not(.instant) .density-bubble { animation: bubblePop .5s var(--ease-spring) both; }
       .density-tooltip {
         position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
         background: var(--b); color: var(--w); font-family: var(--mono); font-size: var(--text-small);

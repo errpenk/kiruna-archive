@@ -1135,7 +1135,7 @@ interface ChatAnchor {
 
   let welcomePage='';
   function maybeShowWelcome(){
-    if(state.welcomeDismissed||window.__kirunaIsReload) return;
+    if(state.welcomeDismissed) return;
     const introVisible=['kiruna-intro-pending','kiruna-intro-active','kiruna-intro-exiting','kiruna-intro-revealing']
       .some(name=>document.body.classList.contains(name));
     if(introVisible) return;
@@ -1801,8 +1801,12 @@ interface ChatAnchor {
     const link=(event.target as HTMLElement).closest<HTMLElement>('.chat-source-rail-link');
     if(link?.dataset.turnId && link.dataset.sourceIndex!=null) window.handleChatArchiveSourceJump(link.dataset.turnId,link.dataset.sourceIndex);
   });
-  welcomeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
-  setTimeout(maybeShowWelcome,500);
+  if(!window.__kirunaSkipIntro){
+    welcomeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+    setTimeout(maybeShowWelcome,500);
+    // A cached page can be restored with the invitation still open.
+    window.addEventListener('pagehide',dismissWelcome,{once:true});
+  }
   renderChatViews();
   syncChatViewportLayout({scroll:false});
   window.refreshChatUI=()=>{

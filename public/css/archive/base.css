@@ -249,6 +249,7 @@
 }
 .map-back-pill:hover{background:#344f63;border-color:#344f63;box-shadow:0 4px 14px rgba(74,111,138,.28);}
 .map-back-pill:active{transform:scale(1.06);}
+.workspace-link.map-back-pill{justify-content:center;white-space:nowrap;line-height:1.2}
 .map-home-btn{position:absolute;left:14px;z-index:1001;width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.95);border:1.5px solid var(--g4);box-shadow:0 2px 8px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px);transition:background .15s,border-color .15s,box-shadow .18s;padding:0;line-height:0;appearance:none;-webkit-appearance:none}
 .map-home-btn svg{display:block;margin:0 auto;flex-shrink:0}
 .map-home-btn:hover{background:var(--g6);border-color:var(--b)}

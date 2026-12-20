@@ -73,6 +73,7 @@ a{text-decoration:none;color:inherit}
 
 /* PAGES */
 #content{height:100%;overflow:hidden;position:relative}
+.workspace-outside-pending #content{opacity:0;pointer-events:none}
 
 #mobile-intro{
   position:fixed;

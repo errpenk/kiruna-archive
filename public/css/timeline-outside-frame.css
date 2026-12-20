@@ -24,6 +24,8 @@
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0) scale(1);
+}
+#outside-frame-wrap.visible:not(.workspace-arrival) {
   animation: outsideEnter .42s cubic-bezier(.22,1,.36,1) both;
 }
 #outside-frame-wrap.hiding {

@@ -399,7 +399,7 @@ function showPage(p: Page | 'report', fromPage?: Page | 'preserve'){
   if(incoming){
     incoming.classList.remove('off','page-enter-right','page-enter-left','page-enter-up');
     incoming.getBoundingClientRect();
-    if(prev!==p){
+    if(prev!==p && !document.body.classList.contains('workspace-outside-pending')){
       incoming.classList.add(enterClass);
       incoming.addEventListener('animationend',()=>{
         incoming.classList.remove('page-enter-right','page-enter-left','page-enter-up');
@@ -1723,6 +1723,9 @@ window.applyArchiveRoute=async function(state){
   if(state.details){
     const marker=leafletMarkers[ev.id];
     marker?.once('popupopen',()=>{
+      if(state.fromWorkspace){
+        marker.getPopup()?.getElement()?.querySelector('.popup-title')?.classList.add('archive-inline-highlight');
+      }
       const button=document.querySelector<HTMLElement>('.popup-btn');
       if(button)window._togglePopupDetail('ppx-'+ev.id,button);
     });
@@ -1800,6 +1803,26 @@ const navTabsEl=document.querySelector<HTMLElement>('#nav .nav-tabs');
 const navToolsEl=document.querySelector<HTMLElement>('#nav .nav-r');
 const navSearchWrapEl=document.querySelector<HTMLElement>('#nav .nav-search-wrap');
 const navSecondaryBadges=document.querySelectorAll<HTMLElement>('#nav .nav-r .nbadge:not(.filled)');
+const workspaceLink=navToolsEl?.querySelector<HTMLAnchorElement>('.workspace-link');
+if(workspaceLink){
+  const showWorkspaceBack=()=>{
+    if(!document.documentElement.classList.contains('phone-nav')) return;
+    workspaceLink.classList.remove('nbadge','filled');
+    workspaceLink.classList.add('map-back-pill');
+    workspaceLink.title='Back to Workspace';
+    workspaceLink.setAttribute('aria-label',workspaceLink.title);
+    _setBackLabel(workspaceLink,'Workspace');
+  };
+  if(window.__kirunaFromWorkspace) document.addEventListener('DOMContentLoaded',showWorkspaceBack,{once:true});
+  // Browser Back restores the archive's original referrer, even after visiting Workspace.
+  workspaceLink.addEventListener('click',event=>{
+    if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
+    history.replaceState({...history.state,leftForWorkspace:true},'');
+  });
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted && history.state?.leftForWorkspace) showWorkspaceBack();
+  });
+}
 function setSearchDropdownOpen(open: boolean){
   searchDrop.classList.toggle('open',!!open);
 }
@@ -2008,7 +2031,7 @@ searchInput.addEventListener('blur',()=>{
 });
 if(window.ResizeObserver){
   const navAdaptiveObserver=new ResizeObserver(()=>scheduleNavSecondaryToolsVisibility());
-  [navEl,navLogoEl,navTabsEl,navToolsEl,navSearchWrapEl,...navSecondaryBadges,navToolsEl?.querySelector(".workspace-link")].forEach(el=>{
+  [navEl,navLogoEl,navTabsEl,navToolsEl,navSearchWrapEl,...navSecondaryBadges,workspaceLink].forEach(el=>{
     if(el) navAdaptiveObserver.observe(el);
   });
 }

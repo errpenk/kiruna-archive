@@ -1,10 +1,16 @@
 (function(){
   const navigation = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type;
-  window.__kirunaIsReload = navigation === 'reload';
   const from = document.referrer ? new URL(document.referrer) : null;
-  const fromWorkspace = from?.origin === location.origin && /^\/workspace\/?$/.test(from.pathname);
+  const returning = navigation === 'reload' || navigation === 'back_forward';
+  window.__kirunaFromWorkspace = (from?.origin === location.origin && /^\/workspace\/?$/.test(from.pathname))
+    || (returning && window.history.state?.leftForWorkspace === true);
+  window.__kirunaSkipIntro = window.__kirunaFromWorkspace || returning;
+  // Keep the home page and the default Inside timeline out of the first paint.
+  if (window.__kirunaFromWorkspace && location.pathname?.startsWith('/time/outside/')) {
+    document.body.classList.add('workspace-outside-pending');
+  }
   const overlay = document.getElementById('mobile-intro');
-  if (fromWorkspace || window.__kirunaIsReload || navigation === 'back_forward') {
+  if (window.__kirunaSkipIntro) {
     overlay?.remove();
     return;
   }

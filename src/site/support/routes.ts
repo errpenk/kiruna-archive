@@ -106,6 +106,7 @@
   async function restore(){
     const token=++restoreToken;
     const state=parse(new URL(location.href));
+    if(token===1 && window.__kirunaFromWorkspace) state.fromWorkspace=true;
     restoring=true;
     history.replaceState({},'',format(state));
     try{
@@ -127,7 +128,12 @@
         }
         if(token===restoreToken)await frame.contentWindow?.applyTimeRoute?.(state);
       }
-    }finally{if(token===restoreToken)restoring=false;}
+    }finally{
+      if(token===restoreToken){
+        restoring=false;
+        document.body.classList.remove('workspace-outside-pending');
+      }
+    }
   }
   window.KirunaRoutes={parse,format,isKnown,update,page:page=>write({page}),restore};
   window.addEventListener('popstate',restore);
