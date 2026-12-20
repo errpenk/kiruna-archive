@@ -64,6 +64,8 @@ if (workspaceEnabled) {
   app.get("/workspace", (_req, res) => res.set("Cache-Control", "no-store").sendFile(page));
   app.use("/api/workspace", workspace(store, process.env.RESEARCH_URL || ""));
 }
+// Serve the configured home page even for bookmarks to the raw template.
+app.get("/index.html", (_req, res) => res.redirect(308, "/"));
 app.use(express.static(PUBLIC_DIR, { index: false }));
 
 app.get("/api/health", (_req, res) => {

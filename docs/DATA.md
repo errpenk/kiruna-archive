@@ -140,7 +140,7 @@ The paired post and reply files for each platform contain the same two data shee
 
 **Counting and scoring**
 
-The [Python toolkit](https://github.com/errpenk/Text-Analysis-Toolkit/tree/5f31b49f69404184a0ee6d46e4db877d302ce981) prepared the English inputs locally. The model was [M2M100 418M, CTranslate2 int8](https://huggingface.co/jncraton/m2m100_418M-ct2-int8/tree/7c1b2620a4e58dacecbd8bf89cfd6da7eb9eb7b0) with CTranslate2 4.9.4 and SentencePiece 0.2.3. Short, sarcastic and mixed-language posts can be misclassified or change tone in translation. Passing a language check does not establish translation accuracy.
+The [Python toolkit](https://github.com/errpenk/text-analysis-toolkit/tree/5f31b49f69404184a0ee6d46e4db877d302ce981) prepared the English inputs locally. The model was [M2M100 418M, CTranslate2 int8](https://huggingface.co/jncraton/m2m100_418M-ct2-int8/tree/7c1b2620a4e58dacecbd8bf89cfd6da7eb9eb7b0) with CTranslate2 4.9.4 and SentencePiece 0.2.3. Short, sarcastic and mixed-language posts can be misclassified or change tone in translation. Passing a language check does not establish translation accuracy.
 
 - `coverage` counts all 4,332 rows. Screening removed 322 X replies and 10 Reddit replies flagged in `Delete_Recommend`, then 27 deletion notices. The separate X status field describes a different review step.
 - Seeded language detection found 2,772 English originals, 1,192 candidates in other languages and 9 unknowns. VADER scored 942 additional records whose translations differed from the source and passed English detection. The other 259 candidates, including the unknowns, have no score. Repeated texts were translated once and counted per row.

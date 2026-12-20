@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: docker compose --profile research up -d --build --wait --wait-timeout 120
       - run: docker compose --profile research exec -T research python -m unittest
       - run: node scripts/check-workspace.mjs

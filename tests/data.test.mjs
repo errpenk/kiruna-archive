@@ -114,15 +114,15 @@ test('comparison statistics and generated page summaries use chart data',async()
 });
 
 test('canonical URLs reject unsafe IDs, retain base paths and extend to new data years',()=>{
-  const routes=routeState('https://archive.test/KirunaArchive_ChatBot/',{start:1900,end:2040,calendarYears:35});
+  const routes=routeState('https://archive.test/kiruna-archive/',{start:1900,end:2040,calendarYears:35});
   for(const id of [0,-1,'abc','8/../../chat',Number.MAX_SAFE_INTEGER+1]){
-    assert.equal(routes.format({page:'archive',event:id}),'/KirunaArchive_ChatBot/map');
-    assert.equal(routes.format({page:'gallery',item:id}),'/KirunaArchive_ChatBot/gallery');
+    assert.equal(routes.format({page:'archive',event:id}),'/kiruna-archive/map');
+    assert.equal(routes.format({page:'gallery',item:id}),'/kiruna-archive/gallery');
   }
-  const path='/KirunaArchive_ChatBot/time/inside/calendar5?event=122';
+  const path='/kiruna-archive/time/inside/calendar5?event=122';
   assert.equal(routes.format(routes.parse(new URL(path,'https://archive.test'))),path);
-  assert.equal(routes.isKnown(new URL('/KirunaArchive_ChatBot/no-such-page','https://archive.test')),false);
-  assert.equal(routes.format(routes.parse(new URL('/KirunaArchive_ChatBot/time/outside/year?event=0','https://archive.test'))),'/KirunaArchive_ChatBot/time/outside/overview');
+  assert.equal(routes.isKnown(new URL('/kiruna-archive/no-such-page','https://archive.test')),false);
+  assert.equal(routes.format(routes.parse(new URL('/kiruna-archive/time/outside/year?event=0','https://archive.test'))),'/kiruna-archive/time/outside/overview');
 });
 
 test('AI prompt construction and web URL handling preserve their contracts',()=>{

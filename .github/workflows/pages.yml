@@ -20,18 +20,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run build:pages
         env:
-          WORKSPACE_ORIGIN: ${{ vars.WORKSPACE_ORIGIN || (github.repository == 'errpenk/KirunaArchive_ChatBot' && 'https://kirunaarchivechatbot-production.up.railway.app') || '' }}
-      - uses: actions/upload-pages-artifact@v3
+          WORKSPACE_ORIGIN: ${{ vars.WORKSPACE_ORIGIN }}
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
       - name: Wait for Pages artifact metadata
@@ -46,4 +46,4 @@ jobs:
           echo "::error::Pages artifact metadata is not available yet."
           exit 1
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

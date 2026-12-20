@@ -20,8 +20,9 @@
 | Discourse | `/discourse/x/posts`, `/discourse/x/replies`, `/discourse/reddit/posts`, `/discourse/reddit/replies` |
 | Discourse comparison | `/discourse/reddit/replies?compare=keywords` |
 | Chat | `/chat` |
+| Research Workspace | `/workspace` on the application server, with an optional redirect from Pages |
 
-The deployment base path is added automatically. GitHub Pages uses `/KirunaArchive_ChatBot/`; a root-hosted server uses `/`. Do not hard-code the GitHub project prefix into links or assets. Chat API paths resolve relative to the document base.
+The deployment base path is added automatically. GitHub Pages uses `/kiruna-archive/`; a root-hosted server uses `/`. Do not hard-code the GitHub project prefix into links or assets. Chat API paths resolve relative to the document base.
 
 ## Validation and compatibility
 
@@ -37,10 +38,10 @@ The deployment base path is added automatically. GitHub Pages uses `/KirunaArchi
 
 ```sh
 npm run build:js
-GITHUB_REPOSITORY=errpenk/KirunaArchive_ChatBot npm run build:pages
+GITHUB_REPOSITORY=errpenk/kiruna-archive npm run build:pages
 ```
 
-The output is `dist/`. `GITHUB_REPOSITORY` supplies the project prefix in GitHub Actions. Without it, a local build uses `/`, which can be previewed with:
+Set `WORKSPACE_ORIGIN` to the application server origin to include a workspace link and redirect. The output is `dist/`. `GITHUB_REPOSITORY` supplies the project prefix in GitHub Actions. Without it, a local build uses `/`, which can be previewed with:
 
 ```sh
 npm run build:pages

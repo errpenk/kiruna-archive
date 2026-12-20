@@ -12,6 +12,7 @@ public/previews
 public/css/generated
 public/js/generated
 public/index.html
+public/_redirects
 server.js
 server/*.js
 lib/archive-data.mjs

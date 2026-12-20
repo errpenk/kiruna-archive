@@ -258,7 +258,11 @@ test("Netlify builds support both static-only chat and the optional API proxy", 
       const rules = await readFile(output, 'utf8');
       assert.match(rules, /\/\*\s+\/index\.html\s+200/);
       assert.equal(rules.includes('/api/*'), Boolean(origin));
-      if (origin) assert.ok(rules.includes(origin + '/api/:splat'));
+      assert.equal(rules.includes('/workspace'), Boolean(origin));
+      if (origin) {
+        assert.ok(rules.includes(origin + '/api/:splat'));
+        assert.ok(rules.includes(origin + '/workspace'));
+      }
     }
   } finally { await rm(directory, {recursive: true, force: true}); }
 });
@@ -281,9 +285,9 @@ test("module URLs round-trip and reject unsupported route values", async()=>{
   assert.equal(format(parse(new URL('/time/inside/calendar?year=1970','https://archive.test'))),'/time/inside/calendar3');
   assert.equal(format(parse(new URL('/time/outside/overview?year=1966','https://archive.test'))),'/time/outside/overview?year=1966');
   assert.equal(format(parse(new URL('/discourse','https://archive.test'))),'/discourse/x/posts');
-  const pagesContext={URL,URLSearchParams,window:{addEventListener(){}},document:{baseURI:'https://errpenk.github.io/KirunaArchive_ChatBot/',addEventListener(){}}};
+  const pagesContext={URL,URLSearchParams,window:{addEventListener(){}},document:{baseURI:'https://errpenk.github.io/kiruna-archive/',addEventListener(){}}};
   vm.runInNewContext(await readFile(new URL('../public/js/generated/routes.js',import.meta.url),'utf8'),pagesContext);
-  for(const path of ['/KirunaArchive_ChatBot/','/KirunaArchive_ChatBot/map/event/42?details=1','/KirunaArchive_ChatBot/discourse/reddit/replies?compare=keywords']){
+  for(const path of ['/kiruna-archive/','/kiruna-archive/map/event/42?details=1','/kiruna-archive/discourse/reddit/replies?compare=keywords']){
     assert.equal(pagesContext.window.KirunaRoutes.format(pagesContext.window.KirunaRoutes.parse(new URL(path,'https://errpenk.github.io'))),path);
   }
 });
@@ -347,6 +351,9 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
     assert.equal(health.database,"sqlite");
     const origin = `http://127.0.0.1:${port}`;
     assert.match(await (await fetch(origin + '/')).text(), /href="\/workspace"/);
+    const bookmarked = await fetch(origin + '/index.html');
+    assert.equal(bookmarked.url, origin + '/');
+    assert.match(await bookmarked.text(), /href="\/workspace"/);
     assert.doesNotMatch(await readFile(new URL('../public/index.html',import.meta.url),'utf8'), /href="\/workspace"/);
     assert.match(await (await fetch(origin + '/workspace')).text(), /workspace\.js/);
     assert.deepEqual(await (await fetch(origin + '/api/workspace/status')).json(),{research:false});

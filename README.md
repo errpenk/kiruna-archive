@@ -1,6 +1,8 @@
 # Kiruna Archive
 
-A geographic archive with Map, Time, Gallery, Discourse, and Chat views. Chat can use a [configurable AI provider](docs/AI.md) to answer questions with relevant archive records. Static and offline sessions can still search the archive.
+Explore the relocation of Kiruna, Sweden, through maps, timelines, photographs and public discussions. Search the archive, follow a record back to its source or analyze a spreadsheet in the research workspace. Chat supports [optional AI providers](docs/AI.md).
+
+[Open the archive](https://kirunaarchivechatbot-production.up.railway.app/) · [Research Workspace](https://kirunaarchivechatbot-production.up.railway.app/workspace) · [GitHub Pages](https://errpenk.github.io/kiruna-archive/)
 
 ## Choose a deployment
 
@@ -16,9 +18,11 @@ For [local analysis without Docker](docs/RESEARCH.md#run-without-docker), instal
 
 ## Start with Docker Compose
 
-With Docker running, open a terminal in this repository and run:
+With Docker running, clone the repository and start the standard edition.
 
 ```sh
+git clone https://github.com/errpenk/kiruna-archive.git
+cd kiruna-archive
 docker compose up -d --build --wait
 ```
 
@@ -106,7 +110,7 @@ See [URL conventions](docs/URLS.md) for canonical paths, stable IDs, base paths,
 
 ### GitHub Pages
 
-Push reviewed source changes, then run **Publish GitHub Pages** from GitHub Actions. The workflow installs locked dependencies, runs tests, and builds `dist/` with direct-entry pages for supported routes. Generated assets do not need to be committed. The Pages workflow links to the Railway workspace. Forks can set the repository variable `WORKSPACE_ORIGIN` to their own HTTPS origin to add this entry.
+Push reviewed source changes, then run **Publish GitHub Pages** from GitHub Actions. The workflow installs locked dependencies, runs tests, and builds `dist/` with direct-entry pages for supported routes. Generated assets do not need to be committed. Set the repository variable `WORKSPACE_ORIGIN` to the HTTPS origin of a running workspace server to include the Workspace link. This repository points to Railway. Leave it unset for a standalone archive.
 
 ### Netlify
 

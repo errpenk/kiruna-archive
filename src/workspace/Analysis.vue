@@ -117,7 +117,7 @@ function exportRows() {
         </button>
       </div>
     </div>
-    <a class="method" href="https://github.com/errpenk/Text-Analysis-Toolkit#readme" target="_blank" rel="noopener noreferrer">
+    <a class="method" href="https://github.com/errpenk/text-analysis-toolkit#readme" target="_blank" rel="noopener noreferrer">
       View analysis methods on GitHub <ArrowUpRight :size="16" aria-hidden="true"/>
     </a>
     <template v-if="online">
