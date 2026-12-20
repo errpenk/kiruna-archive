@@ -169,6 +169,17 @@ interface ChatAnchor {
 
   const LOCAL_CHAT_TEXT_SELECTOR='h1,h2,h3,h4,p,li,.sec-title,.sub,.src-title,.src-group-label,.dc-h2,.dc-p,.dc-chart-title,.dc-chart-desc';
   let localArchiveIndex: import('../../lib/archive-search.mts').Chunk[] | null = null;
+  // Keep active conversations when a different tab edits the catalogue.
+  let archiveChanged = false;
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel('kiruna-imports');
+    channel.onmessage = ()=>{
+      if (!state.turns.length && !els.pageInput.value && !els.widgetInput.value) return window.location.reload();
+      archiveChanged = true;
+      localArchiveIndex = null;
+      window.KirunaArchiveIndex = undefined;
+    };
+  }
   let activeArchiveContainerHighlight: HTMLElement | null = null;
   let activeArchiveContainerHighlightKey='';
   let activeArchiveInlineHighlight: HTMLElement | null = null;
@@ -364,7 +375,7 @@ interface ChatAnchor {
 
   function buildRequestHistory(){
     return state.turns
-      .filter(turn=>turn&&!turn.pending)
+      .filter(turn=>turn&&!turn.pending&&!turn.sources?.some(s=>s.locator?.imported))
       .slice(-8)
       .map(turn=>({
         role:turn.role,
@@ -540,7 +551,7 @@ interface ChatAnchor {
     clearChatSourceReturnRetry();
     chatSourceReturnAnchor=nextAnchor;
     if(!els.sourceReturnBtn) return;
-    const label=nextAnchor.workspace?'Back to Workspace':'Back to chat';
+    const label=nextAnchor.workspace?'Back to Workplace':'Back to chat';
     els.sourceReturnBtn.title=label;
     els.sourceReturnBtn.setAttribute('aria-label',label);
     positionChatSourceReturnButton();
@@ -878,6 +889,12 @@ interface ChatAnchor {
   function navigateToArchiveSource(source: ChatSource){
     const locator=source?.locator||{};
     const currentPage=getCurrentPageName();
+    if (archiveChanged && locator.imported) {
+      const url=locator.type==='event' ? '/map/event/'+locator.eventId+'?details=1'
+        : '/time/outside/overview?year='+locator.year+'&event='+locator.docIdx;
+      window.open(url,'_blank','noopener');
+      return;
+    }
     const fallbackChatOrigin=window.chatOriginPage || 'home';
     clearChatSourceReturnAnchor();
     chatSourceReturnState=state.panelOpen

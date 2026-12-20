@@ -1,8 +1,12 @@
 # Kiruna Archive
 
-Explore the relocation of Kiruna, Sweden, through maps, timelines, photographs and public discussions. Search the archive, follow a record back to its source or analyze a spreadsheet in the research workspace. Chat supports [optional AI providers](docs/AI.md).
+Explore the relocation of Kiruna, Sweden, through maps, timelines, photographs and public discussions. Search the archive, follow a record back to its source or analyze a spreadsheet in Workplace. Chat supports [optional AI providers](docs/AI.md).
 
-[Open the archive](https://kirunaarchivechatbot-production.up.railway.app/) · [Research Workspace](https://kirunaarchivechatbot-production.up.railway.app/workspace) · [GitHub Pages](https://errpenk.github.io/kiruna-archive/)
+[Open the archive](https://kirunaarchivechatbot-production.up.railway.app/) · [Workplace](https://kirunaarchivechatbot-production.up.railway.app/workplace) · [GitHub Pages](https://errpenk.github.io/kiruna-archive/)
+
+## Workplace
+
+Open [Workplace](http://127.0.0.1:3000/workplace) locally to import CSV and XLSX into **Catalogue**. Only Name and Year are required. Rows with both coordinates appear on Inside Map and other rows without coordinates appear on Outside Map. Imports update local Chat and Time and persist in SQLite. See the [import guide](docs/RESEARCH.md#import-into-the-catalogue). The separate Text analysis tab processes files temporarily.
 
 ## Choose a deployment
 
@@ -12,7 +16,7 @@ Explore the relocation of Kiruna, Sweden, through maps, timelines, photographs a
 | Standard | `docker compose up -d --build --wait` | Node.js, SQLite catalogue and optional AI chat |
 | Research | `docker compose --profile research up -d --build --wait` | Standard plus local Python analysis for CSV and Excel |
 
-Open the [research workspace](http://127.0.0.1:3000/workspace) in either Docker edition. [Research guide](docs/RESEARCH.md) covers file limits, privacy and setup without Docker. Download results as JSON and CSV before leaving the page. The workspace does not save reports.
+Open [Workplace](http://127.0.0.1:3000/workplace) in either Docker edition. [Research guide](docs/RESEARCH.md) covers file limits, privacy and setup without Docker. Download results as JSON and CSV before leaving the page. Text analysis does not save reports.
 
 For [local analysis without Docker](docs/RESEARCH.md#run-without-docker), install the Python requirements in `research/.venv` and run `npm run start:research`.
 
@@ -48,7 +52,7 @@ Run `npm run dev` for the Express site with Vite watching the Vue components and
 - `npm run build:code` compiles the server, checks Vue components and builds the browser scripts with Vite.
 - `npm run build` also validates the archive and generates HTML, data scripts and the search index. The existing `npm run build:js` command still works.
 
-The archive and research workspace use Vue 3 single-file components and TypeScript. Vite builds the six archive entries, shared Vue runtime and support modules. Existing HTML keeps the static text available to the chat index. Leaflet, Chart.js and the canvas controllers handle drawing, gestures and layout. All TypeScript projects use strict checking, including null checks. Site scripts also reject unused local variables and parameters. Use the helpers in `src/site/core/dom.ts` for required template elements and guard optional lookups before use. The Node build emits JavaScript next to the server and library sources.
+The archive and Workplace use Vue 3 single-file components and TypeScript. Vite builds the six archive entries, shared Vue runtime and support modules. Existing HTML keeps the static text available to the chat index. Leaflet, Chart.js and the canvas controllers handle drawing, gestures and layout. All TypeScript projects use strict checking, including null checks. Site scripts also reject unused local variables and parameters. Use the helpers in `src/site/core/dom.ts` for required template elements and guard optional lookups before use. The Node build emits JavaScript next to the server and library sources.
 
 The embedded Time and Outside documents load their own entry modules. Keep their IDs and cross-frame callbacks in sync with `src/site/browser.d.ts`. Scripts that set up global data, early page loading and routing must run in document order. Publish the HTML and all generated assets together. Serve over HTTP so that browsers can load the ES modules.
 
@@ -110,11 +114,11 @@ See [URL conventions](docs/URLS.md) for canonical paths, stable IDs, base paths,
 
 ### GitHub Pages
 
-Push reviewed source changes, then run **Publish GitHub Pages** from GitHub Actions. The workflow installs locked dependencies, runs tests, and builds `dist/` with direct-entry pages for supported routes. Generated assets do not need to be committed. Set the repository variable `WORKSPACE_ORIGIN` to the HTTPS origin of a running workspace server to include the Workspace link. This repository points to Railway. Leave it unset for a standalone archive.
+Push reviewed source changes, then run **Publish GitHub Pages** from GitHub Actions. The workflow installs locked dependencies, runs tests, and builds `dist/` with direct-entry pages for supported routes. Generated assets do not need to be committed. Set the repository variable `WORKSPACE_ORIGIN` to the HTTPS origin of a running workspace server to include the Workplace link. This repository points to Railway. Leave it unset for a standalone archive.
 
 ### Netlify
 
-The included `netlify.toml` runs `npm run netlify:prepare` and publishes `public/`. Static archive chat works without environment variables. To enable the optional backend proxy and link to the hosted workspace, set `NETLIFY_RAILWAY_API_ORIGIN` to the public API origin, such as `https://your-api.up.railway.app`.
+The included `netlify.toml` runs `npm run netlify:prepare` and publishes `public/`. Static archive chat works without environment variables. To enable the optional backend proxy and link to hosted Workplace, set `NETLIFY_RAILWAY_API_ORIGIN` to the public API origin, such as `https://your-api.up.railway.app`.
 
 ### Railway / Express
 

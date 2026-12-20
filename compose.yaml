@@ -8,6 +8,8 @@ services:
     ports:
       - "127.0.0.1:${ARCHIVE_PORT:-3000}:3000"
     environment:
+      WORKPLACE_IMPORTS: "${WORKPLACE_IMPORTS:-true}"
+      ARCHIVE_BIND_HOST: "0.0.0.0"
       WORKSPACE_ENABLED: "${WORKSPACE_ENABLED:-true}"
       ARCHIVE_DB: /app/storage/archive.sqlite
       RESEARCH_URL: http://research:8000

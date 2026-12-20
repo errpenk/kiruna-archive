@@ -17,6 +17,7 @@ function archiveImageUrl(source: string, id: number){
   return 'images/' + source + '/' + source + '-' + String(id).padStart(3,'0') + '.jpg';
 }
 function archiveImageBackground(source: string, id: number, preview=false){
+  if (source==='inside' && EV_BY_ID.get(id)?.cat==='imported') return 'display:none';
   const url = preview ? 'previews/' + source + '-' + String(id).padStart(3,'0') + '.webp' : archiveImageUrl(source, id);
   return 'background-image:url(' + url + '),linear-gradient(90deg,var(--g5) 0%,var(--g4) 45%,var(--g5) 100%);background-size:cover,cover;background-position:center,center;animation:none;';
 }
@@ -1054,8 +1055,8 @@ stageNavBtnR.addEventListener('click', e => { e.stopPropagation(); stageNavPan( 
    Clicking a year filters the side panel to that year's events.
 ═══════════════════════════════════════════════════════════════ */
 
-const CC = {mine:'#b07070',urban:'#6e9ab8',infra:'#9b7fb3',social:'#6a9e7f',env:'#b8a868'};
-const CL = {mine:'Mining History',urban:'Urban Planning',infra:'Infrastructure',social:'Social Culture',env:'Environment'};
+const CC = {mine:'#b07070',urban:'#6e9ab8',infra:'#9b7fb3',social:'#6a9e7f',env:'#b8a868',imported:'#656d78'};
+const CL = {mine:'Mining History',urban:'Urban Planning',infra:'Infrastructure',social:'Social Culture',env:'Environment',imported:'Imported'};
 
 const CC_BAR = Object.fromEntries(Object.entries(CC).map(([key, value]) => [key, mixHexWithWhite(value, 0.7)]));
 
@@ -2339,7 +2340,7 @@ function openPopover(ev: ArchiveEvent){
   };
   const galleryBtn = document.querySelector<HTMLButtonElement>('#pop-gallery-link');
   if(galleryBtn){
-    galleryBtn.hidden = false;
+    galleryBtn.hidden = ev.cat==='imported';
     galleryBtn.onclick = ()=>{
       closePopover(false);
       try{ window.parent.openGalleryItem('inside', ev.id); }catch(err){}

@@ -1,7 +1,7 @@
 // Contract shared by the Express adapter and the browser search module.
 export interface Entry {
   heading: string; text: string; pageId: string; sectionId: string; locationLabel: string;
-  dataset?: string; sourceType?: string; year?: number; docIdx?: number; eventId?: number; dataKind?: string; measure?: string;
+  imported?: boolean; dataset?: string; sourceType?: string; year?: number; docIdx?: number; eventId?: number; dataKind?: string; measure?: string;
 }
 export interface Locator extends Partial<Entry> {
   type?: string; matchText?: string; query?: string; highlightText?: string; queryTokens?: string[];
@@ -77,7 +77,7 @@ export function tokenize(value: string) {
 }
 
 export function extractQuestionYears(value: string) {
-  return [...new Set(Array.from(String(value || '').matchAll(/(?:^|[^\d])((?:18|19|20)\d{2})(?!\d)/g), match => Number(match[1])))];
+  return [...new Set(Array.from(String(value || '').matchAll(/(?:^|[^\d])((?:18|19|20|21)\d{2})(?!\d)/g), match => Number(match[1])))];
 }
 
 export function createArchiveIndex(entries: Entry[]) {
@@ -94,7 +94,11 @@ export function searchArchiveIndex(question: string, index: Chunk[], limit = 6, 
   const specific = tokens.filter(token => !CONTEXT_TOKENS.has(token));
   // Unmapped Chinese topics must not collapse into a generic match for "Kiruna".
   const unknownChinese = String(question).replace(/基律纳|基鲁纳|基律納|瑞典|请问|请|介绍|一下|什么|哪里|在哪|位于|关于|告诉我|我想了解|是/g, '');
-  if (!specific.length && !years.length && /[\u3400-\u9fff]/.test(unknownChinese)) return [];
+  const literal=unknownChinese.trim().replace(/[?？。]+$/, '').toLowerCase();
+  if (!specific.length && !years.length && (/[\u3400-\u9fff]/.test(unknownChinese) || !tokens.length) && literal) {
+    return index.filter(e=>e.imported && (e.heading+' '+e.text).toLowerCase().includes(literal))
+      .slice(0,limit).map(entry=>({...entry,score:30}));
+  }
   const query = specific.length ? specific : tokens;
   if (!query.length && !years.length) return [];
   const weights = new Map(query.map(token => [token,
@@ -166,7 +170,7 @@ export function archiveSourceFromHit(hit: Entry): Source {
     locationLabel: hit.locationLabel,
     locator: {
       type: hit.sourceType || 'text', pageId: hit.pageId, sectionId: hit.sectionId,
-      eventId: hit.eventId, docIdx: hit.docIdx, year: hit.year,
+      imported: hit.imported, eventId: hit.eventId, docIdx: hit.docIdx, year: hit.year,
       heading: hit.heading, query: hit.text, matchText: hit.text,
       highlightText: hit.text.slice(0, 120), queryTokens: [...new Set(tokenize(hit.heading))]
     }

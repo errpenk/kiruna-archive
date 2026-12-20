@@ -142,6 +142,7 @@ function buildTimelineFrameEntries($: cheerio.CheerioAPI) {
 
 function buildInsideEventEntries({ EVENTS }: Archive["inside"]) {
   return EVENTS.map(ev => ({
+      ...(ev.cat==='imported' ? {imported:true} : {}),
       heading: ev.title,
       text: [ev.year, ev.loc, ev.desc, ...(ev.tags || []), ...(ev.stakeholders || [])].filter(Boolean).join(" · "),
       pageId: "page-archive",
@@ -155,6 +156,7 @@ function buildInsideEventEntries({ EVENTS }: Archive["inside"]) {
 
 function buildTimelineOutsideEntries({DOCS}: Archive["outside"]) {
   return DOCS.map(doc => ({
+    ...(doc.imported ? {imported:true} : {}),
     heading:doc.title,
     text:[doc.rawDate,doc.actor,doc.field,doc.label,doc.desc].join(" · "),
     pageId:"page-timeline2",sectionId:`outside-doc-${doc.id}`,
@@ -196,6 +198,9 @@ async function loadArchiveChunks(snapshot?: Archive) {
   const [html, timelineHtml, data] = await Promise.all([
     fs.readFile(INDEX_FILE, "utf8"), fs.readFile(TIMELINE_FILE, "utf8"), snapshot ?? loadArchiveData()
   ]);
+  return buildChunks(html,timelineHtml,data);
+}
+export function buildChunks(html:string, timelineHtml:string, data:Archive) {
   const $ = cheerio.load(html);
   const discourseEntries = buildDiscourseDataEntries($, data.discourse);
   const entries = [
@@ -265,8 +270,8 @@ function stripSourceAnswerText(source: Source) {
   return rest;
 }
 
-async function initializeArchiveChunks(snapshot?: Archive) {
-  archiveChunks = await loadArchiveChunks(snapshot);
+export function setArchiveChunks(chunks:Chunk[]) {
+  archiveChunks = chunks;
 }
 
 function archiveChunkCount() {
@@ -274,6 +279,6 @@ function archiveChunkCount() {
 }
 
 export {
-  loadArchiveChunks, initializeArchiveChunks, archiveChunkCount, searchArchive, buildArchiveContext,
+  loadArchiveChunks, archiveChunkCount, searchArchive, buildArchiveContext,
   sanitizeClientArchiveSource, stripSourceAnswerText
 };

@@ -51,6 +51,6 @@ const stakeholders = props.record.stakeholders || (props.record.sources || []).m
   </div>
   <div class="popup-btn-row">
     <button class="popup-btn" @click="emit('details',pid,$event.currentTarget as HTMLElement)">View Details</button>
-    <button class="popup-btn popup-btn-sec" @click="emit('gallery',record.id)">View in Gallery</button>
+    <button v-if="category!=='Imported'" class="popup-btn popup-btn-sec" @click="emit('gallery',record.id)">View in Gallery</button>
   </div>
 </template>

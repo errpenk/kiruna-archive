@@ -1,7 +1,7 @@
 import express from 'express';
 import type { ArchiveStore } from './database.js';
 
-export function workspace(store: ArchiveStore, worker: string) {
+export function workspace(store: ArchiveStore, worker: string, imports?: express.Router) {
   const api = express.Router();
   const endpoint = worker.replace(/\/+$/, '');
   api.use((req,res,next) => {
@@ -12,6 +12,8 @@ export function workspace(store: ArchiveStore, worker: string) {
     next();
   });
 
+  if (imports) api.use('/imports', imports);
+  else api.get('/imports', (_req,res)=>res.json(null));
   api.get('/suggestions', (_req,res) => res.json(store.suggestionIndex()));
 
   api.get('/records', (req,res) => {

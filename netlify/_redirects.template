@@ -1,3 +1,4 @@
-/workspace  __RAILWAY_API_ORIGIN__/workspace  302
+/workspace  __RAILWAY_API_ORIGIN__/workplace  302
+/workplace  __RAILWAY_API_ORIGIN__/workplace  302
 /api/*  __RAILWAY_API_ORIGIN__/api/:splat  200
 /*      /index.html                        200

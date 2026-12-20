@@ -2,7 +2,7 @@
   const basePath=typeof document.baseURI==='string'?new URL(document.baseURI).pathname.replace(/\/$/,''):'';
   const paths={home:'/',archive:'/map',timeline2:'/time/inside/overview',gallery:'/gallery',discourse:'/discourse/x/posts',chat:'/chat'};
   const panels:Record<string,string>={xpost:'/discourse/x/posts',xreply:'/discourse/x/replies',rpost:'/discourse/reddit/posts',rreply:'/discourse/reddit/replies'};
-  const types=['all','urban','mine','infra','social','env'];
+  const types=['all','urban','mine','infra','social','env','imported'];
   const range=window.KirunaArchiveData?.RANGE||{start:1900,end:2035,calendarYears:35};
   const positiveInteger=(value:unknown)=>/^\d+$/.test(String(value??''))&&Number.isSafeInteger(Number(value))&&Number(value)>0?Number(value):null;
   const validYear=(value:unknown)=>{

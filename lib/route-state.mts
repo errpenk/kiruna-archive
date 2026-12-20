@@ -29,7 +29,7 @@ export function withWorkspace(html: string, origin?: string): string {
     if (origin && (!/^https?:\/\//.test(origin) || new URL(origin).origin !== origin)) {
       throw new Error('Workspace origin must be an HTTP(S) origin without a path.');
     }
-    link = `<a href="${origin}/workspace" class="nbadge filled workspace-link" aria-label="Research Workspace" title="Research Workspace"><span>Research Workspace</span> →</a>`;
+    link = `<a href="${origin}/workplace" class="nbadge filled workspace-link" aria-label="Workplace" title="Workplace"><span>Workplace</span> →</a>`;
   }
   return html.replace('<!-- workspace-link -->', link);
 }

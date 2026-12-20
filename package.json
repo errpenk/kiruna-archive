@@ -41,6 +41,8 @@
     "@types/node": "^22.20.8",
     "@vitejs/plugin-vue": "^6.1.2",
     "chart.js": "^4.4.1",
+    "csv-parse": "^6.2.1",
+    "read-excel-file": "^6.0.3",
     "typescript": "~5.9.3",
     "vite": "^8.4.4",
     "vue": "^3.5.48",

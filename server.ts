@@ -1,20 +1,21 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { ArchiveStore } from "./server/database.js";
+import { Imports } from "./server/imports.js";
 import { workspace } from "./server/workspace.js";
 import type { Source } from "./lib/archive-search.mjs";
-import { loadArchiveData } from "./lib/archive-data.mjs";
+import { archiveSummary, loadArchiveData } from "./lib/archive-data.mjs";
 import { routeState, withWorkspace } from "./lib/route-state.mjs";
 import express from "express";
 import compression from "compression";
 import { ensurePreview } from "./lib/previews.mjs";
 import {
-  PUBLIC_DIR, INDEX_FILE, PORT, ai, MAX_ARCHIVE_HITS, MAX_SOURCE_CARDS
+  PUBLIC_DIR, INDEX_FILE, TIMELINE_FILE, PORT, ai, MAX_ARCHIVE_HITS, MAX_SOURCE_CARDS
 } from "./server/config.js";
 import { normalizeWhitespace, uniqueBy, getSourceTargetKey } from "./server/shared.js";
 import { searchWeakWeb } from "./server/web.js";
 import {
-  initializeArchiveChunks, archiveChunkCount, searchArchive,
+  buildChunks, setArchiveChunks, archiveChunkCount, searchArchive,
   sanitizeClientArchiveSource, stripSourceAnswerText
 } from "./server/archive.js";
 import {
@@ -24,10 +25,48 @@ import {
 
 const data = await loadArchiveData();
 const store = new ArchiveStore(process.env.ARCHIVE_DB || "storage/archive.sqlite", data);
-const routes = routeState("http://archive.local/", data.inside.RANGE);
+const bindHost = process.env.ARCHIVE_BIND_HOST || (process.env.NODE_ENV==='production' ? '0.0.0.0':'127.0.0.1');
+const allowImports = process.env.WORKPLACE_IMPORTS === 'true' ||
+  (process.env.WORKPLACE_IMPORTS !== 'false' && ['127.0.0.1','localhost','::1'].includes(bindHost));
+const base = store.snapshot(data);
 const workspaceEnabled = process.env.WORKSPACE_ENABLED !== "false";
-const index = withWorkspace(await readFile(INDEX_FILE, "utf8"), workspaceEnabled ? "" : undefined);
+const template = withWorkspace(await readFile(INDEX_FILE, "utf8"), workspaceEnabled ? "" : undefined);
+const timeline = await readFile(TIMELINE_FILE,"utf8");
+let routes: ReturnType<typeof routeState>;
+let index = '', dataScript = '', searchScript = '';
+
+// Prepare the derived views inside the write transaction. Publish them together after commit.
+function prepare(snapshot: typeof data) {
+  const {inside,outside,discourse} = snapshot;
+  const summary = archiveSummary(snapshot);
+  const hasImported = inside.EVENTS.some(e=>e.cat==='imported');
+  const html = template.replace(/(data-stat="(\w+)">(?:All )?)\d+/g, (_,prefix,key)=>prefix+summary[key])
+    .replace('<!-- imported-filter -->',hasImported ? '<button class="era-opt" data-era="imported">Imported</button>' : '')
+    .replace('<!-- imported-legend -->',hasImported ? '<div class="leg-row"><div class="leg-dot" style="background:#656d78"></div>Imported</div>' : '');
+  const chunks = buildChunks(html,timeline,snapshot);
+  const nextRoutes = routeState("http://archive.local/",inside.RANGE);
+  const records = `window.KirunaArchiveData=${JSON.stringify(inside)};\nwindow.KirunaOutsideData=${JSON.stringify(outside)};\nwindow.KirunaDiscourseData=${JSON.stringify(discourse)};\n`;
+  const entries = chunks.map(({headingTokens,bodyTokens,...entry})=>entry);
+  const search = `window.KirunaArchiveIndex=${JSON.stringify(entries)};\n`;
+  return () => {
+    routes = nextRoutes;
+    index = html;
+    dataScript = records;
+    searchScript = search;
+    setArchiveChunks(chunks);
+  };
+}
 const app = express();
+const imports = workspaceEnabled && allowImports ? new Imports(store.db,base) : undefined;
+prepare(imports?.snapshot() ?? base)();
+if (imports) {
+  app.use('/api/workspace/imports',express.json({limit:'12mb'}));
+  for (const file of ['data','archive-index']) {
+    app.get('/js/generated/'+file+'.js', (_req,res)=>res.type('js').set({
+      'Cache-Control':'no-store','Cross-Origin-Resource-Policy':'same-origin'
+    }).send(file==='data'?dataScript:searchScript));
+  }
+}
 app.use(express.json({ limit: "1mb" }));
 app.use('/api', (req, res, next) => {
   const endpoint = req.path.toLowerCase().replace(/\/$/, '');
@@ -61,8 +100,9 @@ app.use(compression({ filter: (req, res) =>
 }));
 if (workspaceEnabled) {
   const page = fileURLToPath(new URL("./workspace.html", import.meta.url));
-  app.get("/workspace", (_req, res) => res.set("Cache-Control", "no-store").sendFile(page));
-  app.use("/api/workspace", workspace(store, process.env.RESEARCH_URL || ""));
+  app.get("/workspace", (_req,res)=>res.redirect(308,"/workplace"));
+  app.get("/workplace", (_req, res) => res.set("Cache-Control", "no-store").sendFile(page));
+  app.use("/api/workspace", workspace(store, process.env.RESEARCH_URL || "", imports?.router(prepare)));
 }
 // Serve the configured home page even for bookmarks to the raw template.
 app.get("/index.html", (_req, res) => res.redirect(308, "/"));
@@ -145,7 +185,9 @@ app.post("/api/chat", async (req, res) => {
 
   try {
     const archiveHits = searchArchive(question, MAX_ARCHIVE_HITS);
-    const result = await generateAnswer(question, history, archiveHits);
+    const result = archiveHits.some(hit=>hit.imported) && ai.provider!=='ollama'
+      ? generateArchiveHitAnswer(question,archiveHits)
+      : await generateAnswer(question, history, archiveHits);
     if (result.mode === "web-search-unavailable" && !archiveHits.length) {
       const fallbackArchiveHits = searchArchive(question, MAX_ARCHIVE_HITS, { allowFallback: true });
       if (fallbackArchiveHits.length) {
@@ -199,9 +241,6 @@ app.use((error: {type?: string}, _req: express.Request, res: express.Response, _
   res.status(500).json({error:'Internal server error.'});
 });
 
-
-await initializeArchiveChunks(store.snapshot(data));
-
-app.listen({port:PORT, host:process.env.ARCHIVE_BIND_HOST}, () => {
+app.listen({port:PORT, host:bindHost}, () => {
   console.log(`Kiruna chat server running on http://localhost:${PORT}`);
 });

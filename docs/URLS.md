@@ -20,7 +20,7 @@
 | Discourse | `/discourse/x/posts`, `/discourse/x/replies`, `/discourse/reddit/posts`, `/discourse/reddit/replies` |
 | Discourse comparison | `/discourse/reddit/replies?compare=keywords` |
 | Chat | `/chat` |
-| Research Workspace | `/workspace` on the application server, with an optional redirect from Pages |
+| Workplace | `/workplace` (legacy `/workspace` redirects here) on the application server, with an optional redirect from Pages |
 
 The deployment base path is added automatically. GitHub Pages uses `/kiruna-archive/`; a root-hosted server uses `/`. Do not hard-code the GitHub project prefix into links or assets. Chat API paths resolve relative to the document base.
 

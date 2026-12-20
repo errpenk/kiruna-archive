@@ -23,7 +23,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
 
   /* Palette: one shade per category for Inside Map tiles */
   const TILE_COLORS={
-    mine:'#c9a8a8',urban:'#9bbbd4',infra:'#b8a8cc',social:'#9dbfb0',env:'#ccc5a0'
+    mine:'#c9a8a8',urban:'#9bbbd4',infra:'#b8a8cc',social:'#9dbfb0',env:'#ccc5a0',imported:'#656d78'
   };
 
   /* Generate subtle grey gradient — unified across all tiles */
@@ -42,7 +42,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
 
   function collectItems(){
     /* Inside Map events */
-    const inside=(window.EVS||[]).map(ev=>({
+    const inside=(window.EVS||[]).filter(ev=>ev.cat!=='imported').map(ev=>({
       id:'inside-'+ev.id,
       evId:ev.id,
       source:'inside',
@@ -53,7 +53,7 @@ import GalleryGrid from './components/GalleryGrid.vue';
       imgUrl:ev.imgUrl||galleryImageUrl('inside',ev.id),
     }));
 
-    const outside=window.KirunaOutsideData.DOCS.map(doc=>({
+    const outside=window.KirunaOutsideData.DOCS.filter(doc=>!doc.imported).map(doc=>({
       id:'outside-'+doc.id,docIdx:doc.id,source:'outside',year:doc.year,
       title:doc.title,meta:doc.rawDate+' · '+doc.field,
       imgUrl:galleryImageUrl('outside',doc.id)

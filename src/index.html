@@ -123,12 +123,12 @@
       </div>
       <div class="stats-wrapper home-section" id="home-stats">
         <div class="stats-inner">
-          <div class="stat-cell"><div class="stat-n">1900</div><div class="stat-l">Archive Begins</div></div>
+          <div class="stat-cell"><div class="stat-n" data-stat="startYear">{{archive.startYear}}</div><div class="stat-l">Archive Begins</div></div>
           <div class="stat-cell"><div class="stat-n">3 km</div><div class="stat-l">City Displacement</div></div>
           <div class="stat-cell"><div class="stat-n">23,000</div><div class="stat-l">Residents</div></div>
           <div class="stat-cell"><div class="stat-n">27M t</div><div class="stat-l">Annual Ore Output</div></div>
           <div class="stat-cell"><div class="stat-n">22.5B kr</div><div class="stat-l">Relocation Budget (SEK)</div></div>
-          <div class="stat-cell"><div class="stat-n">{{archive.insideCount}}</div><div class="stat-l">Archive Events</div></div>
+          <div class="stat-cell"><div class="stat-n" data-stat="insideCount">{{archive.insideCount}}</div><div class="stat-l">Archive Events</div></div>
           <div class="stat-cell"><div class="stat-n">67°N</div><div class="stat-l">Latitude</div></div>
         </div>
       </div>
@@ -136,7 +136,7 @@
       <div class="htl-section-outer home-section" id="tl-anchor">
         <div class="section-inner">
           <div class="sec-header">
-            <div class="sec-title">{{archive.yearSpan}} Years of Urban Evolution</div>
+            <div class="sec-title" data-stat="yearSpan">{{archive.yearSpan}} Years of Urban Evolution</div>
             <button class="sec-link sec-link-btn" id="tl-full-link" type="button">Open Full Timeline →</button>
           </div>
           <div class="htl-hint">Click any event to explore the full timeline</div>
@@ -160,7 +160,7 @@
         <div class="section-inner">
           <div class="sec-header">
             <div class="sec-title">Featured Documents</div>
-            <span class="sec-link" id="cards-map-link">All {{archive.insideCount}} events →</span>
+            <span class="sec-link" id="cards-map-link" data-stat="insideCount">All {{archive.insideCount}} events →</span>
           </div>
           <div class="cards-grid" id="cards-grid"></div>
           <div class="sources-line" id="src-section">
@@ -240,6 +240,7 @@
               <button class="era-opt" data-era="mine">Technical</button>
               <button class="era-opt" data-era="infra">Construction</button>
               <button class="era-opt" data-era="social">Informative</button>
+              <!-- imported-filter -->
             </div>
           </div>
         </div>
@@ -256,6 +257,7 @@
             <div class="leg-row"><div class="leg-dot" style="background:#6c3483"></div>Infrastructure</div>
             <div class="leg-row"><div class="leg-dot" style="background:#1d8348"></div>Social Culture</div>
             <div class="leg-row"><div class="leg-dot" style="background:#b7950b"></div>Environment</div>
+            <!-- imported-legend -->
             <div class="leg-divider"></div>
             <button class="leg-section-toggle is-collapsed" id="legend-area-toggle" type="button" aria-expanded="false">
               <span class="leg-section-title">Polygon Layers</span>
@@ -271,7 +273,7 @@
     <div class="page off" id="page-timeline">
       <div class="tlp-header">
         <div>
-          <div class="tlp-title">{{archive.yearSpan}} Years of Urban Evolution</div>
+          <div class="tlp-title" data-stat="yearSpan">{{archive.yearSpan}} Years of Urban Evolution</div>
           <div class="tlp-hint" id="tlp-hint">Drag to scroll · Click event for details</div>
         </div>
         <div class="tlp-controls">

@@ -598,6 +598,7 @@ import FieldOptions from './components/FieldOptions.vue';
           <div class="ov-ev-title">${window.KirunaText.escape(d.title)}</div>
           <span class="ov-ev-actor">${window.KirunaText.escape(d.actor)}</span><span class="ov-ev-link">Open</span>
           <button class="ov-ev-gallery" data-outside-idx="${d.idx}">View in Gallery <span class="icon-out" aria-hidden="true"></span></button>`;
+        if (d.imported) row.querySelector(".ov-ev-gallery")?.remove();
         if (fromWorkspace) {
           row.style.opacity = "1";
           if (d.idx === S.activeDocIdx) row.classList.add("workspace-target");
@@ -695,12 +696,13 @@ import FieldOptions from './components/FieldOptions.vue';
             </div>
             <div class="card-back">
               <button class="card-back-close" title="Close">✕</button>
-              <div class="card-back-img" style="${outsideImageBackground(doc.idx)}"></div>
+              <div class="card-back-img" style="${doc.imported?'':outsideImageBackground(doc.idx)}"></div>
               <div class="card-back-title">${window.KirunaText.escape(doc.title)}</div>
               <button class="card-back-btn">View in Gallery <span class="icon-out" aria-hidden="true"></span></button>
             </div>
           </div>`;
 
+        if (doc.imported) card.querySelector('.card-back-btn')?.remove();
         let startX = 0, startY = 0;
         card.onmousedown  = (e) => { startX = e.clientX; startY = e.clientY; card.classList.add("is-pressing"); };
         card.onmouseleave = ()  => card.classList.remove("is-pressing");
@@ -708,6 +710,7 @@ import FieldOptions from './components/FieldOptions.vue';
         card.ontouchstart = (e) => { startX = e.touches[0].clientX; startY = e.touches[0].clientY; card.classList.add("is-pressing"); };
         card.ontouchend = card.ontouchcancel = ()  => card.classList.remove("is-pressing");
         card.onclick = (e) => {
+          if (doc.imported) return;
           if (Math.hypot(e.clientX - startX, e.clientY - startY) > 5) return;
           // If clicking the gallery button on back, let it handle itself
           if ((e.target as HTMLElement).closest<HTMLElement>(".card-back-btn")) return;

@@ -157,3 +157,42 @@ th { position:sticky; top:0; background:#f2f2f2; font-weight:500 }
   .back,.method,.back svg,.method svg,.entry :is(.year,small,h2,p,img,svg),nav button { transition:none }
   .back:is(:hover,:focus-visible) svg,.method:is(:hover,:focus-visible) svg,.entry:is(:hover,:focus-visible)>svg { transform:none }
 }
+
+/* Imported records use the catalogue's year and title styles without thumbnails. */
+.import-tools { margin-bottom:22px }
+.plain,.import-tools .primary { display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:var(--text-small) }
+.plain { background:none; border:0; color:var(--quiet); padding:0 }
+.plain:hover { color:#111 }
+.import-tools .primary { padding-inline:17px }
+.limits { margin-top:12px }
+.record-row { display:flex; align-items:center }
+.record-row .entry { flex:1; min-width:0; grid-template-columns:110px minmax(0,1fr) auto; padding-right:12px }
+.record-row .plain { width:38px; flex-shrink:0 }
+.record-row .entry p { overflow-wrap:anywhere }
+.record-row .entry p:last-child { font-size:var(--text-small); margin-top:4px }
+.mapping,.edit-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:16px 0 24px }
+.mapping select,.edit-fields input,.edit-fields textarea { font-size:var(--text-small) }
+.import-preview,.issues,dialog { overflow-wrap:anywhere }
+.import-preview td,.import-preview th { border:0; padding:8px; background:white }
+.import-preview th { font-weight:600 }
+.issues { font-size:var(--text-small); max-height:150px; overflow:auto }
+dialog { width:min(520px,92vw); border:none; border-radius:12px; padding:30px; color:inherit; box-shadow:0 12px 50px #0001 }
+dialog::backdrop { background:#15151842 }
+dialog .actions { justify-content:flex-end; margin-bottom:0 }
+.edit-fields { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.edit-fields label:nth-last-child(-n+2) { grid-column:1/-1 }
+textarea { display:block; font:inherit; font-weight:400; margin-top:6px; border:1px solid #ccc; width:100%; border-radius:6px; padding:10px 14px; resize:vertical }
+@media(max-width:800px) {
+  .mapping { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .record-row .entry { grid-template-columns:1fr auto; gap:5px }
+  .record-row .entry div { grid-column:1 }
+  .record-row .entry>svg { grid-column:2; grid-row:1/3; align-self:center }
+  .record-row .plain { width:34px }
+  .mapping select,.edit-fields input,.edit-fields textarea { font-size:16px }
+}
+@media(max-width:540px) {
+  .import-tools .primary { padding-inline:12px }
+  .import-tools { margin-bottom:16px }
+  .record-row .entry { grid-template-columns:minmax(0,1fr) }
+  dialog { padding:22px }
+}

@@ -1,4 +1,4 @@
-name: Check Research Workspace
+name: Check Workplace
 on: workflow_dispatch
 permissions:
   contents: read

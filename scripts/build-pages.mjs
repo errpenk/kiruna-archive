@@ -14,11 +14,11 @@ const origin = process.env.WORKSPACE_ORIGIN || undefined;
 const html = withWorkspace(template,origin).replace('<base href="/">', `<base href="${basePath}">`);
 await rm(output, {recursive:true,force:true});
 await cp(new URL('../public/', import.meta.url), output, {recursive:true});
-if (origin) {
-  const directory = new URL('workspace/', output);
+if (origin) for (const name of ['workplace','workspace']) {
+  const directory = new URL(name+'/', output);
   await mkdir(directory, {recursive:true});
   await writeFile(new URL('index.html', directory),
-    `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${origin}/workspace"><title>Research Workspace</title><a href="${origin}/workspace">Open Research Workspace</a>`);
+    `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${origin}/workplace"><title>Workplace</title><a href="${origin}/workplace">Open Workplace</a>`);
 }
 const states = ['home','archive','gallery','discourse','chat'].map(page => ({page}));
 for (const view of ['overview','year','calendar']) {

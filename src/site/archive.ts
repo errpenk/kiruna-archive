@@ -12,9 +12,9 @@ import SearchResults from './components/SearchResults.vue';
 (function(){
 const ARCHIVE_RANGE=window.KirunaArchiveData.RANGE;
 const EVS=window.KirunaArchiveData.EVENTS.map(ev=>({...ev}));
-const CC: Record<string,string> ={mine:'#b07070',urban:'#6e9ab8',infra:'#9b7fb3',social:'#6a9e7f',env:'#b8a868'};
-const CL={mine:'Mining History',urban:'Urban Planning',infra:'Infrastructure',social:'Social Culture',env:'Environment'};
-const EL: Record<string,string> ={industrial:'Industrial Era 1900–1950',growth:'Growth Era 1950–2003',relocation:'Relocation Era 2004–',urban:'Urban Planning',mine:'Technical Documents',infra:'Construction & Effects',social:'Informative Documents',env:'Environment'};
+const CC: Record<string,string> ={mine:'#b07070',urban:'#6e9ab8',infra:'#9b7fb3',social:'#6a9e7f',env:'#b8a868',imported:'#656d78'};
+const CL={mine:'Mining History',urban:'Urban Planning',infra:'Infrastructure',social:'Social Culture',env:'Environment',imported:'Imported'};
+const EL: Record<string,string> ={industrial:'Industrial Era 1900–1950',growth:'Growth Era 1950–2003',relocation:'Relocation Era 2004–',urban:'Urban Planning',mine:'Technical Documents',infra:'Construction & Effects',social:'Informative Documents',env:'Environment',imported:'Imported'};
 window.EVS=EVS;
 window.CL=CL;
 const scheduleResponsiveCollisionHides=window.scheduleResponsiveCollisionHides;
@@ -1364,6 +1364,7 @@ function buildPhaseView(){
     {key:'infra',label:'Construction & Effects',range:'Material Effects & Building Works',color:'#6c3483'},
     {key:'social',label:'Informative Documents',range:'Reports, Surveys & Records',color:'#1d8348'},
   ];
+  if(EVS.some(ev=>ev.cat==='imported')) eras.push({key:'imported',label:'Imported',range:'Workplace',color:CC.imported});
   eras.forEach(era=>{
     const evs=EVS.filter(e=>e.cat===era.key);
     const block=document.createElement('div');
@@ -1392,7 +1393,7 @@ function renderSidebarTL(){
   const pane=requiredElement('pane-tl');
   const filtered=eraFilter==='all'?EVS:EVS.filter(e=>e.cat===eraFilter);
   let html='';
-  ['urban','mine','infra','social'].forEach(era=>{
+  ['urban','mine','infra','social','imported'].forEach(era=>{
     const evs=filtered.filter(e=>e.cat===era);if(!evs.length)return;
     html+=`<div class="era-head">${EL[era]}</div>`;
     evs.forEach(ev=>{html+=`<div class="tl-row${activeId===ev.id?' on':''}" data-id="${ev.id}"><div class="tl-dot-s" style="background:${CC[ev.cat]}"></div><div><div class="tl-row-yr">${ev.year}</div><div class="tl-row-title">${window.KirunaText.escape(ev.title)}${ev.featured?`<span class="tl-feat">★</span>`:''}</div><div class="tl-row-cat">${CL[ev.cat]}</div></div></div>`;});

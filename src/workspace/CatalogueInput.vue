@@ -69,7 +69,7 @@ function keydown(event: KeyboardEvent) {
   <div class="catalogue-field">
     <label :for="field">{{ name }}</label>
     <input :id="field" v-model="value" :type="isYear ? 'text' : 'search'"
-           :placeholder="isYear ? 'All years' : 'Search titles, people, places…'"
+           :placeholder="isYear ? 'All years' : 'Search names, descriptions, sources…'"
            :inputmode="isYear ? 'numeric' : 'search'" :maxlength="isYear ? 4 : 200"
            :pattern="isYear ? '[0-9]{1,4}' : undefined" autocomplete="off"
            role="combobox" aria-autocomplete="list" :aria-expanded="open" :aria-controls="listId"

@@ -16,7 +16,7 @@ test("chat lets each map open once and attaches the return control to the reques
   let page='chat', mobile=false, reduced=false;
   const calls=[], anchors=[];
   const context={
-    state:{panelOpen:false},chatSourceReturnState:null,
+    state:{panelOpen:false},archiveChanged:false,chatSourceReturnState:null,
     getCurrentPageName:()=>page, isAdaptiveTouchChatLayout:()=>mobile,
     clearChatSourceReturnAnchor(){}, setChatSourceReturnAnchor:anchor=>anchors.push(anchor.getElement()),
     getOutsideDocRow:id=>'row-'+id,
@@ -299,7 +299,7 @@ test("Netlify builds support both static-only chat and the optional API proxy", 
       assert.equal(rules.includes('/workspace'), Boolean(origin));
       if (origin) {
         assert.ok(rules.includes(origin + '/api/:splat'));
-        assert.ok(rules.includes(origin + '/workspace'));
+        assert.ok(rules.includes(origin + '/workplace'));
       }
     }
   } finally { await rm(directory, {recursive: true, force: true}); }
@@ -388,11 +388,11 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
     assert.equal(health.hasArkKey,true);
     assert.equal(health.database,"sqlite");
     const origin = `http://127.0.0.1:${port}`;
-    assert.match(await (await fetch(origin + '/')).text(), /href="\/workspace"/);
+    assert.match(await (await fetch(origin + '/')).text(), /href="\/workplace"/);
     const bookmarked = await fetch(origin + '/index.html');
     assert.equal(bookmarked.url, origin + '/');
-    assert.match(await bookmarked.text(), /href="\/workspace"/);
-    assert.doesNotMatch(await readFile(new URL('../public/index.html',import.meta.url),'utf8'), /href="\/workspace"/);
+    assert.match(await bookmarked.text(), /href="\/workplace"/);
+    assert.doesNotMatch(await readFile(new URL('../public/index.html',import.meta.url),'utf8'), /href="\/workplace"/);
     assert.match(await (await fetch(origin + '/workspace')).text(), /workspace\.js/);
     assert.deepEqual(await (await fetch(origin + '/api/workspace/status')).json(),{research:false});
     assert.ok(health.archiveChunks >= 100);
