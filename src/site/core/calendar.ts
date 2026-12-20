@@ -1,3 +1,31 @@
+import type { CalendarEntry } from '../../../lib/import-data.mjs';
+
+// Start an unselected calendar near the latest import, keeping the usual period when possible.
+export function calendarStartYear(entries: CalendarEntry[], fallback: number, start: number, size: number) {
+  let latest = fallback;
+  for(const entry of entries){
+    if(entry.cat!=='imported') break;
+    if(entry.year>=start && entry.year<start+size) return fallback;
+    latest = entry.year;
+  }
+  return latest;
+}
+
+// Filtering a calendar by period or year preserves the imported group at the top.
+export function calendarRows(entries: CalendarEntry[], render: (entry: CalendarEntry) => string) {
+  const grouped = entries[0]?.cat === 'imported';
+  return entries.map((entry,i)=>{
+    const heading = grouped && (i===0 || (entry.cat!=='imported' && entries[i-1].cat==='imported'))
+      ? `<div class="calendar-group">${i===0?'Imported':'Archive'}</div>` : '';
+    return heading + render(entry);
+  }).join('');
+}
+
+export function calendarCategory(entry: CalendarEntry, labels: Record<string,string>) {
+  if(entry.cat!=='imported') return labels[entry.cat];
+  return 'outside' in entry ? 'Outside Map' : 'Inside Map';
+}
+
 export function mixHexWithWhite(hex: string, colorWeight = 0.7){
   const raw = (hex || '').replace('#','');
   if(raw.length !== 6) return hex;

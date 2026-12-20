@@ -284,3 +284,5 @@
 .peb-evt-title{font-size:12px;font-weight:500;line-height:1.35;letter-spacing:-.01em;transition:color .15s}
 .peb-event:hover .peb-evt-title{color:var(--accent);}
 .peb-evt-feat{font-size:var(--text-small);background:#f2ecfd;color:#6b2fa0;padding:1px 5px;border-radius:100px;margin-left:3px;font-weight:600;vertical-align:middle}
+
+.calendar-group{font-size:var(--text-small);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g3);padding:10px 0 6px}

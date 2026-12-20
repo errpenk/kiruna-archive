@@ -9,12 +9,22 @@ import { ArchiveStore } from '../server/database.js';
 import { Imports } from '../server/imports.js';
 import { workspace } from '../server/workspace.js';
 import { loadArchiveData } from '../lib/archive-data.mjs';
+import { calendarEntries } from '../lib/import-data.mjs';
 import { searchArchiveIndex } from '../lib/archive-search.mjs';
 import { loadArchiveChunks } from '../server/archive.js';
 
 const data = await loadArchiveData();
 const located = {file:'Survey.csv',row:2,title:'Aurora Observatory',year:1898,latitude:0,longitude:0,description:'Observed the winter sky.'};
 const document = {file:'Meeting.xlsx',row:8,title:'北城规划文献',year:2037};
+function checkCalendar(snapshot, inside, outside) {
+  const events = calendarEntries(snapshot.inside.EVENTS, snapshot.outside.DOCS);
+  assert.equal(events.length,data.inside.EVENTS.length+2);
+  assert.deepEqual(events.slice(0,2).map(e=>[e.id,e.year,e.cat,!!e.outside]),[
+    [inside.id,1898,'imported',false],[outside.id,2037,'imported',true]
+  ]);
+  assert.equal(snapshot.inside.EVENTS.some(e=>e.id===outside.id),false);
+}
+
 const headers = {'Content-Type':'application/json','X-Kiruna-Workspace':'1'};
 
 test('import preview, duplicate detection, origin checks, rollback, persistence and map transfers',async t=>{
@@ -53,6 +63,7 @@ test('import preview, duplicate detection, origin checks, rollback, persistence 
   assert.deepEqual(await (await post([located,document,located])).json(),{saved:2,duplicates:1});
   assert.deepEqual(await (await post([located])).json(),{saved:0,duplicates:1});
   const [outside,inside]=imports.list();
+  checkCalendar(current,inside,outside);
   assert.equal(store.suggestionIndex().find(r=>r.id===outside.id).title,document.title);
   assert.equal(store.catalog({source:'inside',from:1800,to:2199,page:1,q:'Aurora Observatory'}).total,1);
   assert.equal(current.inside.EVENTS.at(-1).id,inside.id);
@@ -95,6 +106,7 @@ test('temporary imports are scoped to one tab and use the same validation, maps 
   assert.equal(previewSession([document]).duplicates,1);
   const [outside,inside]=readSession();
   const snapshot=withImports(data,readSession());
+  checkCalendar(snapshot,inside,outside);
   const index=createArchiveIndex([...buildInsideEventEntries(snapshot.inside),...buildTimelineOutsideEntries(snapshot.outside)]);
   assert.equal(searchArchiveIndex('Aurora Observatory',index)[0].eventId,inside.id);
   assert.equal(searchArchiveIndex('北城规划文献',index)[0].docIdx,outside.id);

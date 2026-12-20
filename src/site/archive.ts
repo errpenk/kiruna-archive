@@ -1,5 +1,6 @@
 import './core/session';
-import { mixHexWithWhite, ensureCalendarGrid, renderCalendarCell, triggerCalDayInteraction } from './core/calendar';
+import { calendarEntries, type CalendarEntry } from '../../lib/import-data.mjs';
+import { calendarStartYear, calendarRows, calendarCategory, mixHexWithWhite, ensureCalendarGrid, renderCalendarCell, triggerCalDayInteraction } from './core/calendar';
 import { observeHomeSections, observeHTLNodes, observeCards, observeTxtCols, observeRulerTicks } from './archive/reveal';
 import { requiredControl, requiredElement } from './core/dom';
 import MapPopup from './components/MapPopup.vue';
@@ -23,6 +24,7 @@ const CC_BAR=Object.fromEntries(Object.entries(CC).map(([key, value])=>[key, mix
 
 /* Sort all events by year ascending — applies globally to all views/platforms */
 EVS.sort((a,b)=>a.year-b.year);
+const calendarEvents = calendarEntries(EVS,window.KirunaOutsideData.DOCS);
 
 const tagCounts=new Map();
 EVS.forEach(ev=>ev.tags?.forEach(tag=>tagCounts.set(tag,(tagCounts.get(tag)||0)+1)));
@@ -36,7 +38,7 @@ function relatedMapEvents(ev: ArchiveEvent,visibleEvents: ArchiveEvent[]){
 
 const currentPage = shallowRef<Page>('home');
 createApp({render: () => h(Navigation, {active: currentPage.value, onNavigate: showPage})}).mount('.nav-tabs');
-let activeId: number | null = null,eraFilter='all',calYear=2010,cpYear=2010,cpSel: number | null = null,calYearFilter: number | null = null;
+let activeId: number | null = null,eraFilter='all',calYear=initialCalendarYear(),cpYear=calYear,cpSel: number | null = null,calYearFilter: number | null = null;
 let mapSelectionToken=0;
 document.body.classList.add('on-home');
 let leafletMap: L.Map, leafletMarkers: Record<number, L.Marker> = {}, mapAreaLayers: Record<string, L.Layer> = {};
@@ -62,7 +64,7 @@ function animateStaggerIn(nodes: ArrayLike<HTMLElement>, opts: StaggerOptions={}
   });
   requestAnimationFrame(()=>{
     items.forEach((item,index)=>{
-      const delay=index*step;
+      const delay=Math.min(index,12)*step;
       item.style.transition=`opacity ${duration}ms cubic-bezier(.22,1,.36,1) ${delay}ms, transform ${duration}ms cubic-bezier(.22,1,.36,1) ${delay}ms`;
       item.style.opacity='1';
       // For .tl-row.on, respect the selected translateX(4px) rather than forcing 'none'
@@ -1459,10 +1461,19 @@ function getEraFilteredEvents(){
   return eraFilter==='all' ? EVS : EVS.filter(e=>e.cat===eraFilter);
 }
 
+function initialCalendarYear(){
+  const start=Math.floor((2010-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
+  return calendarStartYear(calendarEvents,2010,start,35);
+}
+
+function getCalendarEvents(){
+  return eraFilter==='all' ? calendarEvents : calendarEvents.filter(e=>e.cat===eraFilter);
+}
+
 function renderSidebarCal(dir?: string){
   const start=Math.floor((calYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
   const end=start+34;
-  const filteredEvents=getEraFilteredEvents();
+  const filteredEvents=getCalendarEvents();
   const rangeEvents=filteredEvents.filter(e=>e.year>=start&&e.year<=end);
   const filteredYears=new Set(rangeEvents.map(e=>e.year));
   const filteredFeaturedYears=new Set(rangeEvents.filter(e=>e.featured).map(e=>e.year));
@@ -1498,7 +1509,7 @@ function renderSidebarCal(dir?: string){
   scheduleResponsiveCollisionHides();
 }
 
-function renderCalEvList(evs: ArchiveEvent[],sel: number | null){
+function renderCalEvList(evs: CalendarEntry[],sel: number | null){
   const c=requiredElement('cal-evs');
   if(!evs.length){
     c.innerHTML='<div class="cal-ev-head" style="color:var(--g3);font-size:var(--text-small);padding:14px 0">No events recorded for this year</div>';
@@ -1506,14 +1517,15 @@ function renderCalEvList(evs: ArchiveEvent[],sel: number | null){
     return;
   }
   let h=`<div class="cal-ev-head"${sel?'':' data-default-period="1"'}>${sel?`Events in ${sel}`:'Events this period'}</div>`;
-  evs.forEach(ev=>{h+=`<div class="cal-ev-row${activeId===ev.id?' is-active':''}" data-id="${ev.id}"><div class="cal-ev-d" style="background:${CC[ev.cat]}"></div><div><div class="cal-ev-title">${window.KirunaText.escape(ev.title)}</div><div class="cal-ev-yr">${ev.year} · ${CL[ev.cat]}</div></div></div>`;});
+  h+=calendarRows(evs,ev=>`<div class="cal-ev-row${activeId===ev.id?' is-active':''}" data-id="${ev.id}"><div class="cal-ev-d" style="background:${CC[ev.cat]}"></div><div><div class="cal-ev-title">${window.KirunaText.escape(ev.title)}</div><div class="cal-ev-yr">${ev.year} · ${calendarCategory(ev,CL)}</div></div></div>`);
   c.innerHTML=h;
   c.querySelectorAll<HTMLElement>('.cal-ev-row').forEach(r=>r.addEventListener('click',()=>{
     const id=Number(r.dataset.id);
+    const ev=evs.find(e=>e.id===id);
+    if(!ev)return;
+    if('outside' in ev) return void openOutsideSearchResult(id,ev.year);
     // Highlight on map WITHOUT leaving the calendar tab
     activeId=id;
-    const ev=EVS.find(e=>e.id===id);
-    if(!ev)return;
     if(leafletMarkers[id]) updateMarkerSelectionVisuals();
     else renderMarkers();
     const m=leafletMarkers[id];
@@ -1581,7 +1593,7 @@ function renderCalPage(dir?: string){
   const cells=grid.children as HTMLCollectionOf<HTMLElement>;
   for(let i=0;i<35;i++){
     const y=start+i;
-    const evs=EVS.filter(e=>e.year===y);
+    const evs=calendarEvents.filter(e=>e.year===y);
     const cell=cells[i];
 
     // Update classes (instant — no layout shift)
@@ -1595,7 +1607,6 @@ function renderCalPage(dir?: string){
     cell.onclick=()=>{
       cpSel=y;
       renderCalPage();
-      renderCepList(evs,y);
       if(evs.length>0) triggerCalDayInteraction(cell);
     };
 
@@ -1639,8 +1650,8 @@ function renderCalPage(dir?: string){
   }
   if(dir)animateStaggerIn(Array.from(cells),{axis:'x',distance:dir==='left'?18:-18,step:10,duration:220});
 
-  if(!cpSel||cpSel<start||cpSel>end)renderCepList(EVS.filter(e=>e.year>=start&&e.year<=end),null);
-  else renderCepList(EVS.filter(e=>e.year===cpSel),cpSel);
+  if(!cpSel||cpSel<start||cpSel>end)renderCepList(calendarEvents.filter(e=>e.year>=start&&e.year<=end),null);
+  else renderCepList(calendarEvents.filter(e=>e.year===cpSel),cpSel);
   _updateCalNavBtns();
 
   /* Fill remaining panel height with empty ghost cells so no white gap shows */
@@ -1669,13 +1680,19 @@ function renderCalPage(dir?: string){
   });
 }
 
-function renderCepList(evs: ArchiveEvent[],sel: number | null){
+function renderCepList(evs: CalendarEntry[],sel: number | null){
   requiredElement('cpe-yr').textContent=String(sel||'All events this period');
   requiredElement('cpe-count').textContent=evs.length?`${evs.length} event${evs.length!==1?'s':''}`:sel?'No archived events':'';
   const list=requiredElement('cpe-list');
   if(!evs.length){list.innerHTML=`<div class="cpe-empty">No events recorded<br>for this year.</div>`;return;}
-  list.innerHTML=evs.map(ev=>`<div class="cpe-ev" data-id="${ev.id}"><div class="cpe-ev-row"><div class="cpe-ev-d" style="background:${CC[ev.cat]}"></div><div style="flex:1"><div class="cpe-ev-title">${window.KirunaText.escape(ev.title)}${ev.featured?'<span class="cpe-feat">★ Featured</span>':''}</div><div class="cpe-ev-meta">${ev.year} · ${CL[ev.cat]}</div><div class="cpe-ev-desc">${window.KirunaText.escape(ev.desc)}</div></div></div></div>`).join('');
-  list.querySelectorAll<HTMLElement>('.cpe-ev').forEach(r=>r.addEventListener('click',()=>{showPage('archive',currentPage.value);setTimeout(()=>selectEvent(Number(r.dataset.id)),80);}));
+  list.innerHTML=calendarRows(evs,ev=>`<div class="cpe-ev" data-id="${ev.id}"><div class="cpe-ev-row"><div class="cpe-ev-d" style="background:${CC[ev.cat]}"></div><div style="flex:1"><div class="cpe-ev-title">${window.KirunaText.escape(ev.title)}${ev.featured?'<span class="cpe-feat">★ Featured</span>':''}</div><div class="cpe-ev-meta">${ev.year} · ${calendarCategory(ev,CL)}</div><div class="cpe-ev-desc">${window.KirunaText.escape(ev.desc)}</div></div></div></div>`);
+  list.querySelectorAll<HTMLElement>('.cpe-ev').forEach(r=>r.addEventListener('click',()=>{
+    const entry=evs.find(e=>e.id===Number(r.dataset.id));
+    if(!entry) return;
+    if('outside' in entry) return void openOutsideSearchResult(entry.id,entry.year);
+    showPage('archive',currentPage.value);
+    setTimeout(()=>selectEvent(entry.id),80);
+  }));
   animateStaggerIn(list.querySelectorAll<HTMLElement>('.cpe-ev'),{axis:'y',distance:10,step:20,duration:220});
 }
 
@@ -1691,7 +1708,7 @@ function selectEvent(id: number, {zoomIn=false,onPopup}: MapSelectionOptions={})
   if(currentPage.value!=='archive')showPage('archive',currentPage.value);
   window.KirunaRoutes.update('archive',{event:id,details:false});
   if(!syncSidebarTLSelection()) renderSidebarTL();
-  calYear=ev.year;renderSidebarCal();
+  calYearFilter=null;calYear=ev.year;renderSidebarCal();
   highlightRulerYear(id);
   updateMapTimelinePreviewSelection(id);
   setTimeout(()=>{
@@ -1720,6 +1737,7 @@ window.applyArchiveRoute=async function(state){
   if(currentPage.value!=='archive')return;
   initMap();
   eraFilter=state.type??'all';
+  if(eraFilter==='imported'){ calYearFilter=null; calYear=initialCalendarYear(); }
   document.querySelectorAll<HTMLElement>('.era-opt').forEach(btn=>btn.classList.toggle('on',btn.dataset.era===eraFilter));
   activeId=null;
   leafletMap.closePopup();
@@ -2156,6 +2174,7 @@ requiredElement('era-filter-btns').addEventListener('click',e=>{
   const btn=(e.target as HTMLElement).closest<HTMLElement>('.era-opt');if(!btn)return;
   document.querySelectorAll<HTMLElement>('.era-opt').forEach(b=>b.classList.remove('on'));
   btn.classList.add('on');eraFilter=btn.dataset.era??'all';
+  if(eraFilter==='imported'){ calYearFilter=null; calYear=initialCalendarYear(); }
   activeId=null;
   ++mapSelectionToken;
   leafletMap?.closePopup();
@@ -2233,7 +2252,7 @@ requiredElement('sbtab-cal').addEventListener('click',()=>switchSidebarTab('cal'
     if(!wasSelected) calYear = clickedYear;
     // When deselecting, calYear stays but we don't apply 'today' styling to avoid re-highlighting
     const curStart=Math.floor((calYear-ARCHIVE_RANGE.start)/35)*35+ARCHIVE_RANGE.start;
-    const filteredEvents=getEraFilteredEvents();
+    const filteredEvents=getCalendarEvents();
     const rangeEvents=filteredEvents.filter(ev=>ev.year>=curStart&&ev.year<=curStart+34);
     const filteredYears=new Set(rangeEvents.map(ev=>ev.year));
     const filteredFeaturedYears=new Set(rangeEvents.filter(ev=>ev.featured).map(ev=>ev.year));

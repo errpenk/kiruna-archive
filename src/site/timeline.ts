@@ -1,6 +1,7 @@
 import './core/session';
 import { createTimelineAxis, eventYear as evFractionalYear, lerp, TIMELINE_MIN_EVENT_GAP } from './timeline/axis';
-import { mixHexWithWhite, ensureCalendarGrid, renderCalendarCell, triggerCalDayInteraction } from './core/calendar';
+import { calendarEntries, type CalendarEntry } from '../../lib/import-data.mjs';
+import { calendarStartYear, calendarRows, calendarCategory, mixHexWithWhite, ensureCalendarGrid, renderCalendarCell, triggerCalDayInteraction } from './core/calendar';
 import { requiredControl, requiredElement, requiredChild } from './core/dom';
 interface TimelineColumn {
   col: HTMLElement; x: number; index: number;
@@ -26,6 +27,7 @@ function archiveImageBackground(source: string, id: number, preview=false){
 const EVS = window.KirunaArchiveData.EVENTS.map(event=>({...event,emoji:''}));
 
 EVS.sort((a,b) => a.year - b.year || a.month - b.month || a.day - b.day || a.id - b.id);
+const calendarEvents = calendarEntries(EVS,window.KirunaOutsideData.DOCS);
 const EV_BY_ID = new Map(EVS.map(ev => [ev.id, ev]));
 
 /* ══════════════════════════════════════════════════════════════
@@ -1075,7 +1077,7 @@ function animateStaggerIn(nodes: ArrayLike<HTMLElement>, opts: StaggerOptions = 
   });
   requestAnimationFrame(() => {
     items.forEach((item, index) => {
-      const delay = index * step;
+      const delay = Math.min(index,12) * step;
       item.style.transition = `opacity ${duration}ms cubic-bezier(.22,1,.36,1) ${delay}ms, transform ${duration}ms cubic-bezier(.22,1,.36,1) ${delay}ms`;
       item.style.opacity = '1';
       item.style.transform = 'none';
@@ -1125,7 +1127,10 @@ function _calAnimLabel(el: HTMLElement, newText: string, dir: string | null){
 function showCalendar(){
   const center = Math.round(centerYear);
   const curBlock = cpBlock(cpYear);
-  if(center < curBlock.start || center > curBlock.end){
+  // The timeline axis starts at the first mapped event. Earlier calendar periods
+  // can still contain Workplace imports with no coordinates.
+  const beforeAxis = curBlock.end < (EVS[0]?.year ?? YR_MIN);
+  if(!beforeAxis && (center < curBlock.start || center > curBlock.end)){
     cpYear = center;
     cpSel = null;
   }
@@ -1145,11 +1150,11 @@ function renderCalPage(dir?: string | null){
 
   ensureCalendarGrid(cpdaysEl, 35, 'cp-day');
   const cells = cpdaysEl.children as HTMLCollectionOf<HTMLElement>;
-  const rangeEvents = EVS.filter(e => e.year >= start && e.year <= end);
+  const rangeEvents = calendarEvents.filter(e => e.year >= start && e.year <= end);
 
   for(let i = 0; i < 35; i++){
     const y = start + i;
-    const evs = EVS.filter(e => e.year === y);
+    const evs = calendarEvents.filter(e => e.year === y);
     const cell = cells[i];
     const cls = ['cp-day'];
 
@@ -1166,7 +1171,6 @@ function renderCalPage(dir?: string | null){
         cpSel = y;
         window.parent.KirunaRoutes?.update('timeline2',{source:'inside',view:'calendar',year:cpBlock(cpYear).start,event:null});
         renderCalPage();
-        renderCpeList(EVS.filter(e => e.year === y), y);
         if(evs.length > 0) triggerCalDayInteraction(cell);
       };
     }
@@ -1208,7 +1212,7 @@ function renderCalPage(dir?: string | null){
   if(!cpSel || cpSel < start || cpSel > end){
     renderCpeList(rangeEvents, null);
   }
-  else renderCpeList(EVS.filter(e => e.year === cpSel), cpSel);
+  else renderCpeList(calendarEvents.filter(e => e.year === cpSel), cpSel);
   updateCpNav();
   requestAnimationFrame(updateCpeFullscreenAvailability);
 
@@ -1232,38 +1236,42 @@ function renderCalPage(dir?: string | null){
   });
 }
 
-function renderCpeList(evs: ArchiveEvent[], sel: number | null){
-  const sorted = [...evs].sort((a,b) => a.year - b.year || a.month - b.month || a.day - b.day || a.id - b.id);
+function renderCpeList(evs: CalendarEntry[], sel: number | null){
   cpeYr.textContent = String(sel || 'All events this period');
-  cpeCount.textContent = sorted.length ? `${sorted.length} event${sorted.length !== 1 ? 's' : ''}` : sel ? 'No archived events' : '';
+  cpeCount.textContent = evs.length ? `${evs.length} event${evs.length !== 1 ? 's' : ''}` : sel ? 'No archived events' : '';
 
-  if(!sorted.length){
+  if(!evs.length){
     cpeList.innerHTML = '<div class="cpe-empty">No events recorded<br>for this year.</div>';
     requestAnimationFrame(updateCpeScrollIndicator);
     return;
   }
 
-  function getCpeDensityClass(ev: ArchiveEvent){
+  function getCpeDensityClass(ev: CalendarEntry){
     const score = String(ev.title || '').length + (String(ev.desc || '').length * 0.22) + (ev.featured ? 12 : 0);
     if(score > 95) return ' cpe-dense';
     if(score > 66) return ' cpe-compact';
     return '';
   }
 
-  cpeList.innerHTML = sorted.map(ev => `
+  cpeList.innerHTML = calendarRows(evs,ev => `
     <div class="cpe-ev${getCpeDensityClass(ev)}${cpActiveId === ev.id ? ' is-active' : ''}" data-id="${ev.id}">
       <div class="cpe-ev-row">
         <div class="cpe-ev-d" style="background:${CC[ev.cat]}"></div>
         <div class="cpe-ev-main">
           <div class="cpe-ev-title">${window.KirunaText.escape(ev.title)}${ev.featured ? '<span class="cpe-ev-feat">★ Featured</span>' : ''}</div>
-          <div class="cpe-ev-meta">${ev.year} · ${CL[ev.cat]}</div>
+          <div class="cpe-ev-meta">${ev.year} · ${calendarCategory(ev,CL)}</div>
           <div class="cpe-ev-desc">${window.KirunaText.escape(ev.desc)}</div>
         </div>
       </div>
     </div>
-  `).join('');
+  `);
 
-  cpeList.querySelectorAll<HTMLElement>('.cpe-ev').forEach(row => {
+  cpeList.querySelectorAll<HTMLElement>('.cpe-ev').forEach((row,index) => {
+    const entry = evs[index];
+    if('outside' in entry){
+      row.addEventListener('click', () => window.parent.openOutsideSearchResult(entry.id,entry.year));
+      return;
+    }
     row.addEventListener('mouseenter', () => {
       setLinkedHover(Number(row.dataset.id));
     });
@@ -1272,8 +1280,7 @@ function renderCpeList(evs: ArchiveEvent[], sel: number | null){
     });
     row.addEventListener('click', () => {
       cpActiveId = Number(row.dataset.id);
-      const ev = EVS.find(item => item.id === cpActiveId);
-      if(ev) openPopover(ev);
+      openPopover(entry);
       syncCalendarListActiveState();
     });
   });
@@ -1515,7 +1522,7 @@ function updateHud(){
   const mode = getMode();
   if(mode === 'calendar'){
     const {start, end} = cpBlock(cpYear);
-    const evs = EVS.filter(e => e.year >= start && e.year <= end);
+    const evs = calendarEvents.filter(e => e.year >= start && e.year <= end);
     viewRangeEl.textContent = `${start}–${end}`;
     viewCountEl.textContent = String(evs.length);
     return;
@@ -1864,7 +1871,7 @@ function updateRibbonViewport(){
   hideRibbonHoverYear();
 
   const displayedIdSet = mode === 'calendar'
-    ? new Set(EVS.filter(ev => ev.year >= rangeStart && ev.year <= rangeEnd).map(ev => ev.id))
+    ? new Set(calendarEvents.filter(ev => ev.year >= rangeStart && ev.year <= rangeEnd).map(ev => ev.id))
     : new Set((getDisplayedTimelineRange()?.entries || []).map(ev => ev.id));
 
   const minDotPx = loPx + 8;
@@ -2244,12 +2251,20 @@ zoomBtns.forEach(b=>{
   b.addEventListener('click', ()=>{
     const lvl = Number(b.dataset.lvl);
     const route=window.parent.KirunaRoutes?.parse(new URL(window.parent.location.href));
+    const target = lvl===2 && route?.year===null && getMode()==='overview'
+      ? calendarStartYear(calendarEvents,centerYear,cpBlock(centerYear).start,BLOCK_SIZE)
+      : centerYear;
+    if(lvl===2 && getMode()!=='calendar'){
+      cpYear=target;
+      cpSel=null;
+      lastCalBlockStart=null;
+    }
     window.parent.KirunaRoutes?.update('timeline2',{
       source:'inside',view:['overview','year','calendar'][lvl],
-      year:lvl===2?cpBlock(centerYear).start:lvl===0?null:route?.year===null?null:Math.round(centerYear),event:null
+      year:lvl===2?cpBlock(target).start:lvl===0?null:route?.year===null?null:Math.round(centerYear),event:null
     });
     // Smooth tween to target zoom level
-    animateToPosition(seqToTimelinePos(centerSeq), LEVELS[lvl].ypv, 500);
+    animateToPosition(target===centerYear ? seqToTimelinePos(centerSeq) : yearToTimelinePos(target), LEVELS[lvl].ypv, 500);
     hideHint();
   });
 });

@@ -53,8 +53,7 @@ html.embedded-phone .ov-event-row{
   overflow:hidden!important;
 }
 html.embedded-phone .ov-ev-field,
-html.embedded-phone .ov-ev-actor,
-html.embedded-phone .ov-ev-link{
+html.embedded-phone .ov-ev-actor{
   display:none!important;
 }
 html.embedded-phone .overview-panel{

@@ -597,8 +597,8 @@ import FieldOptions from './components/FieldOptions.vue';
           <div class="ov-ev-date">${MONTH_SHORT[d.month]} · ${d.year}</div>
           <div class="ov-ev-field"><span class="ov-ev-field-dot" style="background:${FIELD_META[d.field].color}"></span><span>${window.KirunaText.escape(d.field)}</span></div>
           <div class="ov-ev-title">${window.KirunaText.escape(d.title)}</div>
-          <span class="ov-ev-actor">${window.KirunaText.escape(d.actor)}</span><span class="ov-ev-link">Open</span>
-          <button class="ov-ev-gallery" data-outside-idx="${d.idx}">View in Gallery <span class="icon-out" aria-hidden="true"></span></button>`;
+          <span class="ov-ev-actor">${window.KirunaText.escape(d.actor)}</span>
+          <button class="ov-ev-gallery" data-outside-idx="${d.idx}">Gallery <span class="icon-out" aria-hidden="true"></span></button>`;
         if (d.imported) row.querySelector(".ov-ev-gallery")?.remove();
         if (fromWorkspace) {
           row.style.opacity = "1";

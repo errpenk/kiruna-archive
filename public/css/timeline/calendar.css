@@ -196,3 +196,6 @@
   0%{transform:translateX(0);opacity:.8}
   100%{transform:translateX(4px);opacity:1}
 }
+
+.calendar-group{font-size:var(--text-small);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g3);padding:10px 18px 6px}
+html.embedded-phone .calendar-group{padding-inline:14px}

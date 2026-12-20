@@ -73,7 +73,7 @@
       @keyframes rowEnter { from { opacity: 0; transform: translateY(14px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
       .ov-event-row {
         appearance: none; width: 100%;
-        display: grid; grid-template-columns: 112px 188px minmax(0, 1fr) minmax(120px, 260px) auto auto;
+        display: grid; grid-template-columns: 112px 188px minmax(0, 1fr) minmax(120px, 260px) auto;
         gap: 14px; padding: 11px 14px; align-items: center;
         cursor: pointer; transition: background .2s var(--ease), transform .2s var(--ease), border-color .2s var(--ease), box-shadow .2s var(--ease);
         border-radius: 14px; background: rgba(245,245,247,0.85);
@@ -86,9 +86,8 @@
       .ov-ev-field span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .ov-ev-title { font-size: var(--text-small); color: var(--b); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; justify-self: start; }
       .ov-ev-actor { font-family: var(--mono); font-size: var(--text-small); color: var(--g3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; justify-self: end; }
-      .ov-ev-link { font-family: var(--mono); font-size: var(--text-small); color: var(--g2); letter-spacing: .06em; text-transform: uppercase; flex-shrink: 0; justify-self: end; }
       .ov-ev-gallery {
-        font-family: var(--mono); font-size: var(--text-small); letter-spacing: .04em; text-transform: uppercase;
+        font-family: var(--mono); font-size: var(--text-small); letter-spacing: .04em; text-transform: none;
         flex-shrink: 0; justify-self: end;
         background: var(--g3); color: var(--w);
         border: #515154; border-radius: 6px; padding: 4px 8px;
@@ -102,7 +101,6 @@
           overflow: hidden;
         }
         html:not(.embedded-phone):not(.embedded-tablet) .ov-ev-actor,
-        html:not(.embedded-phone):not(.embedded-tablet) .ov-ev-link,
         html:not(.embedded-phone):not(.embedded-tablet) .ov-ev-gallery {
           display: none !important;
         }

@@ -106,3 +106,15 @@ export function buildTimelineOutsideEntries({DOCS}: Archive["outside"]) {
     sourceType:"outside-doc",docIdx:doc.id,year:doc.year,dataKind:doc.label.toLowerCase()
   }));
 }
+
+// Keep coordinate-free imports in the calendar without adding them to the map's event index.
+export function calendarEntries(events: Archive['inside']['EVENTS'], docs: Archive['outside']['DOCS']) {
+  const outside = docs.filter(doc=>doc.imported).map(doc=>({
+    ...doc, cat:'imported' as const, featured:false, outside:true as const
+  }));
+  return [...events, ...outside].sort((a,b)=>
+    Number(b.cat==='imported') - Number(a.cat==='imported') ||
+    a.year-b.year || a.month-b.month || a.day-b.day || a.id-b.id);
+}
+
+export type CalendarEntry = ReturnType<typeof calendarEntries>[number];

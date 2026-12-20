@@ -24,6 +24,10 @@ label { font-size:var(--text-nav); font-weight:500; min-width: 0 }
 .wrap { width: min(1110px,91%); margin: auto }
 .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
 header { background: white }
+@media(min-width:601px){
+  html { scroll-padding-top:64px }
+  header { position:sticky; top:0; z-index:2 }
+}
 header .line { height:52px }
 header img,header picture { display:block }
 @media(max-width:600px){ header img { width:28px } }

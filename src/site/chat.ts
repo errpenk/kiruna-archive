@@ -472,12 +472,6 @@ interface ChatAnchor {
       clearChatSourceReturnAnchor();
       return;
     }
-    const mobile=document.documentElement.classList.contains('phone-nav');
-    if(chatSourceReturnAnchor.workspace && !mobile){
-      target.classList.remove('with-source-return');
-      button.hidden=true;
-      return;
-    }
     if(chatSourceReturnAnchor.persistHighlight) highlightChatJumpElement(target);
     if(returnTarget!==target){
       returnTarget?.classList.remove('with-source-return');
@@ -559,7 +553,6 @@ interface ChatAnchor {
   }
 
   window.showWorkspaceReturn=target=>{
-    if(!document.documentElement.classList.contains('phone-nav')) return;
     setChatSourceReturnAnchor({workspace:true,getElement:()=>target});
   };
 
