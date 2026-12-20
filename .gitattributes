@@ -4,3 +4,4 @@
 *.vue linguist-language=Vue linguist-detectable
 research/*.py linguist-detectable
 public/vendor/** linguist-vendored
+research/sv_vader/** linguist-vendored

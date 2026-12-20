@@ -2328,7 +2328,7 @@ function openPopover(ev: ArchiveEvent){
   pop.dataset.eventId=String(ev.id);
   requiredElement('pop-title').textContent = ev.title;
   requiredElement('pop-desc').textContent = ev.desc;
-  requiredElement('pop-loc').textContent = '◉ ' + ev.loc;
+  requiredElement('pop-loc').textContent = ev.loc;
   requiredElement('pop-cat').textContent = CL[ev.cat] || ev.cat;
   mapBtn.hidden = false;
   mapBtn.onclick = ()=>{

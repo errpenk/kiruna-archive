@@ -10,6 +10,10 @@ export function readSession(): Imported[] {
   }
 }
 
+export function clearSessionImports() {
+  sessionStorage.removeItem(key);
+}
+
 export function previewSession(rows:unknown[], editId?:number) {
   const seen = new Set(readSession().filter(r=>r.id!==editId).map(fingerprint));
   return previewRows(rows,seen,editId);

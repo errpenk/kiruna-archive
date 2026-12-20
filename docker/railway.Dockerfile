@@ -19,6 +19,7 @@ COPY research/requirements.txt research/
 RUN python3 -m venv research/.venv \
     && research/.venv/bin/pip install --no-cache-dir -r research/requirements.txt
 COPY research/*.py research/
+COPY research/sv_vader/ research/sv_vader/
 COPY package.json workspace.html ./
 COPY --from=build /app/server.js ./
 COPY --from=build /app/node_modules/ node_modules/

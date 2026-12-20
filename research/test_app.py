@@ -17,12 +17,24 @@ class ResearchTest(unittest.TestCase):
         self.assertEqual(run("csv", "", raw), {"headers": ["id", "Content"], "textColumns": ["Content"], "total": 4})
         result = run("csv", "Content", raw)
         self.assertEqual(result["summary"]["sentiment"], {
-            "Positive": 1, "Negative": 1, "Neutral": 0, "Unscored": 2})
-        self.assertEqual(result["summary"]["scored"], 2)
+            "Positive": 1, "Negative": 1, "Neutral": 1, "Unscored": 1})
+        self.assertEqual(result["summary"]["scored"], 3)
         self.assertEqual(result["summary"]["relevance"], {"Direct": 3, "Other": 1})
         self.assertEqual([r["row"] for r in result["rows"]], [2, 3, 4, 5])
-        self.assertIsNone(result["rows"][2]["compound"])
+        swedish = result["rows"][2]
+        self.assertEqual((swedish["language"], swedish["sentiment"], swedish["compound"]), ("sv", "Neutral", 0.0))
+        self.assertIsNone(result["rows"][3]["compound"])
         self.assertNotIn("bright reading rooms", str(result))
+
+    def test_swedish_polarity_and_unsupported_language(self):
+        raw = ("text\n"
+               "Jag älskar det nya biblioteket i Kiruna och jag är mycket glad över de vackra läsrummen.\n"
+               "Jag hatar det nya beslutet och jag är väldigt ledsen och arg över flytten.\n"
+               "Det här är inte bra för människorna i Kiruna.\n"
+               "Cette ville est située dans le nord de la Suède.\n").encode()
+        rows = run("csv", "text", raw)["rows"]
+        self.assertEqual([r["sentiment"] for r in rows], ["Positive", "Negative", "Negative", "Unscored"])
+        self.assertIsNone(rows[-1]["compound"])
 
     def test_text_columns(self):
         raw = "留言\n城市搬迁".encode()

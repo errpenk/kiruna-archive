@@ -6,7 +6,7 @@ import ImportPanel from "./ImportPanel.vue";
 import CatalogueInput from "./CatalogueInput.vue";
 import { suggestions, type IndexedRecord } from "./suggestions";
 import type { Sheet } from "./sheets";
-import { changeSession, previewSession, readSession } from '../session-imports';
+import { changeSession, clearSessionImports, previewSession, readSession } from '../session-imports';
 import type { Imported as RecordData, previewRows } from '../../lib/import-data.mjs';
 
 type Preview = ReturnType<typeof previewRows>;
@@ -78,6 +78,16 @@ async function demo() {
 function clear() {
   sheets.value=[];preview.value=undefined;error.value="";message.value="";
 }
+function resetImport() {
+  if (busy.value) return;
+  if (temporary.value && data.value.length) {
+    try { clearSessionImports(); }
+    catch { error.value="Could not clear imports from this tab."; return; }
+    setRecords([]);
+  }
+  clear();
+  apply(true);
+}
 function submit<T>(url:string, rows:unknown[], method="POST") {
   return request<T>("imports"+url,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify({rows})});
 }
@@ -143,9 +153,9 @@ async function save(input=preview.value?.valid) {
 
 <template>
   <section @dragover.prevent @drop.prevent="loaded && choose($event.dataTransfer?.files??null)">
-    <ImportPanel v-if="loaded" catalogue :busy="busy" :can-reset="!!(sheets.length || error || message)"
+    <ImportPanel v-if="loaded" catalogue :busy="busy" :can-reset="!!(sheets.length || error || message || (temporary && data.length))"
                  :selection="sheets.length ? (sheets.length === 1 ? sheets[0].file : sheets.length + ' files selected') : undefined"
-                 @choose="choose" @example="demo" @reset="clear" />
+                 @choose="choose" @example="demo" @reset="resetImport" />
     <p v-if="loaded" class="storage-note">
       <template v-if="temporary">Imports are temporary until you close this tab. Only self-hosted installations with storage enabled save your records.</template>
       <template v-else>This installation saves imports in its local database.</template>

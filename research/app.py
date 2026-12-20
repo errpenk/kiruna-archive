@@ -11,6 +11,7 @@ from langdetect import DetectorFactory, LangDetectException, detect
 from openpyxl import load_workbook
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
+from sv_vader import SentimentIntensityAnalyzer as SwedishVader
 from classifier import classify
 import Keywords as kw
 
@@ -18,6 +19,7 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 DetectorFactory.seed = 0
 detect("Initialize the language profiles before serving requests.")
 vader = SentimentIntensityAnalyzer()
+ANALYZERS = {"en": vader, "sv": SwedishVader()}
 MAX_ROWS, MAX_COLS = 2000, 100
 TOPICS = {
     "Mining and LKAB": kw.MINING_KEYWORDS,
@@ -112,8 +114,8 @@ def analyze(texts):
         languages[lang] += 1
         label = "Unscored"
         scores = {}
-        if lang == "en":
-            scores = vader.polarity_scores(text)
+        if lang in ANALYZERS:
+            scores = ANALYZERS[lang].polarity_scores(text)
             n = scores["compound"]
             label = "Positive" if n >= .05 else "Negative" if n <= -.05 else "Neutral"
         sentiments[label] += 1

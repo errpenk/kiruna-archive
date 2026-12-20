@@ -184,6 +184,7 @@ section summary { cursor:pointer; font-size:var(--text-nav); padding:8px 0 }
 .import-preview th { font-weight:600 }
 .issues { font-size:var(--text-small); max-height:150px; overflow:auto }
 dialog { width:min(520px,92vw); border:none; border-radius:12px; padding:30px; color:inherit; box-shadow:0 12px 50px #0001 }
+dialog:focus { outline:none }
 dialog::backdrop { background:#15151842 }
 dialog .actions { justify-content:flex-end; margin-bottom:0 }
 .edit-fields { grid-template-columns:repeat(2,minmax(0,1fr)) }
