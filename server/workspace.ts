@@ -12,6 +12,8 @@ export function workspace(store: ArchiveStore, worker: string) {
     next();
   });
 
+  api.get('/suggestions', (_req,res) => res.json(store.suggestionIndex()));
+
   api.get('/records', (req,res) => {
     const {q='', source='', year, page='1'} = req.query;
     // Keep range queries working for older clients.

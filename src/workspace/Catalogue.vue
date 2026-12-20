@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref, shallowRef } from "vue";
 import { ArrowUpRight, ChevronLeft, ChevronRight, RotateCcw, Search } from "@lucide/vue";
 import { request } from "./api";
+import CatalogueInput from "./CatalogueInput.vue";
+import { suggestions, type IndexedRecord } from "./suggestions";
 
-interface RecordItem {
-  source: "inside" | "outside";
-  id: number;
-  year: number;
-  title: string;
+interface RecordItem extends Omit<IndexedRecord,"terms"> {
   description: string;
   category: string;
 }
@@ -15,6 +13,16 @@ interface Page { rows: RecordItem[]; page: number; pageSize: number; total: numb
 const defaults = {q:"", source:"", year:""};
 const filters = ref({...defaults});
 const records = ref<Page>();
+const index = shallowRef<IndexedRecord[]>();
+const options = computed(() => suggestions(index.value ?? [], filters.value));
+let loading = false;
+async function loadIndex() {
+  if (index.value || loading) return;
+  loading = true;
+  try { index.value = await request<IndexedRecord[]>("suggestions"); }
+  catch { /* Search still works if suggestions are unavailable. Retry on the next input. */ }
+  finally { loading = false; }
+}
 const form = ref<HTMLFormElement>();
 const error = ref("");
 let applied = {...defaults};
@@ -23,7 +31,21 @@ async function search(page = 1) {
   const id = ++sequence;
   error.value = "";
   const query = new URLSearchParams({page:String(page)});
-  for (const [k,v] of Object.entries(applied)) if (v !== "") query.set(k,String(v));
+  const {q,year,source} = applied;
+  if (q) query.set("q",q);
+  if (source) query.set("source",source);
+  if (year) {
+    // Enter without selecting a year searches the entire matching range.
+    const from = Math.max(1800, Number(year.padEnd(4,"0")));
+    const to = Math.min(2199, Number(year.padEnd(4,"9")));
+    if (!/^[0-9]{1,4}$/.test(year) || from > to) {
+      records.value = undefined;
+      error.value = "Enter a year between 1800 and 2199, or the first digits of a year.";
+      return;
+    }
+    query.set("from",String(from));
+    query.set("to",String(to));
+  }
   try {
     const result = await request<Page>("records?" + query);
     if (id === sequence) records.value = result;
@@ -50,8 +72,10 @@ search();
 <template>
   <section>
     <form class="filters" ref="form" @submit.prevent="apply()">
-      <label>Keywords<input type="search" v-model="filters.q" maxlength="200" placeholder="Search titles, people, places…"></label>
-      <label>Year<input type="number" inputmode="numeric" v-model="filters.year" min="1800" max="2199" placeholder="All years"></label>
+      <CatalogueInput field="q" v-model="filters.q" :options="options.titles"
+                      :ready="!!index" @load="loadIndex" @select="apply()" />
+      <CatalogueInput field="year" v-model="filters.year" :options="options.years"
+                      :ready="!!index" @load="loadIndex" @select="apply()" />
       <label>Collection<select v-model="filters.source">
         <option value="">All collections</option><option value="inside">Inside</option><option value="outside">Outside</option>
       </select></label>

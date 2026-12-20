@@ -6,6 +6,10 @@ const get = path => fetch(new URL(path,base));
 assert.match(await (await get('/')).text(), /href="\/workspace"/);
 assert.equal((await get('/workspace')).status,200);
 assert.deepEqual(await (await get('/api/workspace/status')).json(),{research:true});
+const index = await (await get('/api/workspace/suggestions')).json();
+const catalogue = await (await get('/api/workspace/records')).json();
+assert.equal(index.length, catalogue.total);
+assert.ok(index.every(item => item.terms.includes(item.title.toLowerCase())));
 const headers = {'Content-Type':'application/octet-stream','X-Kiruna-Workspace':'1'};
 const body = 'id,text\n1,I love the beautiful new library in Kiruna.\n2,I am sad about moving away from home.';
 async function upload(extraHeaders, legacy=''){

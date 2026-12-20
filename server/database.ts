@@ -56,6 +56,13 @@ export class ArchiveStore {
     };
   }
 
+  // Share the catalogue's indexed text so suggestions can match places,
+  // actors and tags across all pages without sending individual keystrokes.
+  suggestionIndex() {
+    return this.db.prepare(`SELECT source,id,year,title,terms FROM archive_records
+      ORDER BY year,source,id`).all();
+  }
+
   catalog({q,source,from,to,page}: Query) {
     const conditions = "year BETWEEN ? AND ? AND (?='' OR source=?) AND instr(terms,?)>0";
     const params = [from, to, source, source, q.toLowerCase()];

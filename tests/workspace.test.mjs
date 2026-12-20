@@ -97,3 +97,35 @@ test('Research returns results without caching, saving or exposing legacy studie
   assert.equal((await fetch(base+'/studies/1',{method:'DELETE',headers})).status,404);
   assert.equal(store.db.prepare('SELECT total_changes() AS n').get().n,before);
 });
+
+test('catalogue suggestions match the complete index, including partial years and collections', async t => {
+  const {readFile} = await import('node:fs/promises');
+  const {transpile, ModuleKind, ScriptTarget} = await import('typescript');
+  const source = await readFile(new URL('../src/workspace/suggestions.ts', import.meta.url),'utf8');
+  const js = transpile(source, {target: ScriptTarget.ES2022, module: ModuleKind.ESNext});
+  const {suggestions} = await import('data:text/javascript,' + encodeURIComponent(js));
+  const store = new ArchiveStore(':memory:',data);
+  t.after(() => store.db.close());
+  const base = await serve(t,express().use(workspace(store,'')));
+  const index = await fetch(base+'/suggestions').then(r=>r.json());
+  assert.equal(index.length,store.catalog(all).total);
+  const suggest = (q='', year='', source='') => suggestions(index,{q,year,source});
+  assert.deepEqual(suggest(), {titles:[],years:[]});
+  assert.deepEqual(suggest('unknown-no-such-title','202'), {titles:[],years:[]});
+  const {titles} = suggest('  lKaB ');
+  assert.ok(titles[0].title.toLowerCase().startsWith('lkab'));
+  assert.ok(titles.length <= 8);
+  assert.ok(titles.some(row=>!row.title.toLowerCase().includes('lkab')));
+  const years = suggest('', '202').years;
+  assert.ok(years.length>1);
+  assert.equal(new Set(years.map(row=>row.year)).size,years.length);
+  assert.equal(years.reduce((sum,row)=>sum+row.count,0),store.catalog({...all,from:2020,to:2029}).total);
+  for (const {year,count} of years) {
+    assert.equal(count,store.catalog({...all,from:year,to:year}).total);
+  }
+  const filtered = suggest('church','202','outside');
+  assert.ok(filtered.titles.length);
+  assert.ok(filtered.titles.every(row=>row.source==='outside' && String(row.year).startsWith('202')));
+  assert.equal(filtered.years.reduce((sum,row)=>sum+row.count,0),
+    store.catalog({...all,q:'church',from:2020,to:2029,source:'outside'}).total);
+});
