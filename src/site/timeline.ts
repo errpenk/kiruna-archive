@@ -1,3 +1,4 @@
+import { archiveImageUrl } from './core/archive-image';
 import './core/session';
 import { createTimelineAxis, eventYear as evFractionalYear, lerp, TIMELINE_MIN_EVENT_GAP } from './timeline/axis';
 import { calendarEntries, type CalendarEntry } from '../../lib/import-data.mjs';
@@ -15,12 +16,9 @@ import MapTabs from './components/MapTabs.vue';
 
 // #region 01-model
 
-function archiveImageUrl(source: string, id: number){
-  return 'images/' + source + '/' + source + '-' + String(id).padStart(3,'0') + '.jpg';
-}
 function archiveImageBackground(source: string, id: number, preview=false){
   if (source==='inside' && EV_BY_ID.get(id)?.cat==='imported') return 'display:none';
-  const url = preview ? 'previews/' + source + '-' + String(id).padStart(3,'0') + '.webp' : archiveImageUrl(source, id);
+  const url = archiveImageUrl(source, id, preview);
   return 'background-image:url(' + url + '),linear-gradient(90deg,var(--g5) 0%,var(--g4) 45%,var(--g5) 100%);background-size:cover,cover;background-position:center,center;animation:none;';
 }
 

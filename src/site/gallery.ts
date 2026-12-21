@@ -1,3 +1,4 @@
+import { archiveImageUrl } from './core/archive-image';
 import { requiredElement, requiredChild } from './core/dom';
 
 interface GalleryTransform {x: number; y: number; scale: number}
@@ -36,10 +37,6 @@ import GalleryGrid from './components/GalleryGrid.vue';
     return `linear-gradient(${angle}deg,rgb(${v},${v},${v}) 0%,rgb(${v2},${v2},${v2}) 100%)`;
   }
 
-  function galleryImageUrl(source: string, id: number){
-    return `images/${source}/${source}-${String(id).padStart(3,'0')}.jpg`;
-  }
-
   function collectItems(){
     /* Inside Map events */
     const inside=(window.EVS||[]).filter(ev=>ev.cat!=='imported').map(ev=>({
@@ -50,13 +47,13 @@ import GalleryGrid from './components/GalleryGrid.vue';
       title:ev.title,
       meta:ev.year+' · '+(window.CL&&window.CL[ev.cat]?window.CL[ev.cat]:ev.cat),
       color:TILE_COLORS[ev.cat]||'#c8c8cc',
-      imgUrl:ev.imgUrl||galleryImageUrl('inside',ev.id),
+      imgUrl:ev.imgUrl||archiveImageUrl('inside',ev.id),
     }));
 
     const outside=window.KirunaOutsideData.DOCS.filter(doc=>!doc.imported).map(doc=>({
       id:'outside-'+doc.id,docIdx:doc.id,source:'outside',year:doc.year,
       title:doc.title,meta:doc.rawDate+' · '+doc.field,
-      imgUrl:galleryImageUrl('outside',doc.id)
+      imgUrl:archiveImageUrl('outside',doc.id)
     }));
     return [...inside,...outside].sort((a,b)=>a.year-b.year);
   }

@@ -327,12 +327,12 @@
     },
     {
       "id": 30,
-      "date": "2012",
+      "date": "2012-04-04",
       "title": "Rejection of Declassification of Kiruna Town Hall",
       "actor": "County Administrative Board",
       "field": "Heritage",
       "label": "Decree",
-      "description": "County ruling refusing to remove the heritage listing from Kiruna's town hall, designed by Artur von Schmalensee — requiring physical relocation rather than demolition.",
+      "description": "In 2012, the Norrbotten County Administrative Board rejected a request by Kiruna Municipality and LKAB to lift the old City Hall’s heritage protection. In 2014, the administrative court of appeal lifted the protection but required the municipality to fund documentation of the building.",
       "hasImage": false
     },
     {
@@ -512,7 +512,7 @@
       "actor": "LKAB",
       "field": "Construction",
       "label": "Milestone",
-      "description": "Groundbreaking for Kristallen by Henning Larsen Architects — the first major construction milestone in New Kiruna's city centre and the symbolic start of the new town.",
+      "description": "A groundbreaking ceremony for Kristallen took place in September 2014. Construction of Kiruna’s new City Hall began in 2015.",
       "hasImage": false
     },
     {
@@ -597,12 +597,12 @@
     },
     {
       "id": 57,
-      "date": "2018",
+      "date": "2018-08-10",
       "title": "Town Hall Closes",
       "actor": "LKAB",
       "field": "Relocation",
       "label": "Milestone",
-      "description": "Kiruna's historic town hall closes its doors ahead of relocation — a poignant civic moment marking the end of the old city centre's institutional life.",
+      "description": "The old City Hall closed permanently on 10 August 2018 as the municipal administration moved to Kristallen.",
       "hasImage": false
     },
     {
@@ -622,7 +622,7 @@
       "actor": "LKAB",
       "field": "Construction",
       "label": "Milestone",
-      "description": "Kristallen by Henning Larsen Architects is completed — New Kiruna's gleaming civic centrepiece, and the most visible symbol of the city's successful transformation.",
+      "description": "Kiruna’s municipal administration moved into Kristallen in August 2018. The new City Hall, designed by Henning Larsen Architects, was formally inaugurated on 22 November 2018.",
       "hasImage": false
     },
     {
@@ -722,7 +722,7 @@
       "actor": "LKAB",
       "field": "Relocation",
       "label": "Milestone",
-      "description": "Demolition of the original town hall building marks the irreversible physical transformation of old Kiruna, as the new city centre progressively replaces the old.",
+      "description": "Kiruna’s old City Hall, known as Igloo, was demolished in 2019. Its clock tower had been dismantled in spring 2017 and now stands in the square beside Kristallen.",
       "hasImage": false
     },
     {
@@ -927,12 +927,12 @@
     },
     {
       "id": 90,
-      "date": "2022-09",
+      "date": "2022-09-01",
       "title": "Inauguration of New City Centre",
       "actor": "LKAB",
       "field": "Construction",
       "label": "Milestone",
-      "description": "Grand inauguration of New Kiruna's city centre — a historic milestone marking the successful completion of the core urban relocation after nearly two decades of planning and construction.",
+      "description": "Kiruna inaugurated its new city centre on 1 September 2022, about three kilometres east of the old centre. Development continued after the opening.",
       "hasImage": false
     },
     {

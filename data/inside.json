@@ -1,5 +1,5 @@
 {
-  "nextId": 122,
+  "nextId": 124,
   "records": [
     {
       "id": 1,
@@ -125,29 +125,28 @@
     {
       "id": 5,
       "kind": "event",
-      "date": "1958-10-22",
-      "title": "City Hall (Stadshus) Inaugurated",
-      "description": "Artur von Schmalensee's iconic Kiruna Stadshus opens. Later voted Sweden's most beautiful public building, its distinctive clock tower and Sami-inspired ornamentation made it a cultural landmark.",
+      "date": "1958-06-03",
+      "title": "City Hall Design Competition Results",
+      "description": "The jury awarded joint first prize to Artur von Schmalensee’s “Igloo” and Alvar Aalto’s “Aurora Borealis”. It recommended “Igloo” for construction as Kiruna’s City Hall.",
       "category": "urban",
       "era": "growth",
       "featured": true,
-      "latitude": 67.8555,
-      "longitude": 20.2305,
-      "location": "Town Hall Square (Stadshustorget)",
+      "latitude": 67.8525,
+      "longitude": 20.2221,
+      "location": "Old City Hall site (Gamla Stadshuset)",
       "tags": [
         "Architecture",
-        "Heritage",
+        "Design Competition",
         "City Hall"
       ],
-      "stakeholders": [],
+      "stakeholders": [
+        "Artur von Schmalensee",
+        "Alvar Aalto"
+      ],
       "sources": [
         {
-          "title": "Riksantikvarieämbetet. \"Kiruna Stadshus.\" raa.se, 2023.",
-          "url": "https://www.riksantikvarieambetet.se/"
-        },
-        {
-          "title": "Kiruna Municipality. kiruna.se, 2024.",
-          "url": "https://kiruna.se/en/move-kiruna/"
+          "title": "Kiruna stadshus, del 1. Jury report, 3 June 1958 (p. 32).",
+          "url": "https://kiruna.se/download/18.1b439c0717ce9a910506538/1636548254321/Kiruna%20stadshus%20del%201%20low.pdf#page=35"
         }
       ],
       "emoji": "🏛️"
@@ -245,45 +244,48 @@
     {
       "id": 9,
       "kind": "event",
-      "date": "2012-08-28",
-      "title": "Old City Hall Demolished",
-      "description": "The 1958 Stadshus — voted Sweden's most beautiful building — is demolished as the deformation zone expands. After public protest, the iconic clock tower is carefully cut free and transported intact to the new city centre, where it stands today.",
+      "date": "2012-04-04",
+      "title": "Request to Lift City Hall Heritage Protection Rejected",
+      "description": "In 2012, the Norrbotten County Administrative Board rejected a request by Kiruna Municipality and LKAB to lift the old City Hall’s heritage protection. In 2014, the administrative court of appeal lifted the protection but required the municipality to fund documentation of the building.",
       "category": "social",
       "era": "relocation",
       "featured": false,
-      "latitude": 67.8555,
-      "longitude": 20.23,
+      "latitude": 67.8525,
+      "longitude": 20.2228,
       "location": "Old City Hall site (Gamla Stadshuset)",
       "tags": [
         "Heritage",
-        "Demolition",
-        "Clock Tower",
-        "Collective Memory"
+        "City Hall",
+        "Heritage Protection"
       ],
-      "stakeholders": [],
+      "stakeholders": [
+        "Kiruna Municipality",
+        "LKAB",
+        "Norrbotten County Administrative Board"
+      ],
       "sources": [
         {
-          "title": "Riksantikvarieämbetet. \"Kiruna Stadshus.\" raa.se, 2013.",
-          "url": "https://www.riksantikvarieambetet.se/"
+          "title": "Kiruna stadshus, del 1. Decision of 4 April 2012 (p. 14).",
+          "url": "https://kiruna.se/download/18.1b439c0717ce9a910506538/1636548254321/Kiruna%20stadshus%20del%201%20low.pdf#page=17"
         },
         {
-          "title": "The Guardian. \"The Mining Town Moving to Escape a Chasm.\" 2014.",
-          "url": "https://www.theguardian.com/cities/2014/apr/15/kiruna-sweden-city-move-iron-ore-mine"
+          "title": "Kiruna stadshus, del 1. Administrative court of appeal ruling, 2014 (p. 16).",
+          "url": "https://kiruna.se/download/18.1b439c0717ce9a910506538/1636548254321/Kiruna%20stadshus%20del%201%20low.pdf#page=19"
         }
       ],
-      "emoji": "🏗️"
+      "emoji": "🏛️"
     },
     {
       "id": 10,
       "kind": "event",
-      "date": "2018-09-01",
-      "title": "Kristallen City Hall & New Centre Open",
-      "description": "Henning Larsen Architects' Kristallen (\"The Crystal\") city hall opens, anchoring the new city centre 3 km east. The building' aurora-inspired form and Sami motifs mark the most visible milestone in the relocation.",
+      "date": "2018-11-22",
+      "title": "Kristallen City Hall Opens",
+      "description": "Kiruna’s municipal administration moved into Kristallen in August 2018. The new City Hall, designed by Henning Larsen Architects, was formally inaugurated on 22 November 2018.",
       "category": "urban",
       "era": "relocation",
       "featured": true,
-      "latitude": 67.862,
-      "longitude": 20.308,
+      "latitude": 67.848695,
+      "longitude": 20.303821,
       "location": "Kristallen City Hall, New Kiruna Centre",
       "tags": [
         "New City",
@@ -291,15 +293,18 @@
         "Henning Larsen",
         "City Hall"
       ],
-      "stakeholders": [],
+      "stakeholders": [
+        "Kiruna Municipality",
+        "Henning Larsen Architects"
+      ],
       "sources": [
         {
-          "title": "Henning Larsen. \"Kiruna City Hall.\" henninglarsen.com, 2018.",
-          "url": "https://henninglarsen.com/en/projects/kiruna-city-hall/"
+          "title": "Kiruna kommun. Kristallen – Kiruna stadshus och Norrbottens länskonstmuseum.",
+          "url": "https://kiruna.se/stadsomvandling/startsida/besokare/avslutade-projekt/kristallen---kiruna-stadshus-och-norrbottens-lanskonstmuseum.html"
         },
         {
-          "title": "Kiruna Municipality. kiruna.se, 2024.",
-          "url": "https://kiruna.se/en/move-kiruna/"
+          "title": "Kiruna kommun. Klocktornet.",
+          "url": "https://kiruna.se/konst-och-kulturhistoria/modalpuffar/konst/klocktornet.html"
         }
       ],
       "emoji": "🏛️"
@@ -484,9 +489,9 @@
     {
       "id": 105,
       "kind": "document",
-      "date": "2019-04",
+      "date": "2019",
       "title": "Town Hall demolition (64)",
-      "description": "After the new town hall was completed, the old building \"The Igloo\" was demolished. The Sami door handles and the clock tower were preserved — the tower relocated to the central square of New Kiruna.",
+      "description": "Kiruna’s old City Hall, known as Igloo, was demolished in 2019. Its clock tower had been dismantled in spring 2017 and now stands in the square beside Kristallen.",
       "category": "social",
       "era": "relocation",
       "featured": false,
@@ -502,7 +507,16 @@
       "stakeholders": [
         "LKAB"
       ],
-      "sources": []
+      "sources": [
+        {
+          "title": "Kiruna kommun. Vilka byggnader rivs?",
+          "url": "https://kiruna.se/faq/faq---stadsomvandling/stadsomvandling/stadsomvandling/vilka-byggnader-rivs.html"
+        },
+        {
+          "title": "Kiruna kommun. Dokumentation av rivningen av Kirunas gamla stadshus.",
+          "url": "https://kiruna.se/stadsomvandling/startsida/besokare/kirunas-gamla-stadsplan/dokumentation-av-rivningen-av-kirunas-gamla-stadshus.html"
+        }
+      ]
     },
     {
       "id": 106,
@@ -601,7 +615,7 @@
       "kind": "document",
       "date": "2020-11-26",
       "title": "Demolition documentation, Kiruna City Hall (76)",
-      "description": "162-page study by the Norrbotten Museum analyzing the city hall's materials before demolition in April 2019 — preserving knowledge of every structural detail.",
+      "description": "Norrbotten Museum documented the materials and architectural details of Kiruna’s old City Hall before its demolition in 2019. This report preserves a record of the building.",
       "category": "social",
       "era": "relocation",
       "featured": false,
@@ -617,7 +631,12 @@
       "stakeholders": [
         "Norrbotten Museum"
       ],
-      "sources": []
+      "sources": [
+        {
+          "title": "Kiruna kommun. Dokumentation av rivningen av Kirunas gamla stadshus.",
+          "url": "https://kiruna.se/stadsomvandling/startsida/besokare/kirunas-gamla-stadsplan/dokumentation-av-rivningen-av-kirunas-gamla-stadshus.html"
+        }
+      ]
     },
     {
       "id": 111,
@@ -786,7 +805,7 @@
       "kind": "document",
       "date": "2015",
       "title": "Construction of new city hall begins (48)",
-      "description": "Kiruna Town Hall was the first building rebuilt in the new town center in 2015. It remained isolated for some time due to a slowdown in mining activities.",
+      "description": "A groundbreaking ceremony for Kristallen took place in September 2014. Construction of Kiruna’s new City Hall began in 2015.",
       "category": "infra",
       "era": "relocation",
       "featured": false,
@@ -802,7 +821,16 @@
       "stakeholders": [
         "LKAB"
       ],
-      "sources": []
+      "sources": [
+        {
+          "title": "Kiruna kommun. Första spadtaget, 4 September 2014.",
+          "url": "https://kiruna.se/arkiv/pressportalen/pressinbjudningar/pressinbjudningar/2014-09-01-nu-tar-vi-forsta-spadtaget-for-kirunabornas-nya-vardagsrum.html"
+        },
+        {
+          "title": "LKAB. Nu är bygget i gång – det är kristallklart, 6 November 2015.",
+          "url": "https://lkab.com/nyheter/nu-ar-bygget-i-gang-det-ar-kristallklart/"
+        }
+      ]
     },
     {
       "id": 119,
@@ -872,6 +900,64 @@
         "LKAB"
       ],
       "sources": []
+    },
+    {
+      "id": 122,
+      "kind": "event",
+      "date": "1963-04",
+      "title": "Old City Hall Officially Inaugurated",
+      "description": "Kiruna’s old City Hall was ready for occupancy in early 1962. Delays in installing the clock tower postponed the formal inauguration until April 1963.",
+      "category": "urban",
+      "era": "growth",
+      "featured": false,
+      "latitude": 67.8527,
+      "longitude": 20.222444,
+      "location": "Old City Hall site (Gamla Stadshuset)",
+      "tags": [
+        "Architecture",
+        "Heritage",
+        "City Hall",
+        "Clock Tower"
+      ],
+      "stakeholders": [
+        "Kiruna Municipality",
+        "Artur von Schmalensee"
+      ],
+      "sources": [
+        {
+          "title": "Kiruna kommun. Dokumentation av rivningen av Kirunas gamla stadshus.",
+          "url": "https://kiruna.se/stadsomvandling/startsida/besokare/kirunas-gamla-stadsplan/dokumentation-av-rivningen-av-kirunas-gamla-stadshus.html"
+        }
+      ],
+      "emoji": "🏛️"
+    },
+    {
+      "id": 123,
+      "kind": "event",
+      "date": "2022-09-01",
+      "title": "New Kiruna City Centre Opens",
+      "description": "Kiruna inaugurated its new city centre on 1 September 2022, about three kilometres east of the old centre. Development continued after the opening.",
+      "category": "urban",
+      "era": "relocation",
+      "featured": false,
+      "latitude": 67.8491,
+      "longitude": 20.3031,
+      "location": "New Kiruna city centre",
+      "tags": [
+        "New City",
+        "Urban Planning",
+        "Relocation"
+      ],
+      "stakeholders": [
+        "Kiruna Municipality"
+      ],
+      "sources": [
+        {
+          "title": "Kiruna kommun. Var byggs den nya stadskärnan, och varför just där?",
+          "url": "https://kiruna.se/faq/faq---stadsomvandling/stadsomvandling/stadsomvandling/var-byggs-den-nya-stadskarnan-och-varfor-just-dar.html"
+        }
+      ],
+      "emoji": "🏙️"
     }
   ]
 }
