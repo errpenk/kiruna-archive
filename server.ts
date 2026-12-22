@@ -144,7 +144,7 @@ app.post("/api/weak-web-search", async (req, res) => {
 
 function answerResponse(result: Answer) {
   const {answer, sources, mode, used_ai, error_detail, web_search_unavailable} = result;
-  return {answer, sources, mode, used_ai, error_detail, web_search_unavailable: web_search_unavailable === true};
+  return {answer, sources, mode, used_ai, error_detail, offer_google: result.offer_google === true, web_search_unavailable: web_search_unavailable === true};
 }
 
 app.post("/api/archive-answer", async (req, res) => {
@@ -197,9 +197,10 @@ app.post("/api/chat", async (req, res) => {
 
     return res.json(answerResponse(result));
   } catch (error) {
-    console.error("AI request failed", ai.provider, Number((error as {status?: number})?.status) || "unavailable");
+    const status = Number((error as {status?: number})?.status);
+    console.error("AI request failed", ai.provider, status || "unavailable");
     const archiveHits = searchArchive(question, MAX_ARCHIVE_HITS);
-    return res.status(500).json({
+    return res.status(status === 429 ? 429 : 500).json({
       error: "The assistant could not complete the request.",
       answer: buildArchiveOnlyAnswer(
         question,

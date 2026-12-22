@@ -18,7 +18,7 @@ function metadata(source: ChatSource) {
   <div v-if="!turns.length && !hidePrompt" class="chat-empty">
     <div class="chat-empty-card">
       <div class="chat-empty-title">Ask anything</div>
-      <div v-if="page" class="chat-empty-copy">When AI is available, it uses your question, recent conversation and archive records to answer. Otherwise, you’ll see original excerpts. Open a source to locate the matching content, <span class="chat-lead-highlight">highlighted in yellow</span>, then return to the conversation.</div>
+      <div v-if="page" class="chat-empty-copy">AI uses your question, recent conversation and archive records. When enabled, web search can fill gaps. Google opens only if you choose it. Open an archive source to see the matching content <span class="chat-lead-highlight">highlighted in yellow</span>.</div>
       <div v-else class="chat-empty-copy">Use the floating dot on any page or type here. Questions and replies are temporary and disappear after refresh.</div>
     </div>
   </div>

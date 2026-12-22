@@ -65,7 +65,7 @@ function getSourceTargetKey(source: Source) {
 }
 
 function needsFreshWebContext(question: string) {
-  return /\b(latest|recent|current|today|now|newest|this year|updated)\b/i.test(
+  return /\b(latest|recent|current|today|tomorrow|now|newest|this year|updated|oggi|domani|adesso|attual[ei]|attualmente|ultim[ei]|ora)\b|最新|最近|现在|目前|今天|明天|今年|当前/i.test(
     question
   );
 }

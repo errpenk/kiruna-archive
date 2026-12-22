@@ -5,6 +5,7 @@ interface Prompt {
   instructions: string;
   input: string;
   tools?: Ark.ResponsesTool[];
+  requireSearch?: boolean;
 }
 
 const endpoints: Record<Provider, string> = {
@@ -58,18 +59,19 @@ export function configureAI(env: NodeJS.ProcessEnv) {
     ? ArkRuntimeClient.withApiKey(key, baseURL ? { baseURL } : {})
     : null;
 
-  async function request({ instructions, input, tools }: Prompt) {
+  async function request({ instructions, input, tools, requireSearch }: Prompt) {
     if (!enabled) throw new Error("AI is disabled");
+    const tool_choice = tools ? (requireSearch ? "required" : "auto") : undefined;
     if (client) {
       const body: Ark.ResponsesRequest = { model, instructions, input: [{ role: "user", content: [{ type: "input_text", text: input }] }] };
-      if (tools) Object.assign(body, { tools, tool_choice: "auto" });
+      if (tools) Object.assign(body, { tools, tool_choice });
       if (/\b(r1|reason|thinking)\b/i.test(model)) body.reasoning = { effort: "low" };
       return client.createResponses(body);
     }
 
     const responses = provider === "openai";
     const body = responses
-      ? { model, instructions, input, tools, store: false }
+      ? { model, instructions, input, tools, tool_choice, store: false }
       : { model, messages: [{ role: "system", content: instructions }, { role: "user", content: input }] };
     const response = await fetch(baseURL + (responses ? "/responses" : "/chat/completions"), {
       method: "POST",

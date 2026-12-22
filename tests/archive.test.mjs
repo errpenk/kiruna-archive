@@ -107,14 +107,34 @@ test("chat uses AI with archive links, falls back to local excerpts on failure a
   assert.equal(opened[0][2],'noopener,noreferrer');
 
   assert.equal(indexLoads,0);
+  const citation={kind:'web',title:'Schedule',url:'https://example.com/kiruna'};
+  for(const [mode,offer_google] of [['hybrid',false],['archive',true]]){
+    context.requestAssistantPayload=async()=>({response:{ok:true},payload:{
+      answer:'教堂曾因搬迁关闭。',used_ai:true,mode,offer_google,
+      sources:[source,...(mode==='hybrid'?[citation,{...citation,url:'javascript:alert(1)'}]:[])]
+    }});
+    await context.submitQuestion('基律纳教堂现在开放吗？');
+    const partial=context.state.turns.at(-1);
+    assert.match(partial.text,/^教堂曾因搬迁关闭。\n\n.*Google/);
+    assert.equal(partial.sources[0],source);
+    assert.equal(partial.sources.length,mode==='hybrid'?2:1);
+    if(mode==='hybrid') assert.equal(partial.sources[1],citation);
+    await context.submitQuestion('不用了');
+    assert.equal(opened.length,1);
+    assert.equal(context.state.turns.at(-3).sources[0],source);
+  }
   context.requestAssistantPayload=async()=>{throw new Error('API unavailable');};
   await context.submitQuestion('budget');
   assert.equal(indexLoads,1);
-  assert.equal(context.state.turns.at(-1).text,'The budget is 22.5B kr.');
+  assert.match(context.state.turns.at(-1).text,/AI is unavailable.*\n\nThe budget is 22.5B kr.\n\nSearch Google for/);
   assert.equal(context.state.turns.at(-1).sources[0].locator.sectionId,'home-stats');
   await context.submitQuestion('failed request');
   assert.match(context.state.turns.at(-1).text,/Search Google for/);
   assert.equal(context.state.turns.at(-1).actions[0].kind,'engine-search-choice');
+  context.requestAssistantPayload=async()=>({response:{ok:false,status:429}});
+  await context.submitQuestion('budget');
+  assert.match(context.state.turns.at(-1).text,/request limit[\s\S]*Search Google/);
+  assert.equal(opened.length,1);
 });
 
 test("a failed health check does not disable AI for later turns", async()=>{
@@ -494,6 +514,9 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
     assert.equal(aiResponse.status,200);
     assert.equal(ai.used_ai,true);
     assert.equal(ai.answer,'Mock AI fallback answer.');
+    assert.equal(ai.offer_google,true);
+    assert.equal(providerRequests.at(-1).body.tool_choice,'required');
+    assert.equal(providerRequests[0].body.tool_choice,'auto');
     assert.equal(providerRequests.length,5);
     assert.equal(providerRequests[0].path,'/api/v3/responses');
     assert.equal(providerRequests[0].body.model,'test-model');

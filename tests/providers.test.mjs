@@ -60,6 +60,7 @@ for (const provider of ["ark", "openai", "gemini", "deepseek", "ollama", "compat
   test(`chat via ${provider} keeps archive links and uses only its configured endpoint`, async t => {
     const calls = [];
     let failure = 0;
+    let partial = false;
     const upstream = createServer(async (req, res) => {
       let text = "";
       for await (const chunk of req) text += chunk;
@@ -68,6 +69,11 @@ for (const provider of ["ark", "openai", "gemini", "deepseek", "ollama", "compat
       if (failure) {
         res.end(JSON.stringify({ error: { message: "Unsupported web_search fixture-secret" } }));
         failure = 0;
+        return;
+      }
+      if (partial) {
+        partial = false;
+        res.end(JSON.stringify({output_text: "[ARCHIVE_GAP] The plan mentions relocation."}));
         return;
       }
       res.end(JSON.stringify(req.url.endsWith("/responses")
@@ -98,9 +104,9 @@ for (const provider of ["ark", "openai", "gemini", "deepseek", "ollama", "compat
     assert.equal(health?.provider, provider);
     assert.equal(health.aiEnabled, provider !== "disabled");
     assert.ok(!JSON.stringify(health).includes(base) && !JSON.stringify(health).includes("fixture-secret"));
-    const chat = () => fetch(url + "chat", {
+    const chat = (question="What is Vision 2099?") => fetch(url + "chat", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ question: "What is Vision 2099?", history: [{ role: "user", text: "Urban planning" }] })
+      body: JSON.stringify({ question, history: [{ role: "user", text: "Urban planning" }] })
     }).then(res => res.json());
     const result = await chat();
     assert.equal(result.sources[0].locator.docIdx, 4);
@@ -139,6 +145,24 @@ for (const provider of ["ark", "openai", "gemini", "deepseek", "ollama", "compat
       assert.equal(calls.length, 3);
       assert.equal(calls.at(-1).body.tools, undefined);
       assert.match(calls.at(-1).body.input, /No live search/);
+    }
+    if (provider === "openai" || provider === "ark") {
+      const start = calls.length;
+      partial = true;
+      const revised = await chat();
+      assert.equal(calls.length, start + 2);
+      assert.equal(calls.at(-1).body.tool_choice, "required");
+      assert.equal(revised.answer, "Test response.");
+      assert.equal(revised.offer_google, true);
+      assert.ok(revised.sources.some(s => s.locator) && revised.sources.some(s => s.kind === "web"));
+      for (const question of ["基律纳教堂现在开放吗？","La chiesa di Kiruna è aperta oggi?"]) {
+        partial = true;
+        const current = await chat(question);
+        assert.equal(current.offer_google, true);
+        assert.equal(calls.at(-1).body.tool_choice, "required");
+        assert.equal(current.answer, "The plan mentions relocation.");
+      }
+      assert.equal(calls.length, start + 4);
     }
     if (provider === "compatible") {
       failure = 401;

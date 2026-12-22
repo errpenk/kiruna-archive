@@ -299,8 +299,19 @@ interface ChatAnchor {
     return searchArchiveIndex(question,localArchiveIndex,MAX_SOURCE_CARDS).map(archiveSourceFromHit);
   }
 
-  function showArchiveFallback(question: string,turnId: string){
+  function showArchiveFallback(question: string,turnId: string,failure?: "limited"|"unavailable"){
     const sources=searchLocalArchive(question).filter(isLocatableArchiveSource);
+    if(failure){
+      const limited=failure==="limited";
+      const notice=localizeForQuestion(question,{
+        zh:limited?'AI 服务暂时受限，请稍后再试。':'AI 暂时不可用，请稍后再试。',
+        it:limited?'Limite di richieste AI raggiunto. Riprova più tardi.':'AI non disponibile. Riprova più tardi.',
+        en:limited?'The AI service has reached its request limit. Please try again later.':'AI is unavailable. Please try again later.'
+      });
+      const excerpt=sources[0]?.snippet;
+      offerEngineSearch(question,turnId,excerpt?notice+'\n\n'+excerpt:notice,sources);
+      return;
+    }
     if(!sources.length){
       offerEngineSearch(question,turnId);
       return;
@@ -327,12 +338,12 @@ interface ChatAnchor {
     return url.href;
   }
 
-  function offerEngineSearch(question: string,turnId: string,answer=''){
+  function offerEngineSearch(question: string,turnId: string,answer='',sources: ChatSource[]=[]){
     const query=getExternalSearchQuery(question);
     const prompt=localizeForQuestion(question,{
-      zh:'是否在新标签页用 Google 搜索“'+query+'”？同意后才会将这些关键词发送给 Google。可点击下方按钮，或输入“是”或“否”。',
-      it:'Vuoi cercare "'+query+'" su Google in una nuova scheda? Le parole saranno inviate a Google solo se accetti. Scegli qui sotto o scrivi Sì / No.',
-      en:'Search Google for "'+query+'" in a new tab? These keywords will be sent to Google only if you agree. Choose below or type Yes / No.'
+      zh:'要在新标签页用 Google 搜索“'+query+'”吗？也可以输入“是”或“否”。',
+      it:'Vuoi cercare "'+query+'" su Google in una nuova scheda? Scegli qui sotto o scrivi Sì / No.',
+      en:'Search Google for "'+query+'" in a new tab? Choose below or type Yes / No.'
     });
     const lead=String(answer||'').trim()||localizeForQuestion(question,{
       zh:'暂时无法提供可靠回答。',
@@ -343,7 +354,7 @@ interface ChatAnchor {
     updateTurn(turnId,{
       pending:false,
       text:lead+'\n\n'+prompt,
-      sources:[],
+      sources,
       actions:[
         {kind:'engine-search-choice',value:localizeForQuestion(question,{zh:'是',it:'Sì',en:'Yes'}),style:'primary',external:true,label:localizeForQuestion(question,{zh:'是，使用 Google 搜索',it:'Sì, cerca su Google',en:'Yes, search Google'})},
         {kind:'engine-search-choice',value:localizeForQuestion(question,{zh:'否',en:'No'}),label:localizeForQuestion(question,{zh:'不用了',it:'No, grazie',en:'No, thanks'})}
@@ -362,6 +373,14 @@ interface ChatAnchor {
       it:'Va bene, nessuna ricerca esterna. Prova un altro termine o anno nell\'archivio.',
       en:'Okay, no external search. Try another keyword or year in the archive.'
     });
+  }
+
+  function isWebCitation(source: ChatSource){
+    if(source.kind!=='web'||!source.url) return false;
+    try{
+      const url=new URL(source.url);
+      return (url.protocol==='https:'||url.protocol==='http:')&&!url.username&&!url.password;
+    }catch{return false;}
   }
 
   function sourceIsExternalResource(source: ChatSource){
@@ -1519,17 +1538,22 @@ interface ChatAnchor {
         });
         return;
       }
+      let failure: "limited"|"unavailable"|undefined;
       if(!window.KirunaSessionEntries?.length && await hasLiveChatApi()){
         const result=await requestAssistantPayload(CHAT_API_ENDPOINT,{question,history}).catch(():null=>null);
         const payload=result?.payload;
         if(result?.response.ok&&hasAiAnswerPayload(payload)){
-          const sources=trimSourcesForTurn(payload.sources??[],MAX_SOURCE_CARDS).filter(isLocatableArchiveSource);
-          if(sources.length){
+          const sources=trimSourcesForTurn(payload.sources??[],MAX_SOURCE_CARDS)
+            .filter(source=>isLocatableArchiveSource(source)||isWebCitation(source));
+          if(!payload.offer_google && payload.mode!=='hybrid' && sources.some(isLocatableArchiveSource)){
             updateTurn(pendingTurn.id,{pending:false,text:payload.answer,sources});
           }else{
-            offerEngineSearch(question,pendingTurn.id,payload.answer);
+            offerEngineSearch(question,pendingTurn.id,payload.answer,sources);
           }
           return;
+        }
+        if(!result?.response.ok || payload?.web_search_unavailable || payload?.offer_google){
+          failure=result?.response.status===429?"limited":"unavailable";
         }
       }
       try {
@@ -1542,7 +1566,7 @@ interface ChatAnchor {
         })});
         return;
       }
-      showArchiveFallback(question,pendingTurn.id);
+      showArchiveFallback(question,pendingTurn.id,failure);
     }finally{
       state.requestInFlight=false;
       stopLoadingTimer();

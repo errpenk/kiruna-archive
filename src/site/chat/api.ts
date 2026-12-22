@@ -5,6 +5,8 @@ interface AssistantPayload {
   sources?: ChatSource[];
   used_ai?: boolean;
   mode?: string;
+  offer_google?: boolean;
+  web_search_unavailable?: boolean;
 }
 
 // #region requests
