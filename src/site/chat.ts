@@ -404,7 +404,7 @@ interface ChatAnchor {
 
   function trimSourcesForTurn(sources: ChatSource[],limit: number){
     return Array.isArray(sources)
-      ? uniqueBy(sources.filter(Boolean),source=>source.url||getArchiveSourceTargetKey(source)).slice(0,Number(limit)||MAX_SOURCE_CARDS)
+      ? uniqueBy(sources.filter(Boolean),source=>source.url||getArchiveSourceTargetKey(source)).slice(0,limit)
       : [];
   }
 
@@ -1547,8 +1547,12 @@ interface ChatAnchor {
           // Search temporary records in this tab only, never add them to the model prompt.
           const local=imports?.length ? searchArchiveIndex(question,createArchiveIndex(imports),2)
             .map(hit=>({...archiveSourceFromHit(hit),domain:'Workplace'})) : [];
-          const sources=trimSourcesForTurn([...local,...(payload.sources??[])],MAX_SOURCE_CARDS)
-            .filter(source=>isLocatableArchiveSource(source)||isWebCitation(source));
+          const references=payload.sources??[];
+          const web=references.filter(isWebCitation).slice(0,MAX_SOURCE_CARDS-local.length);
+          const sources=[
+            ...trimSourcesForTurn([...local,...references.filter(isLocatableArchiveSource)],MAX_SOURCE_CARDS-web.length),
+            ...web
+          ];
           if(sources.some(source=>source.locator?.imported&&source.domain==='Workplace')){
             payload.answer+='\n\n'+localizeForQuestion(question,{
               zh:'下方还列出了匹配的 Workplace 记录，仅供本地查阅。',

@@ -446,9 +446,13 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
     for await(const chunk of req) body+=chunk;
     providerRequests.push({path:req.url,body:JSON.parse(body)});
     res.writeHead(200,{'content-type':'application/json'});
+    const survey=body.includes('Distinguish the original survey');
     res.end(JSON.stringify({output:[{type:'message',role:'assistant',content:[{
-      type:'output_text',text:'Mock AI fallback answer.',
-      annotations:[{type:'url_citation',url:'https://example.com/kiruna',title:'Kiruna source'}]
+      type:'output_text',text:survey?'Update (https://source.example/report).':'Mock AI fallback answer.',
+      annotations:[
+        ...Array.from({length:7},(_,i)=>({type:'url_citation',url:'https://example.com/kiruna'+i,title:'Candidate'})),
+        {type:'url_citation',url:'https://source.example/report',title:'Cited report'}
+      ]
     }]}]}));
   });
   provider.listen(0,'127.0.0.1');
@@ -611,11 +615,14 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
       method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question,...extra})
     }).then(res=>res.json());
     const [first,second]=residentQuestions;
-    const initial=await chat(first);
+    const [initial,concurrent]=await Promise.all([chat(first),chat(second)]);
+    assert.deepEqual(initial,concurrent);
     assert.equal(initial.mode,'hybrid');
     assert.equal(initial.offer_google,true);
     assert.equal(initial.sources[0].locator.docIdx,15);
     assert.equal(initial.sources.at(-1).kind,'web');
+    assert.equal(initial.sources.find(source=>source.kind==='web').url,'https://source.example/report');
+    assert.equal(initial.answer,'Update (source.example).');
     const req=providerRequests.at(-1).body;
     assert.equal(req.tool_choice,'required');
     assert.match(req.input[0].content[0].text,/community priorities.*social cohesion/);

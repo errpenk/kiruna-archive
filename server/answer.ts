@@ -155,7 +155,7 @@ function extractResponseText(response: ModelResponse) {
   return dedupeAnswerText(preferred.join("\n\n"));
 }
 
-function extractWebSources(response: ModelResponse) {
+function extractWebSources(response: ModelResponse, answer: string) {
   const sources = [];
 
   for (const item of response.output || []) {
@@ -193,7 +193,16 @@ function extractWebSources(response: ModelResponse) {
     }
   }
 
-  return uniqueBy(sources, (source) => source.url).slice(0, MAX_SOURCE_CARDS);
+  // Providers also return unused search candidates. Rank cited URLs before applying the card limit.
+  const text = answer.toLowerCase();
+  function priority(source: Source) {
+    if (answer.includes(source.url)) return 3;
+    if (text.includes(safeDomain(source.url))) return 2;
+    if (source.domain.length >= 4 && text.includes(source.domain.toLowerCase())) return 1;
+    return 0;
+  }
+  return uniqueBy(sources, (source) => source.url)
+    .sort((a,b) => priority(b) - priority(a)).slice(0, MAX_SOURCE_CARDS);
 }
 
 const archiveGap = "[ARCHIVE_GAP]";
@@ -318,14 +327,19 @@ async function generateAnswer(question: string, history: Turn[], archiveHits: En
     throw new Error(response.error.message);
   }
 
-  const webSources = webEnabled && !webSearchUnavailable ? extractWebSources(response) : [];
   const text = extractResponseText(response);
+  const webSources = webEnabled && !webSearchUnavailable ? extractWebSources(response, text) : [];
   const gap = text.includes(archiveGap) || !text;
   const archiveSources = archiveHits.map(toArchiveSource);
   const sources = uniqueBy([...archiveSources, ...webSources], (source) => getSourceTargetKey(source))
     .slice(0, MAX_SOURCE_CARDS);
 
-  const answerText = text.replaceAll(archiveGap, "").trim();
+  let answerText = text.replaceAll(archiveGap, "").trim();
+  for (const source of sources) {
+    if (source.kind === "web") {
+      answerText = answerText.replaceAll(`(${source.url})`, `(${safeDomain(source.url)})`);
+    }
+  }
 
   return {
     answer: answerText || buildArchiveOnlyAnswer(question, archiveHits),

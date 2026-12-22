@@ -58,7 +58,23 @@ function prepare(snapshot: typeof base) {
   };
 }
 // Only reuse successful standalone public lookups, never conversations or imported records.
-const recentAnswers = new Map<string, {expires: number; result: Answer}>();
+const recentAnswers = new Map<string, {expires: number; result: Promise<Answer>}>();
+
+async function reuseAnswer(key: string, generate: () => Promise<Answer>) {
+  const cached = recentAnswers.get(key);
+  if (cached && cached.expires > Date.now()) return cached.result;
+  if (recentAnswers.size >= 128) recentAnswers.delete(recentAnswers.keys().next().value!);
+  const entry = {expires: Date.now() + 15 * 60_000, result: generate()};
+  recentAnswers.set(key, entry);
+  let keep = false;
+  try {
+    const reply = await entry.result;
+    keep = reply.used_ai && reply.mode === "hybrid" && !reply.web_search_unavailable;
+    return reply;
+  } finally {
+    if (!keep && recentAnswers.get(key) === entry) recentAnswers.delete(key);
+  }
+}
 const app = express();
 // Keep old page bookmarks working without redirecting health checks, assets or API traffic.
 app.get('*', (req, res, next) => {
@@ -211,13 +227,9 @@ app.post("/api/chat", async (req, res) => {
     const reuse = standalone && webSearch && !needsFreshWebContext(question) &&
       modelHits.length > 0 && !archiveHits.some(hit => hit.imported);
     const digest = reuse ? createHash("sha256").update(JSON.stringify([key, modelHits.map(hit => hit.sectionId)])).digest("hex") : "";
-    const cached = reuse && recentAnswers.get(digest);
-    if (cached && cached.expires > Date.now()) return res.json(answerResponse(cached.result));
-    const result = await generateAnswer(question, reuse ? [] : history, modelHits, webSearch);
-    if (reuse && result.used_ai && result.mode === "hybrid" && !result.web_search_unavailable) {
-      if (recentAnswers.size >= 128) recentAnswers.delete(recentAnswers.keys().next().value!);
-      recentAnswers.set(digest, {expires: Date.now() + 15 * 60_000, result});
-    }
+    const result = reuse
+      ? await reuseAnswer(digest, () => generateAnswer(question, [], modelHits, webSearch))
+      : await generateAnswer(question, history, modelHits, webSearch);
     if (modelHits.length !== archiveHits.length) {
       const imports = archiveHits.filter(hit => hit.imported).map(hit => ({...toArchiveSource(hit), domain:"Workplace"}));
       result.sources = [...imports, ...result.sources].slice(0, MAX_SOURCE_CARDS);
