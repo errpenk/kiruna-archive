@@ -2,7 +2,7 @@ import { section, discourseController } from './view-source.mjs';
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import net from "node:net";
-import { createServer } from "node:http";
+import { createServer, get as httpGet } from "node:http";
 import { once } from "node:events";
 import { test } from "node:test";
 import { readFile, mkdtemp, rm } from "node:fs/promises";
@@ -325,6 +325,7 @@ test("Netlify builds support both static-only chat and the optional API proxy", 
       assert.equal(rules.includes('/api/*'), Boolean(origin));
       assert.equal(rules.includes('/workspace'), Boolean(origin));
       if (origin) {
+        assert.ok(rules.startsWith('https://kirunaarchive.netlify.app/*  https://kirunas.space/:splat  301!'));
         assert.ok(rules.includes(origin + '/api/:splat'));
         assert.ok(rules.includes(origin + '/workplace'));
       }
@@ -416,6 +417,20 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
     assert.equal(health.database,"sqlite");
     const origin = `http://127.0.0.1:${port}`;
     assert.match(await (await fetch(origin + '/')).text(), /href="\/workplace"/);
+    const getAtHost = (host, path) => new Promise((resolve,reject) => {
+      httpGet(origin + path, {headers:{host}}, response => {
+        response.resume();
+        resolve([response.statusCode, response.headers.location]);
+      }).on('error',reject);
+    });
+    const oldHost = 'kirunaarchivechatbot-production.up.railway.app';
+    for (const path of ['/', '/workplace', '/chat', '/map/event/42?details=1', '/time/outside/overview?year=2004&event=4']) {
+      assert.deepEqual(await getAtHost(oldHost,path), [308,'https://kirunas.space'+path]);
+      assert.deepEqual(await getAtHost('kirunas.space',path), [200,undefined]);
+    }
+    for (const path of ['/api/health','/api/workspace/status','/js/generated/workspace.js']) {
+      assert.deepEqual(await getAtHost(oldHost,path), [200,undefined]);
+    }
     const bookmarked = await fetch(origin + '/index.html');
     assert.equal(bookmarked.url, origin + '/');
     assert.match(await bookmarked.text(), /href="\/workplace"/);

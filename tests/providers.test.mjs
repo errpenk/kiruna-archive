@@ -50,6 +50,20 @@ test("browser recognizes keyless AI and honors explicit disabled mode", async ()
   }
 });
 
+test("Ark search can take longer than the old 30 second timeout", async () => {
+  const timers = [];
+  const context = {
+    URL, AbortController, setTimeout: (_,ms) => timers.push(ms), clearTimeout() {},
+    navigator: { onLine: true }, document: { baseURI: "https://kirunas.space/" },
+    window: { location: new URL("https://kirunas.space/chat") },
+    fetch: async () => Response.json({ provider: "ark", aiEnabled: true })
+  };
+  vm.runInNewContext(await section('chat/api','requests'),context);
+  assert.equal(await context.hasLiveChatApi(), true);
+  await context.requestAssistantPayload('/api/chat',{question:'Kiruna'});
+  assert.deepEqual(timers,[4000,90000]);
+});
+
 async function listen(server) {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");

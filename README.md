@@ -2,7 +2,7 @@
 
 Explore the relocation of Kiruna, Sweden, through maps, timelines, photographs and public discussions. Search the archive, follow a record back to its source or analyze a spreadsheet in Workplace. Chat supports [optional AI providers](docs/AI.md).
 
-[Open the archive](https://kirunaarchivechatbot-production.up.railway.app/) · [Workplace](https://kirunaarchivechatbot-production.up.railway.app/workplace) · [GitHub Pages](https://errpenk.github.io/kiruna-archive/)
+[Open the archive](https://kirunas.space/) · [Workplace](https://kirunas.space/workplace) · [GitHub Pages](https://errpenk.github.io/kiruna-archive/)
 
 ## Workplace
 
@@ -116,7 +116,7 @@ See [URL conventions](docs/URLS.md) for canonical paths, stable IDs, base paths,
 
 ### GitHub Pages
 
-Push reviewed source changes, then run **Publish GitHub Pages** from GitHub Actions. The workflow installs locked dependencies, runs tests, and builds `dist/` with direct-entry pages for supported routes. Generated assets do not need to be committed. Set the repository variable `WORKSPACE_ORIGIN` to the HTTPS origin of a running workspace server to include the Workplace link. This repository points to Railway. Leave it unset for a standalone archive.
+Push reviewed source changes, then run **Publish GitHub Pages** from GitHub Actions. The workflow installs locked dependencies, runs tests, and builds `dist/` with direct-entry pages for supported routes. Generated assets do not need to be committed. Set the repository variable `WORKSPACE_ORIGIN` to the HTTPS origin of a running workspace server to include the Workplace link. This repository uses `https://kirunas.space`. Leave it unset for a standalone archive.
 
 ### Netlify
 

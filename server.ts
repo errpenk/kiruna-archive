@@ -55,6 +55,15 @@ function prepare(snapshot: typeof base) {
   };
 }
 const app = express();
+// Keep old page bookmarks working without redirecting health checks, assets or API traffic.
+app.get('*', (req, res, next) => {
+  if (req.hostname !== 'kirunaarchivechatbot-production.up.railway.app' || !req.originalUrl.startsWith('/')) return next();
+  if (['/workplace', '/workspace', '/index.html'].includes(req.path.replace(/\/$/, '')) ||
+      routes.isKnown(new URL(req.originalUrl, 'http://archive.local'))) {
+    return res.redirect(308, 'https://kirunas.space' + req.originalUrl);
+  }
+  next();
+});
 const imports = workspaceEnabled && allowImports ? new Imports(store.db,base) : undefined;
 prepare(imports?.snapshot() ?? base)();
 if (imports) {

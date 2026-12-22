@@ -1,3 +1,4 @@
+https://kirunaarchive.netlify.app/*  https://kirunas.space/:splat  301!
 /workspace  __RAILWAY_API_ORIGIN__/workplace  302
 /workplace  __RAILWAY_API_ORIGIN__/workplace  302
 /api/*  __RAILWAY_API_ORIGIN__/api/:splat  200

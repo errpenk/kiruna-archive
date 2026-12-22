@@ -26,6 +26,8 @@ async function hasLiveChatApi(){
     const response=await fetch(new URL('api/health',document.baseURI).pathname,{signal:controller.signal,cache:'no-store'});
     const health: {aiEnabled?:boolean; hasArkKey?:boolean; hasArkModel?:boolean; provider?:string} | null = response.ok?await response.json():null;
     liveChatApiAvailable=health?.aiEnabled ?? (health?.hasArkKey===true && health?.hasArkModel===true);
+    // Ark can run a second search to fill gaps in the first answer.
+    if(health?.provider==='ark') chatTimeoutMs=90000;
     if(health?.provider==='ollama') chatTimeoutMs=120000;
     return liveChatApiAvailable;
   }catch(e){return false;}
