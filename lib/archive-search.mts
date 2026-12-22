@@ -23,6 +23,7 @@ const ITALIAN_ALIASES = {
   chiesa:'church', miniera:'mining', miniere:'mining', patrimonio:'heritage',
   risposte:'reply', commenti:'reply', sentimento:'sentiment', dati:'data',
   traduzioni:'translation', tradotti:'translation', tradotte:'translation',
+  residenti:'resident', cittadini:'resident', sondaggio:'survey', indagine:'survey', risultati:'result',
   popolazione:'resident', abitanti:'resident', bilancio:'budget', costo:'cost', costa:'cost'
 };
 const ALIASES: Record<string,string> = {
@@ -33,7 +34,7 @@ const ALIASES: Record<string,string> = {
   replies:'reply', replys:'reply', posts:'post', keywords:'keyword',
   translated:'translation', translations:'translation', scoring:'scored',
   mines:'mining', mine:'mining', move:'relocation', relocation:'relocation', relocated:'relocation', moving:'relocation', moved:'relocation',
-  residents:'resident', buildings:'building', likes:'like', years:'year',
+  surveys:'survey', results:'result', inhabitants:'resident', residents:'resident', buildings:'building', likes:'like', years:'year',
   ...ITALIAN_ALIASES
 };
 
@@ -59,7 +60,7 @@ const TOPICS: [RegExp,string][] = [
   [/萨米|薩米|原住民/g, 'sami'], [/遗产|遺產/g, 'heritage'],
   [/地面沉降|沉降|塌陷/g, 'subsidence'], [/变形|變形/g, 'deformation'],
   [/旅游|旅遊/g, 'tourism'], [/航天|太空/g, 'space'], [/罢工|罷工/g, 'strike'],
-  [/人口|居民/g, 'resident'], [/预算|預算/g, 'budget'], [/成本|费用|費用/g, 'cost'],
+  [/调查|調查|问卷|問卷/g, 'survey'], [/结果|結果/g, 'result'], [/人口|居民|市民/g, 'resident'], [/预算|預算/g, 'budget'], [/成本|费用|費用/g, 'cost'],
   [/评论|評論|回复|回覆/g, 'reply'], [/帖子|贴文|貼文/g, 'post'],
   [/情绪|情緒|情感/g, 'sentiment'], [/负面|負面|消极/g, 'negative'],
   [/正面|积极|積極/g, 'positive'], [/中性|中立/g, 'neutral'],
@@ -88,6 +89,13 @@ export function createArchiveIndex(entries: Entry[]) {
   }));
 }
 
+// Distinguish public attitudes from counts, schedules and the mechanics of moving.
+export function asksResidentViews(question: string) {
+  const tokens = tokenize(question);
+  return tokens.includes("resident") &&
+    /\b(vedono|pensano|opinioni?|percepiscono|sentono|reazioni|views?|feel|think|perceive|opinions?|attitudes?|perceptions?|react|support)\b|看法|看待|怎么看|怎麼看|感受|态度|態度|支持|反应|反應/i.test(question);
+}
+
 export function searchArchiveIndex(question: string, index: Chunk[], limit = 6, options: {allowFallback?: boolean} = {}) {
   const years = extractQuestionYears(question);
   const tokens = [...new Set(tokenize(question))].filter(token => !/^\d{4}$/.test(token));
@@ -107,6 +115,8 @@ export function searchArchiveIndex(question: string, index: Chunk[], limit = 6, 
   const platforms = ['reddit', 'twitter'].filter(token => query.includes(token));
   const recordTypes = ['post', 'reply'].filter(token => query.includes(token));
   const discourseIntent = query.some(token => ['reddit','twitter','reply','post','sentiment','keyword','data','discourse','subreddit','vader','translation'].includes(token));
+  const residentViews = !discourseIntent && asksResidentViews(question) && (query.includes('relocation') || query.includes('survey') || tokens.includes('kiruna'));
+  const wantsSurvey = !discourseIntent && (residentViews || query.includes('survey'));
   const wantsCount = /how many|number of|多少|数量|數量|quanti|quante/i.test(question);
   const wantsDate = /\b(when|date|quando|data in cui)\b|什么时候|何时|哪年|哪天|几月|日期/i.test(question);
   // A budget is context for cost questions, but is not evidence of final spending.
@@ -121,13 +131,25 @@ export function searchArchiveIndex(question: string, index: Chunk[], limit = 6, 
     }
     const matched = query.filter(token => entry.headingTokens.has(token) || entry.bodyTokens.has(token) ||
       (asksRelocationCost && token === 'cost' && entry.bodyTokens.has('budget')));
+    // A survey report may describe community priorities without repeating "residents" or "relocation".
+    const survey = wantsSurvey && (entry.headingTokens.has('survey') || entry.bodyTokens.has('survey'));
+    const findings = survey && /\b(compilation|results?|findings|priorities|identified|responses)\b/i.test(entry.heading+' '+entry.text);
+    const communitySurvey = survey && /\b(residents?|citizens?|public|community|inhabitants?)\b/i.test(entry.text);
+    const related = residentViews ? communitySurvey : survey && (query.includes('result') || query.length===1);
     const minimum = options.allowFallback ? 1 : Math.min(2, query.length);
-    if (matched.length < minimum || (query.length && matched.length / query.length < .5)) return null;
+    if (!related && (matched.length < minimum || (query.length && matched.length / query.length < .5))) return null;
     let score = years.length ? 18 : 0;
     for (const token of matched) {
       score += (entry.headingTokens.has(token) ? 6 : 3) * weights.get(token)!;
     }
     if (query.length && matched.length === query.length) score += 12;
+    if (related) {
+      // Use the survey's role, not the incidental wording of the question, to order these records.
+      if (residentViews) score = years.length ? 18 : 0;
+      score += 40;
+      if (findings && !wantsDate) score += 30;
+      if (entry.headingTokens.has('survey') && findings) score += 15;
+    }
     if (!specific.length && !years.length && entry.sectionId === 'home-hero') score += 24;
     if (entry.heading.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === tokenize(question).join(' ')) score += 20;
     if (years.includes(Number(entry.year))) score += 12;

@@ -164,9 +164,8 @@ for (const provider of ["ark", "openai", "gemini", "deepseek", "ollama", "compat
     }
     if (provider === "openai" || provider === "ark") {
       const start = calls.length;
-      partial = true;
       const revised = await chat();
-      assert.equal(calls.length, start + 2);
+      assert.equal(calls.length, start + 1);
       assert.equal(calls.at(-1).body.tool_choice, "required");
       assert.equal(revised.answer, "Test response.");
       assert.equal(revised.offer_google, true);
@@ -178,7 +177,7 @@ for (const provider of ["ark", "openai", "gemini", "deepseek", "ollama", "compat
         assert.equal(calls.at(-1).body.tool_choice, "required");
         assert.equal(current.answer, "The plan mentions relocation.");
       }
-      assert.equal(calls.length, start + 4);
+      assert.equal(calls.length, start + 3);
     }
     if (provider === "compatible") {
       failure = 401;

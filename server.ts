@@ -1,9 +1,10 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { ArchiveStore } from "./server/database.js";
 import { Imports } from "./server/imports.js";
 import { workspace } from "./server/workspace.js";
-import type { Source } from "./lib/archive-search.mjs";
+import { asksResidentViews, type Source } from "./lib/archive-search.mjs";
 import { renderArchive } from "./lib/archive-data.mjs";
 import { routeState, withWorkspace } from "./lib/route-state.mjs";
 import express from "express";
@@ -12,7 +13,7 @@ import { ensurePreview } from "./lib/previews.mjs";
 import {
   PUBLIC_DIR, TIMELINE_FILE, PORT, ai, MAX_ARCHIVE_HITS, MAX_SOURCE_CARDS
 } from "./server/config.js";
-import { normalizeWhitespace, uniqueBy, getSourceTargetKey } from "./server/shared.js";
+import { needsFreshWebContext, normalizeWhitespace, uniqueBy, getSourceTargetKey } from "./server/shared.js";
 import { searchWeakWeb } from "./server/web.js";
 import {
   buildChunks, renderArchiveScripts, setArchiveChunks, archiveChunkCount, searchArchive,
@@ -53,8 +54,11 @@ function prepare(snapshot: typeof base) {
     legacyScript = legacy;
     searchScript = search;
     setArchiveChunks(chunks);
+    recentAnswers.clear();
   };
 }
+// Only reuse successful standalone public lookups, never conversations or imported records.
+const recentAnswers = new Map<string, {expires: number; result: Answer}>();
 const app = express();
 // Keep old page bookmarks working without redirecting health checks, assets or API traffic.
 app.get('*', (req, res, next) => {
@@ -184,6 +188,14 @@ app.post("/api/archive-answer", async (req, res) => {
   }
 });
 
+function questionKey(question: string) {
+  const text = normalizeWhitespace(question).replace(/[?？]+$/, "").trim();
+  if (asksResidentViews(text) && /\bKiruna\b/i.test(text)) {
+    return text.replace(/\b(?:questo trasferimento|il trasferimento della città)$/iu, "il trasferimento della città");
+  }
+  return text;
+}
+
 app.post("/api/chat", async (req, res) => {
   const question = normalizeWhitespace(req.body?.question || "");
   const history = Array.isArray(req.body?.history) ? req.body.history : [];
@@ -192,7 +204,20 @@ app.post("/api/chat", async (req, res) => {
     const archiveHits = searchArchive(question, MAX_ARCHIVE_HITS);
     // Keep self-hosted imports out of external model prompts. They remain navigable locally.
     const modelHits = ai.provider === "ollama" ? archiveHits : archiveHits.filter(hit => !hit.imported);
-    const result = await generateAnswer(question, history, modelHits, req.body.webSearch === true);
+    const webSearch = req.body.webSearch !== false && ai.webSearch;
+    const key = questionKey(question);
+    const standalone = !history.length || (history[0]?.role === "user" &&
+      history.every((turn: {role:string; text:string}) => turn.role !== "user" || questionKey(turn.text) === key));
+    const reuse = standalone && webSearch && !needsFreshWebContext(question) &&
+      modelHits.length > 0 && !archiveHits.some(hit => hit.imported);
+    const digest = reuse ? createHash("sha256").update(JSON.stringify([key, modelHits.map(hit => hit.sectionId)])).digest("hex") : "";
+    const cached = reuse && recentAnswers.get(digest);
+    if (cached && cached.expires > Date.now()) return res.json(answerResponse(cached.result));
+    const result = await generateAnswer(question, reuse ? [] : history, modelHits, webSearch);
+    if (reuse && result.used_ai && result.mode === "hybrid" && !result.web_search_unavailable) {
+      if (recentAnswers.size >= 128) recentAnswers.delete(recentAnswers.keys().next().value!);
+      recentAnswers.set(digest, {expires: Date.now() + 15 * 60_000, result});
+    }
     if (modelHits.length !== archiveHits.length) {
       const imports = archiveHits.filter(hit => hit.imported).map(hit => ({...toArchiveSource(hit), domain:"Workplace"}));
       result.sources = [...imports, ...result.sources].slice(0, MAX_SOURCE_CARDS);

@@ -261,6 +261,27 @@ test("external engine search opens only after consent and keeps the original que
   }
 });
 
+const residentQuestions = [
+  'Come vedono gli abitanti di Kiruna questo trasferimento?',
+  'Come vedono gli abitanti di Kiruna il trasferimento della città?',
+  'What do Kiruna residents think of the relocation?',
+  '基律纳居民怎么看城市搬迁？'
+];
+
+test("questions about residents' views retrieve survey findings before relocation milestones", async()=>{
+  const index = await loadArchiveChunks();
+  for (const q of residentQuestions) {
+    const hits=searchArchiveIndex(q,index,4);
+    assert.deepEqual(hits.slice(0,3).map(hit=>hit.sectionId),['outside-doc-15','inside-event-100','outside-doc-12'],q);
+    assert.match(hits[0].text,/proximity, identity and social cohesion/);
+    assert.match(hits[1].text,/Church.*Town Hall/);
+  }
+  for(const q of ['2008年居民调查结果','Risultati del sondaggio del 2008','Results of the 2008 survey']){
+    assert.deepEqual(searchArchiveIndex(q,index).map(hit=>hit.year),[2008,2008],q);
+  }
+  assert.ok(!searchArchiveIndex('How many residents will relocate?',index).some(hit=>hit.docIdx===15));
+});
+
 test("static chat indexes every shared record and retrieves page statistics and chart values without an API", async () => {
   const context = {window: {}};
   for (const file of ['generated/data.js', 'generated/archive-index.js']) {
@@ -283,7 +304,7 @@ test("static chat indexes every shared record and retrieves page statistics and 
     assert.equal(hit?.sectionId, 'digital-discourse-target', question);
     assert.match(hit.text, /machine translations into English/);
   }
-  for (const question of ['What is Vision 2099?', '搬迁预算是多少？', 'How many negative Reddit replies are there?']) {
+  for (const question of [...residentQuestions, 'What is Vision 2099?', '搬迁预算是多少？', 'How many negative Reddit replies are there?']) {
     assert.deepEqual(
       Array.from(searchArchiveIndex(question, index), hit => hit.sectionId),
       searchArchiveIndex(question, serverIndex).map(hit => hit.sectionId)
@@ -434,7 +455,7 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
   await once(provider,'listening');
   const server = spawn(process.execPath, ["server.js"], {
     cwd: new URL("..", import.meta.url),
-    env: { ...process.env, ARCHIVE_DB: ":memory:", WORKSPACE_ENABLED: "true", RESEARCH_URL: "", AI_PROVIDER: "", PORT: String(port), ARK_API_KEY: "test-key", ARK_MODEL: "test-model", ARK_ENDPOINT_ID: "", ARK_BASE_URL:`http://127.0.0.1:${provider.address().port}/api/v3` },
+    env: { ...process.env, ARCHIVE_DB: ":memory:", WORKSPACE_ENABLED: "true", RESEARCH_URL: "", AI_PROVIDER: "", PORT: String(port), AI_WEB_SEARCH:"true", ARK_API_KEY: "test-key", ARK_MODEL: "test-model", ARK_ENDPOINT_ID: "", ARK_BASE_URL:`http://127.0.0.1:${provider.address().port}/api/v3` },
     stdio: "ignore"
   });
 
@@ -568,9 +589,9 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
     assert.equal(ai.used_ai,true);
     assert.equal(ai.answer,'Mock AI fallback answer.');
     assert.equal(ai.offer_google,true);
-    assert.equal(providerRequests.at(-1).body.tools,undefined);
-    assert.equal(providerRequests[0].body.tools,undefined);
-    assert.equal(result.offer_google,false);
+    assert.equal(providerRequests.at(-1).body.tool_choice,'required');
+    assert.equal(providerRequests[0].body.tools[0].type,'web_search');
+    assert.equal(result.offer_google,true);
     const opinion=await fetch(`http://127.0.0.1:${port}/api/chat`,{
       method:'POST',headers:{'content-type':'application/json'},
       body:JSON.stringify({question:'Cosa ne pensi di Kiruna?'})
@@ -582,10 +603,35 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
     assert.match(prompt,/Related archive background[\s\S]*A City in Motion/);
     assert.match(prompt,/What is your impression of Kiruna/);
     assert.match(prompt,/Never claim that the archive lacks/);
-    assert.match(prompt,/No live search/);
+    assert.match(prompt,/Check the web/);
     assert.equal(providerRequests.length,6);
     assert.equal(providerRequests[0].path,'/api/v3/responses');
     assert.equal(providerRequests[0].body.model,'test-model');
+    const chat=(question,extra={})=>fetch(`http://127.0.0.1:${port}/api/chat`,{
+      method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question,...extra})
+    }).then(res=>res.json());
+    const [first,second]=residentQuestions;
+    const initial=await chat(first);
+    assert.equal(initial.mode,'hybrid');
+    assert.equal(initial.offer_google,true);
+    assert.equal(initial.sources[0].locator.docIdx,15);
+    assert.equal(initial.sources.at(-1).kind,'web');
+    const req=providerRequests.at(-1).body;
+    assert.equal(req.tool_choice,'required');
+    assert.match(req.input[0].content[0].text,/community priorities.*social cohesion/);
+    assert.match(req.input[0].content[0].text,/Distinguish the original survey/);
+    assert.deepEqual(await chat(second),initial);
+    assert.deepEqual(await chat(second,{history:[{role:'user',text:first},{role:'assistant',text:initial.answer}]}),initial);
+    assert.equal(providerRequests.length,7);
+    await chat(second,{history:[{role:'user',text:'My specific context'}]});
+    assert.match(providerRequests.at(-1).body.input[0].content[0].text,/My specific context/);
+    const offline=await chat(second,{webSearch:false});
+    assert.equal(offline.mode,'archive');
+    assert.equal(providerRequests.at(-1).body.tools,undefined);
+    assert.equal(providerRequests.length,9);
+    await chat(first+' Oggi?');
+    await chat(first+' Oggi?');
+    assert.equal(providerRequests.length,11);
   } finally {
     server.kill();
     await new Promise(resolve=>provider.close(resolve));

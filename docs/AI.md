@@ -57,8 +57,10 @@ Open [API health](http://127.0.0.1:3000/api/health) using your configured port. 
 
 ## Archive answers and Google
 
-With AI enabled, Chat asks the model to answer each question using local archive evidence. Direct matches keep their clickable references. When no record matches directly, the model receives related excerpts or the Kiruna overview as background. It should distinguish interpretation from documented facts and identify gaps. The browser offers Google after a partial answer, a missing match or a question about current information. Google opens only after confirmation.
+Chat retrieves local records first. For questions about residents’ views of the relocation it prioritizes survey findings over dates and population counts. If there is no direct match, the model receives related excerpts or a Kiruna overview as background.
+
+Supported Ark and OpenAI integrations search the web for supplementary evidence by default. The prompt asks for local findings first, then a short attributed update. Chat displays links to available sources and offers Google after the answer. Only confirmation opens a new tab. Set `AI_WEB_SEARCH=false` to disable provider search or send `"webSearch": false` to `POST /api/chat` for one archive-only request. If the search tool is unsupported, the server retries without it. Local excerpts remain available when AI fails.
+
+The server reuses up to 128 successful answers with both public archive and web sources for 15 minutes in memory. It matches standalone questions and repeated variants of the same question about residents’ views. Requests with other conversational context, imported matches or explicit freshness terms bypass reuse. Rebuilding the archive clears cached answers. Web reports can change between searches.
 
 Temporary Workplace records stay in the tab. Chat sends only the current question from that tab and adds matching Workplace cards locally. The server excludes saved imports from cloud prompts. A self-hosted Ollama instance can use saved imports.
-
-The website does not request automatic web search. API clients can explicitly send `"webSearch": true` to `POST /api/chat` when the configured Ark or OpenAI integration supports search and `AI_WEB_SEARCH` allows it. With AI disabled or unavailable, local search can still return archive excerpts.
