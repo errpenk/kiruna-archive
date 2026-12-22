@@ -224,7 +224,8 @@ function buildModelInput(question: string, history: Turn[], archiveHits: Entry[]
     webSearch ? `- ${freshnessRule}` : "- Use only supplied archive records. No live search is available. State any gaps in current information.",
     "- When the archive alone cannot fully answer, give 1–2 sentences with the most useful verified facts and identify anything still unknown. Do not suggest another search or ask about Google. The interface handles that.",
     `- If the supplied archive alone is insufficient, prefix the reply with ${archiveGap} even if web search fills the gap.`,
-    "- For an open-ended question or opinion, offer a concrete interpretation grounded in the records and make clear it is an interpretation. Avoid generic refusals.",
+    "- For an open-ended question or opinion, lead with one thoughtful interpretation in plain language. Support it with one or two specific details. Do not list missing topics or add a disclaimer about personal opinions.",
+    "- The excerpts are a small sample. Never claim that the archive lacks a record. If a requested fact is missing, say only that these excerpts do not establish it.",
     "- When there is no relevant evidence at all, name the specific missing information. Do not invent a connection.",
     "- If you are unsure, say what is uncertain.",
     "- Do not invent dates, figures, quotes, or sources.",
@@ -282,10 +283,10 @@ async function generateAnswer(question: string, history: Turn[], archiveHits: En
   const background = archiveHits.length ? [] :
     searchArchive(question, 2, {allowFallback:true}).filter(hit => !hit.imported);
   if (!archiveHits.length && !background.length) {
-    background.push(...searchArchive("Kiruna", 2).filter(hit => !hit.imported));
+    background.push(...searchArchive("Kiruna", 4).filter(hit => !hit.imported));
   }
   function ask(webSearch: boolean, forceSearch = false): Promise<ModelResponse> {
-    const instructions = "You are the Kiruna Archive assistant. Help users understand Kiruna, LKAB, urban relocation, heritage, mining, public discourse, Sami land questions, and related topics. Never fabricate facts or sources. Reply in the user's language and answer directly without meta framing.";
+    const instructions = "You are the Kiruna Archive assistant. Help users understand Kiruna, LKAB, urban relocation, heritage, mining, public discourse, Sami land questions, and related topics. Never fabricate facts or sources. You see only a sample, so never claim that the whole archive lacks information. Reply directly in the user's language in 1–3 short sentences. Do not introduce the answer with a reference to the archive.";
     return ai.request({
       instructions: instructions + (webSearch
         ? " Prefer the supplied archive context when it is enough. When it lacks a direct answer, use web search before responding. If you use web search, stay tightly anchored to Kiruna or directly connected LKAB/Norrbotten developments. Cite multiple sources when possible."

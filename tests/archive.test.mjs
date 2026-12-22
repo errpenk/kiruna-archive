@@ -580,6 +580,8 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
     const prompt=providerRequests.at(-1).body.input[0].content[0].text;
     assert.match(prompt,/Answer in Italian/);
     assert.match(prompt,/Related archive background[\s\S]*A City in Motion/);
+    assert.match(prompt,/What is your impression of Kiruna/);
+    assert.match(prompt,/Never claim that the archive lacks/);
     assert.match(prompt,/No live search/);
     assert.equal(providerRequests.length,6);
     assert.equal(providerRequests[0].path,'/api/v3/responses');
