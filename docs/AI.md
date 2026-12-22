@@ -55,10 +55,10 @@ You can keep your existing `ARK_API_KEY`, `ARK_MODEL` or `ARK_ENDPOINT_ID`, and 
 
 Open [API health](http://127.0.0.1:3000/api/health) using your configured port. Check `provider`, `model`, `aiEnabled` and any `configurationIssue`. This checks local settings only. To exercise the provider, ask “What is Vision 2099?” in Chat. Check the response from `POST /api/chat` for `used_ai: true` and an archive source. If the provider fails, the browser falls back to local excerpts. Inspect `docker compose logs --tail=50 archive` for failure status codes.
 
-All providers retain links to matching archive records. Supported Ark and [OpenAI models](https://developers.openai.com/api/docs/guides/tools-web-search) can also use built-in web search when `AI_WEB_SEARCH=true`. Set it to `false` for archive-only grounding. The other integrations use archive records only. With search off and no archive match, the server skips the model.
+## Archive answers and Google
 
-## When the archive cannot fully answer
+With AI enabled, Chat asks the model to answer each question using local archive evidence. Direct matches keep their clickable references. When no record matches directly, the model receives related excerpts or the Kiruna overview as background. It should distinguish interpretation from documented facts and identify gaps. The browser offers Google after a partial answer, a missing match or a question about current information. Google opens only after confirmation.
 
-For Ark and OpenAI with live search enabled, a question with no archive match or a request for current information requires web search. For other questions, the model can search as needed. If it reports insufficient archive evidence without searching, the server requests a search once more and keeps the partial answer if that request fails.
+Temporary Workplace records stay in the tab. Chat sends only the current question from that tab and adds matching Workplace cards locally. The server excludes saved imports from cloud prompts. A self-hosted Ollama instance can use saved imports.
 
-Chat asks for a brief answer and shows available archive links and web citations. When the answer relies on a search or the evidence is incomplete, the browser offers to open Google in a new tab. Only an affirmative reply or button click opens Google. Declining preserves the answer and sources. A provider rate limit (HTTP 429) displays a notice with any matching local excerpt and the same choice. Temporary Workplace imports keep Chat local.
+The website does not request automatic web search. API clients can explicitly send `"webSearch": true` to `POST /api/chat` when the configured Ark or OpenAI integration supports search and `AI_WEB_SEARCH` allows it. With AI disabled or unavailable, local search can still return archive excerpts.

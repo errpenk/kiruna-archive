@@ -20,7 +20,7 @@ import {
 } from "./server/archive.js";
 import {
   type Answer, toArchiveSource, buildArchiveOnlyAnswer, buildProvidedArchiveAnswer,
-  getErrorMessage, generateArchiveHitAnswer, generateProvidedArchiveAnswer, generateAnswer
+  getErrorMessage, generateProvidedArchiveAnswer, generateAnswer
 } from "./server/answer.js";
 
 const store = await ArchiveStore.open(process.env.ARCHIVE_DB || "storage/archive.sqlite");
@@ -40,6 +40,7 @@ function prepare(snapshot: typeof base) {
   const {inside} = snapshot;
   const hasImported = inside.EVENTS.some(e=>e.cat==='imported');
   const html = renderArchive(template,snapshot)
+    .replace('<html ', ai.enabled ? `<html data-chat-provider="${ai.provider}" ` : '<html ')
     .replace('<!-- imported-filter -->',hasImported ? '<button class="era-opt" data-era="imported">Imported</button>' : '')
     .replace('<!-- imported-legend -->',hasImported ? '<div class="leg-row"><div class="leg-dot" style="background:#656d78"></div>Imported</div>' : '');
   const chunks = buildChunks(html,timeline,snapshot);
@@ -189,21 +190,13 @@ app.post("/api/chat", async (req, res) => {
 
   try {
     const archiveHits = searchArchive(question, MAX_ARCHIVE_HITS);
-    const result = archiveHits.some(hit=>hit.imported) && ai.provider!=='ollama'
-      ? generateArchiveHitAnswer(question,archiveHits)
-      : await generateAnswer(question, history, archiveHits);
-    if (result.mode === "web-search-unavailable" && !archiveHits.length) {
-      const fallbackArchiveHits = searchArchive(question, MAX_ARCHIVE_HITS, { allowFallback: true });
-      if (fallbackArchiveHits.length) {
-        const archiveFallback = generateArchiveHitAnswer(question, fallbackArchiveHits);
-        return res.json({
-          ...answerResponse(archiveFallback),
-          error_detail: result.error_detail,
-          web_search_unavailable: true
-        });
-      }
+    // Keep self-hosted imports out of external model prompts. They remain navigable locally.
+    const modelHits = ai.provider === "ollama" ? archiveHits : archiveHits.filter(hit => !hit.imported);
+    const result = await generateAnswer(question, history, modelHits, req.body.webSearch === true);
+    if (modelHits.length !== archiveHits.length) {
+      const imports = archiveHits.filter(hit => hit.imported).map(hit => ({...toArchiveSource(hit), domain:"Workplace"}));
+      result.sources = [...imports, ...result.sources].slice(0, MAX_SOURCE_CARDS);
     }
-
     return res.json(answerResponse(result));
   } catch (error) {
     const status = Number((error as {status?: number})?.status);

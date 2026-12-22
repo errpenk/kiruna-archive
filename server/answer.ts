@@ -23,7 +23,7 @@ import {
   normalizeWhitespace, safeDomain, isBlockedWebDomain, uniqueBy, getSourceTargetKey, needsFreshWebContext
 } from "./shared.js";
 import {
-  buildArchiveContext, sanitizeClientArchiveSource, stripSourceAnswerText
+  buildArchiveContext, searchArchive, sanitizeClientArchiveSource, stripSourceAnswerText
 } from "./archive.js";
 function buildConversationContext(history: Turn[]) {
   if (!Array.isArray(history) || !history.length) return "No previous conversation.";
@@ -198,10 +198,10 @@ function extractWebSources(response: ModelResponse) {
 
 const archiveGap = "[ARCHIVE_GAP]";
 
-function buildModelInput(question: string, history: Turn[], archiveHits: Entry[], webSearch = true) {
+function buildModelInput(question: string, history: Turn[], archiveHits: Entry[], webSearch = true, background: Entry[] = []) {
   const archiveRule = archiveHits.length
     ? "These are candidate records. Use only evidence that directly answers the latest question. Distinguish studies from completed events and planned budgets from actual spending."
-    : "No strong local archive matches were found. Search for directly relevant Kiruna evidence before answering.";
+    : "No direct match. Use the background only where relevant. Do not present it as proof of the missing detail or force unrelated Kiruna facts into the answer.";
   const freshnessRule = needsFreshWebContext(question)
     ? "This question explicitly asks for recent or current information, so you should use web search before answering."
     : "Use web search if the local archive context is not sufficient or if current developments would materially improve the answer.";
@@ -212,6 +212,7 @@ function buildModelInput(question: string, history: Turn[], archiveHits: Entry[]
     "",
     "Local archive context:",
     buildArchiveContext(archiveHits),
+    ...(background.length ? ["Related archive background (not a direct match):", buildArchiveContext(background)] : []),
     "",
     "User question:",
     question,
@@ -223,6 +224,8 @@ function buildModelInput(question: string, history: Turn[], archiveHits: Entry[]
     webSearch ? `- ${freshnessRule}` : "- Use only supplied archive records. No live search is available. State any gaps in current information.",
     "- When the archive alone cannot fully answer, give 1–2 sentences with the most useful verified facts and identify anything still unknown. Do not suggest another search or ask about Google. The interface handles that.",
     `- If the supplied archive alone is insufficient, prefix the reply with ${archiveGap} even if web search fills the gap.`,
+    "- For an open-ended question or opinion, offer a concrete interpretation grounded in the records and make clear it is an interpretation. Avoid generic refusals.",
+    "- When there is no relevant evidence at all, name the specific missing information. Do not invent a connection.",
     "- If you are unsure, say what is uncertain.",
     "- Do not invent dates, figures, quotes, or sources.",
     ...(webSearch ? ["- When web search is used, let the built-in citations remain in the answer."] : []),
@@ -259,8 +262,8 @@ function generateProvidedArchiveAnswer(question: string, providedSources: Partia
   };
 }
 
-async function generateAnswer(question: string, history: Turn[], archiveHits: Entry[]): Promise<Answer> {
-  if (!ai.enabled || (!ai.webSearch && !archiveHits.length)) {
+async function generateAnswer(question: string, history: Turn[], archiveHits: Entry[], requestWebSearch = false): Promise<Answer> {
+  if (!ai.enabled) {
     if (archiveHits.length) return generateArchiveHitAnswer(question, archiveHits);
     return {
       answer: buildArchiveOnlyAnswer(
@@ -272,14 +275,22 @@ async function generateAnswer(question: string, history: Turn[], archiveHits: En
     };
   }
 
-  const requireSearch = ai.webSearch && (!archiveHits.length || needsFreshWebContext(question));
+  const webEnabled = ai.webSearch && requestWebSearch;
+  const needsMore = !archiveHits.length || needsFreshWebContext(question);
+  const requireSearch = webEnabled && needsMore;
+  // A weak match can inform the answer without becoming a direct citation.
+  const background = archiveHits.length ? [] :
+    searchArchive(question, 2, {allowFallback:true}).filter(hit => !hit.imported);
+  if (!archiveHits.length && !background.length) {
+    background.push(...searchArchive("Kiruna", 2).filter(hit => !hit.imported));
+  }
   function ask(webSearch: boolean, forceSearch = false): Promise<ModelResponse> {
     const instructions = "You are the Kiruna Archive assistant. Help users understand Kiruna, LKAB, urban relocation, heritage, mining, public discourse, Sami land questions, and related topics. Never fabricate facts or sources. Reply in the user's language and answer directly without meta framing.";
     return ai.request({
       instructions: instructions + (webSearch
         ? " Prefer the supplied archive context when it is enough. When it lacks a direct answer, use web search before responding. If you use web search, stay tightly anchored to Kiruna or directly connected LKAB/Norrbotten developments. Cite multiple sources when possible."
         : " Use only the supplied archive records. State any gaps. Never claim to have searched the web."),
-      input: buildModelInput(question, history, archiveHits, webSearch),
+      input: buildModelInput(question, history, archiveHits, webSearch, background),
       requireSearch: forceSearch,
       tools: webSearch ? [{
         type: "web_search",
@@ -291,15 +302,9 @@ async function generateAnswer(question: string, history: Turn[], archiveHits: En
   let response: ModelResponse;
   let webSearchUnavailable = false;
   try {
-    response = await ask(ai.webSearch, requireSearch);
+    response = await ask(webEnabled, requireSearch);
   } catch (error) {
-    if (!ai.webSearch || !isWebSearchUnavailableError(error)) throw error;
-    if (!archiveHits.length) {
-      return {
-        answer: "", sources: [], mode: "web-search-unavailable",
-        used_ai: false, web_search_unavailable: true
-      };
-    }
+    if (!webEnabled || !isWebSearchUnavailableError(error)) throw error;
     webSearchUnavailable = true;
     response = await ask(false);
   }
@@ -308,12 +313,12 @@ async function generateAnswer(question: string, history: Turn[], archiveHits: En
     throw new Error(response.error.message);
   }
 
-  let webSources = extractWebSources(response);
+  let webSources = webEnabled ? extractWebSources(response) : [];
   const searched = () => webSources.length > 0 || response.output?.some(item => item.type === "web_search_call") === true;
   let text = extractResponseText(response);
   // A keyword hit can be relevant without answering the actual question.
   const gap = text.includes(archiveGap) || !text;
-  if (gap && ai.webSearch && !requireSearch && !webSearchUnavailable && !searched()) {
+  if (gap && webEnabled && !requireSearch && !webSearchUnavailable && !searched()) {
     try {
       const retry = await ask(true, true);
       const revised = extractResponseText(retry);
@@ -337,7 +342,7 @@ async function generateAnswer(question: string, history: Turn[], archiveHits: En
     answer: answerText || buildArchiveOnlyAnswer(question, archiveHits),
     sources,
     mode: webSources.length ? "hybrid" : "archive",
-    offer_google: gap || requireSearch || searched(),
+    offer_google: gap || needsMore || searched(),
     used_ai: Boolean(answerText),
     error_detail: undefined,
     web_search_unavailable: webSearchUnavailable

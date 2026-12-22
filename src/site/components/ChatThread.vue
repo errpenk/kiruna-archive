@@ -4,6 +4,7 @@ const props = defineProps<{
   turns: ChatTurn[];
   page: boolean;
   hidePrompt: boolean;
+  temporary: boolean;
   limit: number;
   formatSeenDate: (date: string) => string;
 }>();
@@ -18,7 +19,8 @@ function metadata(source: ChatSource) {
   <div v-if="!turns.length && !hidePrompt" class="chat-empty">
     <div class="chat-empty-card">
       <div class="chat-empty-title">Ask anything</div>
-      <div v-if="page" class="chat-empty-copy">AI uses your question, recent conversation and archive records. When enabled, web search can fill gaps. Google opens only if you choose it. Open an archive source to see the matching content <span class="chat-lead-highlight">highlighted in yellow</span>.</div>
+      <div v-if="temporary" class="chat-empty-copy">AI receives your question and public archive records. Your temporary Workplace records and chat history stay in this tab. Google opens only if you choose it.</div>
+      <div v-else-if="page" class="chat-empty-copy">AI uses your question, recent conversation and archive records. Google opens only if you choose it. Open an archive source to see the matching content <span class="chat-lead-highlight">highlighted in yellow</span>.</div>
       <div v-else class="chat-empty-copy">Use the floating dot on any page or type here. Questions and replies are temporary and disappear after refresh.</div>
     </div>
   </div>

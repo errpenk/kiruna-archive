@@ -20,6 +20,12 @@ let chatTimeoutMs=30000;
 async function hasLiveChatApi(){
   if(!canReachChatApi()) return false;
   if(liveChatApiAvailable) return true;
+  // Server-rendered pages know their provider. A slow health probe must not bypass AI.
+  const provider=document.documentElement?.dataset?.chatProvider;
+  if(provider){
+    chatTimeoutMs=provider==='ollama'?120000:provider==='ark'?90000:30000;
+    return true;
+  }
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),4000);
   try{

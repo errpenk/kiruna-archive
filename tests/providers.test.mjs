@@ -120,7 +120,7 @@ for (const provider of ["ark", "openai", "gemini", "deepseek", "ollama", "compat
     assert.ok(!JSON.stringify(health).includes(base) && !JSON.stringify(health).includes("fixture-secret"));
     const chat = (question="What is Vision 2099?") => fetch(url + "chat", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ question, history: [{ role: "user", text: "Urban planning" }] })
+      body: JSON.stringify({ question, webSearch: true, history: [{ role: "user", text: "Urban planning" }] })
     }).then(res => res.json());
     const result = await chat();
     assert.equal(result.sources[0].locator.docIdx, 4);
@@ -148,8 +148,10 @@ for (const provider of ["ark", "openai", "gemini", "deepseek", "ollama", "compat
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ question: "What is quantum banana teleportation?" })
       }).then(res => res.json());
-      assert.equal(miss.used_ai, false);
-      assert.equal(calls.length, 1);
+      assert.equal(miss.used_ai, true);
+      assert.equal(miss.offer_google, true);
+      assert.equal(calls.length, 2);
+      assert.match(calls.at(-1).body.messages[1].content, /Related archive background/);
     }
     if (provider === "openai") {
       failure = 400;

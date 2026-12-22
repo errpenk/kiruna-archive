@@ -187,7 +187,7 @@ async function save(input=preview.value?.valid) {
           <p v-if="preview.valid.length>10" class="count">Showing the first 10 records</p>
         </div>
       </template>
-      <p class="note">{{ temporary ? 'Maps and the timeline will show these records. Chat will search locally without AI.' : 'These records will appear in the maps, timeline and local Chat.' }}</p>
+      <p class="note">{{ temporary ? 'Maps and the timeline will show these records. Chat searches these records locally. AI receives your question and public archive records only.' : 'These records will appear in the maps, timeline and local Chat.' }}</p>
       <div class="actions">
         <button class="primary" :disabled="busy || !preview?.valid.length || !!preview.errors.length" @click="save()">Import {{ preview?.valid.length||'' }}</button>
         <button :disabled="busy" @click="clear">Cancel</button>

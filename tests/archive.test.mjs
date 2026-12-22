@@ -56,7 +56,7 @@ test("chat uses AI with archive links, falls back to local excerpts on failure a
   const opened=[];
   const source={title:'Local budget',snippet:'The budget is 22.5B kr.',locator:{type:'text',pageId:'page-home',sectionId:'home-stats'}};
   const context={
-    URL,isLocatableArchiveSource,localizeForQuestion,
+    URL,isLocatableArchiveSource,localizeForQuestion,createArchiveIndex,searchArchiveIndex,archiveSourceFromHit,
     async loadArchiveIndex(){ indexLoads++; },
     state:{turns:[],requestInFlight:false},els:{},CHAT_MAX_TURNS:48,MAX_SOURCE_CARDS:6,
     CHAT_API_ENDPOINT:'/api/chat',window:{KirunaText:{escape:value=>value},open:(...args)=>opened.push(args)},
@@ -123,6 +123,30 @@ test("chat uses AI with archive links, falls back to local excerpts on failure a
     assert.equal(opened.length,1);
     assert.equal(context.state.turns.at(-3).sources[0],source);
   }
+  // Temporary imports must not disable AI or become part of a cloud request.
+  context.window.KirunaSessionEntries=[{heading:'Budget',text:'Sensitive local note',imported:true,
+    sourceType:'event',pageId:'page-archive',eventId:1234}];
+  const sent=[];
+  context.requestAssistantPayload=async(endpoint,body)=>{
+    sent.push(JSON.parse(JSON.stringify(body)));
+    return {response:{ok:true},payload:{answer:'AI answer.',used_ai:true,mode:'archive',
+      sources:body.question==='budget'?[source]:[],offer_google:body.question!=='budget'}};
+  };
+  await context.submitQuestion('budget');
+  const withLocal=context.state.turns.at(-1);
+  assert.match(withLocal.text,/^AI answer.*[\s\S]*Workplace/);
+  assert.equal(withLocal.sources[0].locator.eventId,1234);
+  assert.equal(withLocal.sources[1],source);
+  assert.equal(withLocal.actions,undefined);
+  await context.submitQuestion('Cosa ne pensi di Kiruna?');
+  assert.match(context.state.turns.at(-1).text,/^AI answer\.\n\nVuoi cercare/);
+  assert.deepEqual(sent,[{question:'budget',history:[]},{question:'Cosa ne pensi di Kiruna?',history:[]}]);
+  assert.equal(indexLoads,0);
+  await context.submitQuestion('No, grazie');
+  assert.equal(opened.length,1);
+  assert.equal(sent.length,2);
+  delete context.window.KirunaSessionEntries;
+
   context.requestAssistantPayload=async()=>{throw new Error('API unavailable');};
   await context.submitQuestion('budget');
   assert.equal(indexLoads,1);
@@ -135,6 +159,18 @@ test("chat uses AI with archive links, falls back to local excerpts on failure a
   await context.submitQuestion('budget');
   assert.match(context.state.turns.at(-1).text,/request limit[\s\S]*Search Google/);
   assert.equal(opened.length,1);
+});
+
+test("server-rendered Chat can reach AI even if the health probe is down", async()=>{
+  const context={
+    URL,AbortController,setTimeout,clearTimeout,
+    document:{documentElement:{dataset:{chatProvider:'ark'}}},navigator:{onLine:true},
+    window:{location:new URL('https://archive.example/chat')},
+    fetch:async()=>{throw new Error('Health check unavailable');}
+  };
+  vm.runInNewContext(await section('chat/api','requests'),context);
+  assert.equal(await context.hasLiveChatApi(),true);
+  assert.equal(vm.runInNewContext('chatTimeoutMs',context),90000);
 });
 
 test("a failed health check does not disable AI for later turns", async()=>{
@@ -464,7 +500,9 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
     assert.match(await mapPage.text(), /id="page-archive"/);
     const deepPage=await fetch(`http://127.0.0.1:${port}/map/event/42?details=1`);
     assert.equal(deepPage.status,200);
-    assert.match(await deepPage.text(), /<base href="\/">/);
+    const html=await deepPage.text();
+    assert.match(html, /<base href="\/">/);
+    assert.match(html, /data-chat-provider="ark"/);
 
     const response = await fetch(`http://127.0.0.1:${port}/api/chat`, {
       method: "POST",
@@ -530,9 +568,20 @@ test("API sends archive matches and history to AI, retains locators and keeps ar
     assert.equal(ai.used_ai,true);
     assert.equal(ai.answer,'Mock AI fallback answer.');
     assert.equal(ai.offer_google,true);
-    assert.equal(providerRequests.at(-1).body.tool_choice,'required');
-    assert.equal(providerRequests[0].body.tool_choice,'auto');
-    assert.equal(providerRequests.length,5);
+    assert.equal(providerRequests.at(-1).body.tools,undefined);
+    assert.equal(providerRequests[0].body.tools,undefined);
+    assert.equal(result.offer_google,false);
+    const opinion=await fetch(`http://127.0.0.1:${port}/api/chat`,{
+      method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({question:'Cosa ne pensi di Kiruna?'})
+    }).then(res=>res.json());
+    assert.equal(opinion.used_ai,true);
+    assert.equal(opinion.offer_google,true);
+    const prompt=providerRequests.at(-1).body.input[0].content[0].text;
+    assert.match(prompt,/Answer in Italian/);
+    assert.match(prompt,/Related archive background[\s\S]*A City in Motion/);
+    assert.match(prompt,/No live search/);
+    assert.equal(providerRequests.length,6);
     assert.equal(providerRequests[0].path,'/api/v3/responses');
     assert.equal(providerRequests[0].body.model,'test-model');
   } finally {

@@ -346,9 +346,9 @@ interface ChatAnchor {
       en:'Search Google for "'+query+'" in a new tab? Choose below or type Yes / No.'
     });
     const lead=String(answer||'').trim()||localizeForQuestion(question,{
-      zh:'暂时无法提供可靠回答。',
-      it:'Al momento non riesco a fornire una risposta affidabile.',
-      en:'I could not provide a reliable answer.'
+      zh:'AI 暂不可用，本地档案也没有找到直接匹配的记录。',
+      it:'AI non disponibile. Non ho trovato una corrispondenza diretta nell’archivio locale.',
+      en:'AI is unavailable and the local archive has no direct match.'
     });
     setPendingEngineSearch({question,turnId});
     updateTurn(turnId,{
@@ -1474,7 +1474,7 @@ interface ChatAnchor {
     const hidePrompt = !page && document.documentElement.classList.contains('phone-app') && thread.classList.contains('chat-has-draft');
     thread.classList.toggle('chat-empty-thread', empty);
     // Keep the DOM in sync before measuring the rail and adjusting scroll positions.
-    render(h(ChatThread, { turns: state.turns, page, hidePrompt, limit: MAX_SOURCE_CARDS, formatSeenDate }), thread);
+    render(h(ChatThread, { turns: state.turns, page, hidePrompt, temporary: Boolean(window.KirunaSessionEntries?.length), limit: MAX_SOURCE_CARDS, formatSeenDate }), thread);
     if (empty) thread.scrollTop = 0;
     else scrollThreadToBottom(thread);
   }
@@ -1510,7 +1510,8 @@ interface ChatAnchor {
     if(pendingEngineSearch&&!isAffirmativeReply(question)&&!isNegativeReply(question)){
       setPendingEngineSearch(null);
     }
-    const history=buildRequestHistory();
+    const imports=window.KirunaSessionEntries;
+    const history=imports?.length ? [] : buildRequestHistory();
 
     state.turns=state.turns.concat([
       {id:makeId('user'),role:'user',text:question,sources:[]},
@@ -1539,12 +1540,22 @@ interface ChatAnchor {
         return;
       }
       let failure: "limited"|"unavailable"|undefined;
-      if(!window.KirunaSessionEntries?.length && await hasLiveChatApi()){
+      if(await hasLiveChatApi()){
         const result=await requestAssistantPayload(CHAT_API_ENDPOINT,{question,history}).catch(():null=>null);
         const payload=result?.payload;
         if(result?.response.ok&&hasAiAnswerPayload(payload)){
-          const sources=trimSourcesForTurn(payload.sources??[],MAX_SOURCE_CARDS)
+          // Search temporary records in this tab only, never add them to the model prompt.
+          const local=imports?.length ? searchArchiveIndex(question,createArchiveIndex(imports),2)
+            .map(hit=>({...archiveSourceFromHit(hit),domain:'Workplace'})) : [];
+          const sources=trimSourcesForTurn([...local,...(payload.sources??[])],MAX_SOURCE_CARDS)
             .filter(source=>isLocatableArchiveSource(source)||isWebCitation(source));
+          if(sources.some(source=>source.locator?.imported&&source.domain==='Workplace')){
+            payload.answer+='\n\n'+localizeForQuestion(question,{
+              zh:'下方还列出了匹配的 Workplace 记录，仅供本地查阅。',
+              it:'Le voci di Workplace qui sotto sono risultati locali, esclusi dalla risposta AI.',
+              en:'Matching Workplace records below are local results. The AI did not use them.'
+            });
+          }
           if(!payload.offer_google && payload.mode!=='hybrid' && sources.some(isLocatableArchiveSource)){
             updateTurn(pendingTurn.id,{pending:false,text:payload.answer,sources});
           }else{
@@ -1552,9 +1563,7 @@ interface ChatAnchor {
           }
           return;
         }
-        if(!result?.response.ok || payload?.web_search_unavailable || payload?.offer_google){
-          failure=result?.response.status===429?"limited":"unavailable";
-        }
+        failure=result?.response.status===429?"limited":"unavailable";
       }
       try {
         await loadArchiveIndex();
