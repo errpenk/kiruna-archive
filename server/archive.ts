@@ -4,7 +4,7 @@ import type { Entry, Chunk, Source } from "../lib/archive-search.mjs";
 type Archive = Awaited<ReturnType<typeof loadArchiveData>>;
 import * as cheerio from "cheerio";
 import fs from "node:fs/promises";
-import { discourseReport, loadArchiveData } from "../lib/archive-data.mjs";
+import { archiveSummary, discourseReport, loadArchiveData } from "../lib/archive-data.mjs";
 import {
   INDEX_FILE, TIMELINE_FILE, MAX_ARCHIVE_HITS
 } from "./config.js";
@@ -188,6 +188,13 @@ async function loadArchiveChunks(snapshot?: Archive) {
 export function buildChunks(html:string, timelineHtml:string, data:Archive) {
   const $ = cheerio.load(html);
   const discourseEntries = buildDiscourseDataEntries($, discourseReport(data.discourse));
+  // Keep the corpus totals searchable independently of the short introduction.
+  const summary = archiveSummary(data);
+  discourseEntries.push({
+    heading: "Discourse sample", pageId: "page-discourse", sectionId: "digital-discourse-target",
+    locationLabel: "Discourse · Sample and methods",
+    text: `X and Reddit contain ${summary.discourseTotal} archived posts and replies. VADER scored ${summary.discourseScored} records, including ${summary.discourseSample}. Chapter 5, Figure 44 analyses ${summary.thesisReplies} Reddit replies.`
+  });
   const entries = [
     ...buildInsideEventEntries(data.inside),
     ...buildArchiveEntries($),

@@ -35,6 +35,12 @@
   font-size:1.08rem;font-weight:300;line-height:1.85;
   color:var(--dp2);max-width:680px;
 }
+.dc-hero-tools{margin-top:8px;}
+.dc-hero-tools a{
+  color:#385e7c;font-weight:500;text-decoration:underline;
+  text-decoration-thickness:1px;text-underline-offset:.18em;
+}
+.dc-hero-tools a:hover{color:var(--dp);}
 .dc-hero-stats{
   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:32px;
 }

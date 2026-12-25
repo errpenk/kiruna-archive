@@ -24,12 +24,13 @@ export function routeState(baseUrl: string, range: { start: number; end: number;
 // A static archive can link to a separately hosted workspace. File uploads
 // only happen after the visitor opens that site and selects a spreadsheet.
 export function withWorkspace(html: string, origin?: string): string {
-  let link = '';
+  let link = '', analysis = '';
   if (origin !== undefined) {
     if (origin && (!/^https?:\/\//.test(origin) || new URL(origin).origin !== origin)) {
       throw new Error('Workspace origin must be an HTTP(S) origin without a path.');
     }
+    analysis = `Analyse your own data in <a href="${origin}/workplace">Workplace</a>. `;
     link = `<a href="${origin}/workplace" class="nbadge filled workspace-link" aria-label="Workplace" title="Workplace"><span>Workplace</span> →</a>`;
   }
-  return html.replace('<!-- workspace-link -->', link);
+  return html.replace('<!-- workspace-link -->', link).replace('<!-- workplace-analysis -->', analysis);
 }

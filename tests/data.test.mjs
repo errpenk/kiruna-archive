@@ -8,7 +8,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import vm from 'node:vm';
 import { DATA_DIR, dateParts, readCollection, validateCollection, loadArchiveData, archiveSummary } from '../lib/archive-data.mjs';
-import { routeState } from '../lib/route-state.mjs';
+import { routeState, withWorkspace } from '../lib/route-state.mjs';
 import { buildModelInput, generateArchiveHitAnswer } from '../server/answer.js';
 import { decodeDuckDuckGoUrl } from '../server/web.js';
 import { safeDomain } from '../server/shared.js';
@@ -136,8 +136,12 @@ test('comparison statistics and generated page summaries use chart data',async()
   const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
   assert.ok(html.includes('All '+summary.insideCount+' events'));
   const lead=html.match(/<p class="dc-hero-lead">([^<]+)<\/p>/)?.[1] ?? '';
-  assert.ok(lead.includes(summary.discourseTotal) && lead.includes(summary.discourseScored));
-  assert.ok(lead.includes('2,772 texts identified as English and 942 machine translations into English'));
+  assert.match(lead,/^It uses VADER.*X and Reddit.*M2M100/);
+  assert.doesNotMatch(lead,/Chapter 5|Figure 44|[0-9],[0-9]{3}/);
+  assert.ok(html.includes('href="https://github.com/errpenk/text-analysis-toolkit"'));
+  assert.ok(withWorkspace(html,'').includes('href="/workplace">Workplace</a>'));
+  assert.ok(withWorkspace(html,'https://kirunas.space').includes('href="https://kirunas.space/workplace">Workplace</a>'));
+  assert.ok(!withWorkspace(html).includes('Analyse your own data in'));
   assert.doesNotMatch(html,/\{\{archive\./);
 });
 

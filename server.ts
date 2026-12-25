@@ -30,11 +30,11 @@ const allowImports = process.env.WORKPLACE_IMPORTS === 'true' ||
   (process.env.WORKPLACE_IMPORTS !== 'false' && ['127.0.0.1','localhost','::1'].includes(bindHost));
 const base = store.snapshot();
 const workspaceEnabled = process.env.WORKSPACE_ENABLED !== "false";
-const template = withWorkspace(await readFile(new URL("./server/index.template.html",import.meta.url), "utf8"), workspaceEnabled ? "" : undefined);
+const template = await readFile(new URL("./server/index.template.html",import.meta.url), "utf8");
 const timeline = await readFile(TIMELINE_FILE,"utf8");
 const textUtilities = await readFile(new URL("./public/js/generated/text.js", import.meta.url), "utf8");
 let routes: ReturnType<typeof routeState>;
-let index = '', dataScript = '', searchScript = '', legacyScript = '';
+let index = '', publicIndex = '', dataScript = '', searchScript = '', legacyScript = '';
 
 // Prepare the derived views inside the write transaction. Publish them together after commit.
 function prepare(snapshot: typeof base) {
@@ -44,12 +44,15 @@ function prepare(snapshot: typeof base) {
     .replace('<html ', ai.enabled ? `<html data-chat-provider="${ai.provider}" ` : '<html ')
     .replace('<!-- imported-filter -->',hasImported ? '<button class="era-opt" data-era="imported">Imported</button>' : '')
     .replace('<!-- imported-legend -->',hasImported ? '<div class="leg-row"><div class="leg-dot" style="background:#656d78"></div>Imported</div>' : '');
-  const chunks = buildChunks(html,timeline,snapshot);
+  const localPage = withWorkspace(html, workspaceEnabled ? "" : undefined);
+  const publicPage = workspaceEnabled ? withWorkspace(html, "https://kirunas.space") : localPage;
+  const chunks = buildChunks(localPage,timeline,snapshot);
   const nextRoutes = routeState("http://archive.local/",inside.RANGE);
   const {records, legacy, search} = renderArchiveScripts(snapshot, chunks, textUtilities);
   return () => {
     routes = nextRoutes;
-    index = html;
+    index = localPage;
+    publicIndex = publicPage;
     dataScript = records;
     legacyScript = legacy;
     searchScript = search;
@@ -257,7 +260,7 @@ app.get('*', (req, res) => {
   if (!routes.isKnown(url)) return res.status(404).send('Not found.');
   const canonical = routes.format(routes.parse(url));
   if (canonical !== req.originalUrl) return res.redirect(308, canonical);
-  res.type("html").send(index);
+  res.type("html").send(req.hostname === "kirunas.space" ? publicIndex : index);
 });
 app.use((error: {type?: string}, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (error.type === 'entity.parse.failed') return res.status(400).json({error:'Invalid JSON request body.'});
