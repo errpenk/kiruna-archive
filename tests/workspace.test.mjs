@@ -148,3 +148,30 @@ test('catalogue suggestions match the complete index, including partial years an
   assert.equal(filtered.years.reduce((sum,row)=>sum+row.count,0),
     store.catalog({...all,q:'church',from:2020,to:2029,source:'outside'}).total);
 });
+
+test('Archive and Workplace keep independent positions and reject unrelated return URLs', async t => {
+  const {savePosition,readPosition} = await import('../src/visit-position.ts');
+  const storage = new Map();
+  const original = Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+  t.after(() => {
+    if(original) Object.defineProperty(globalThis,'sessionStorage',original);
+    else delete globalThis.sessionStorage;
+  });
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{
+    setItem:(key,value)=>storage.set(key,value),getItem:key=>storage.get(key)
+  }});
+  assert.equal(readPosition('archive'),undefined);
+  savePosition('archive','/discourse/reddit/replies?compare=keywords',1588);
+  savePosition('workplace','analysis',532);
+  assert.deepEqual(readPosition('archive'),{path:'/discourse/reddit/replies?compare=keywords',top:1588});
+  savePosition('archive','/map?type=urban',257,[67.856,20.31,15]);
+  assert.deepEqual(readPosition('archive'),{path:'/map?type=urban',top:257,camera:[67.856,20.31,15]});
+  assert.deepEqual(readPosition('workplace'),{path:'analysis',top:532});
+  for (const path of ['//example.org','https://example.org','javascript:alert(1)','/workplace','/api/workspace']) {
+    savePosition('archive',path,0);
+    assert.equal(readPosition('archive'),undefined);
+  }
+  Object.defineProperty(globalThis,'sessionStorage',{get(){throw new Error('Storage disabled');}});
+  assert.doesNotThrow(()=>savePosition('archive','/',0));
+  assert.equal(readPosition('archive'),undefined);
+});

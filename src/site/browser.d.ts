@@ -112,7 +112,7 @@ interface Window {
   handleChatArchiveSourceJump(turnId: string, sourceIndex: number | string): void;
   handlePanelHeaderKeydown(e: KeyboardEvent, panel: string): void;
   hideDcFixed(): void;
-  initDiscourse(): void;
+  initDiscourse(panel?: string): void;
   isPhoneAppMode(): boolean;
   isTabletAppMode(): boolean;
   openCmpFullscreen(): void;

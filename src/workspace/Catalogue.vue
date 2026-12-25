@@ -10,6 +10,7 @@ import { changeSession, clearSessionImports, previewSession, readSession } from 
 import type { Imported as RecordData, previewRows } from '../../lib/import-data.mjs';
 
 type Preview = ReturnType<typeof previewRows>;
+const emit = defineEmits<{ ready: [] }>();
 const defaults = {q:"",source:"",year:""};
 const filters = ref({...defaults}), applied = ref({...defaults});
 const data = shallowRef<RecordData[]>([]);
@@ -61,7 +62,7 @@ async function load() {
 const channel = typeof BroadcastChannel!=="undefined" ? new BroadcastChannel("kiruna-imports") : null;
 if(channel) channel.onmessage=()=>{ if(!temporary.value) load(); };
 onUnmounted(()=>channel?.close());
-load();
+load().then(()=>emit("ready"));
 
 async function demo() {
   if(busy.value) return;

@@ -118,7 +118,9 @@ test('the public Reddit topic charts reproduce Figure 44 without changing the wo
   assert.match(html,/mean compound score of <strong>−0\.315/);
   const replyPanel=html.split('id="dc-panel-rreply"')[1].split('<!-- /rreply -->')[0];
   assert.doesNotMatch(replyPanel,/<details|0\.175|1,917|2,032|current pipeline/);
-  assert.match(replyPanel,/907 replies in Figure 44, 24.5% were positive, 51.7% neutral and 23.8% negative/);
+  const sentiment=replyPanel.split('id="dc-sec-rreply-sentiment"')[1].split('id="dc-sec-rreply-language"')[0];
+  assert.match(sentiment,/907 replies in Figure 44/);
+  assert.match(sentiment,/Positive 24\.5%[\s\S]*Neutral 51\.7%[\s\S]*Negative 23\.8%/);
   assert.deepEqual(Array.from(charts['rr-sent-donut'].datasets[0].data),[222,469,216]);
   assert.deepEqual(Array.from(charts['rr-likes-bar'].datasets[0].data),[25.14,15.22,17.13]);
   assert.equal(window.KirunaDiscourseData.words['rr-top-bars'][0].c,164);

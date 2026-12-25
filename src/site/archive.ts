@@ -1,4 +1,5 @@
 import './core/session';
+import { readPosition, savePosition } from '../visit-position';
 import { calendarEntries, type CalendarEntry } from '../../lib/import-data.mjs';
 import { categoryColors as CC, categoryLabels as CL, calendarStartYear, calendarRows, calendarCategory, ensureCalendarGrid } from './core/calendar';
 import { observeHomeSections, observeHTLNodes, observeCards, observeRulerTicks } from './archive/reveal';
@@ -189,9 +190,29 @@ window.refreshTimeline2HeaderAlignment=refreshTimeline2HeaderAlignment;
 
 // #endregion
 
+// The archive scrolls inside its views, independently of window.scrollY.
+function readingPane(page: Page){
+  if(page==='archive') return document.querySelector<HTMLElement>('#pane-tl.on, #pane-cal.on');
+  return document.getElementById(page==='gallery'?'gallery-scroll':page==='chat'?'chat-page-thread':'page-'+page);
+}
+window.addEventListener('pagehide',()=>{
+  const route=window.KirunaRoutes.parse(new URL(location.href));
+  const center=route.page==='archive' && !route.event && leafletMap?.getCenter();
+  savePosition('archive',window.KirunaRoutes.format(route),readingPane(route.page)?.scrollTop??0,
+    center ? [center.lat,center.lng,leafletMap.getZoom()] : undefined);
+});
+let previousVisit=window.__kirunaFromWorkspace ||
+  (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type==='back_forward'
+  ? readPosition('archive') : undefined;
+
+let pendingMapPosition: typeof previousVisit;
+
 // #region 02-pages
 function showPage(p: Page | 'report', fromPage?: Page | 'preserve'){
   if(p==='report') p='discourse';
+  const resume=previousVisit?.path===location.pathname+location.search ? previousVisit : undefined;
+  previousVisit=undefined;
+  pendingMapPosition=p==='archive' ? resume : undefined;
   // Dismiss the chat-source return button whenever the page changes
   if(typeof window.clearChatSourceReturnAnchor==='function') window.clearChatSourceReturnAnchor();
   window.dispatchEvent(new CustomEvent('kiruna-page-change', {detail:p}));
@@ -310,7 +331,7 @@ function showPage(p: Page | 'report', fromPage?: Page | 'preserve'){
   }
   if(p==='discourse'&&!window._discourseInitialized){
     window._discourseInitialized=true;
-    window.initDiscourse();
+    window.initDiscourse(resume ? window.KirunaRoutes.parse(new URL(location.href)).panel : undefined);
   }
   /* Re-observe active discourse panel when returning to discourse page */
   if(p==='discourse' && window._discourseInitialized){
@@ -342,7 +363,7 @@ function showPage(p: Page | 'report', fromPage?: Page | 'preserve'){
     }
     setTimeout(()=>{
       const dcPage = document.getElementById('page-discourse');
-      if(dcPage){
+      if(dcPage && !resume){
         dcPage.scrollTo({top: 0, behavior:'instant'});
       }
       if(window._resizeDiscourseCharts){
@@ -387,6 +408,12 @@ function showPage(p: Page | 'report', fromPage?: Page | 'preserve'){
   if(p!=='discourse'){
     if(window.closeComparePanel) window.closeComparePanel({immediate:true});
     if(window.closeCmpFullscreen) window.closeCmpFullscreen();
+  }
+  if(resume && p!=='archive'){
+    // Vue renders Gallery on the next tick. Wait for its grid before scrolling.
+    nextTick(()=>{
+      if(currentPage.value===p) readingPane(p)?.scrollTo({top:resume.top,behavior:'instant'});
+    });
   }
   scheduleResponsiveCollisionHides();
 }
@@ -1321,6 +1348,8 @@ function selectEvent(id: number, {zoomIn=false,onPopup}: MapSelectionOptions={})
 }
 
 window.applyArchiveRoute=async function(state){
+  const position=pendingMapPosition;
+  pendingMapPosition=undefined;
   ++mapSelectionToken;
   await new Promise(resolve=>setTimeout(resolve,60));
   if(currentPage.value!=='archive')return;
@@ -1338,6 +1367,13 @@ window.applyArchiveRoute=async function(state){
   if(tabs) tabs.dataset.active=calendar?'cal':'tl';
   for(const pane of ['tl','cal'])requiredElement('pane-'+pane).classList.toggle('on',calendar===(pane==='cal'));
   requiredElement(calendar?'pane-cal':'pane-tl').classList.add('pane-visible');
+  if(position && !state.event){
+    readingPane('archive')?.scrollTo({top:position.top,behavior:'instant'});
+    if(position.camera){
+      const [lat,lng,zoom]=position.camera;
+      leafletMap.setView([lat,lng],zoom,{animate:false});
+    }
+  }
   const ev=EVS.find(ev=>ev.id===state.event);
   if(!ev)return;
   selectEvent(ev.id,{onPopup(popup){

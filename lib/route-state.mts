@@ -30,7 +30,7 @@ export function withWorkspace(html: string, origin?: string): string {
       throw new Error('Workspace origin must be an HTTP(S) origin without a path.');
     }
     analysis = `Analyse your own data in <a href="${origin}/workplace">Workplace</a>. `;
-    link = `<a href="${origin}/workplace" class="nbadge filled workspace-link" aria-label="Workplace" title="Workplace"><span>Workplace</span> →</a>`;
+    link = `<a href="${origin}/workplace" class="nbadge filled workspace-link" aria-label="Workplace" title="Workplace"><span>Workplace →</span><svg aria-hidden="true" width="8" height="8" viewBox="0 0 8 8" fill="#fff"><path d="M1 0 8 4 1 8Z"/></svg></a>`;
   }
   return html.replace('<!-- workspace-link -->', link).replace('<!-- workplace-analysis -->', analysis);
 }

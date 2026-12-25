@@ -322,22 +322,22 @@
       <div class="dc-platform-panel on" id="dc-panel-xpost">
 
         <div class="dc-section dc-rv" id="dc-sec-xpost-overview" data-label="Overview">
-          <h2 class="dc-h2">{{archive.xpTotal}} posts from {{archive.xpAuthors}} X accounts</h2>
-          <p class="dc-p">The cleaned sheet contains {{archive.xpTotal}} of the {{archive.xpSource}} post rows in the X file. It records likes for {{archive.xpLikes}} of them. The average uses those observations and leaves missing counts out.</p>
+          <h2 class="dc-h2">Posts from {{archive.xpAuthors}} X accounts</h2>
+          <p class="dc-p">Posts with negative scores received the most likes on average.</p>
           <div class="dc-cards">
             <div class="dc-card-stat"><span class="dc-card-n">{{archive.xpTotal}}</span><span class="dc-card-l">Original posts</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n orange">{{archive.xpAvgLikes}}</span><span class="dc-card-l">Avg. recorded likes</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n orange">{{archive.xpAvgLikes}}</span><span class="dc-card-l">Avg. likes ({{archive.xpLikes}} posts)</span></div>
             <div class="dc-card-stat"><span class="dc-card-n">{{archive.xpViews}}</span><span class="dc-card-l">Highest recorded views</span></div>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-xpost-sentiment" data-label="Sentiment Analysis">
-          <h2 class="dc-h2">How sentiment varies by year</h2>
-          <p class="dc-p">VADER scored {{archive.xpScored}} posts, including {{archive.xpTranslated}} translations. Of these posts, {{archive.xpNeutralPercent}}% were neutral. The chart groups scored posts by publication year.</p>
+          <h2 class="dc-h2">How sentiment changed over time</h2>
+          <p class="dc-p">Most posts in 2020 were neutral. In 2025, half were positive.</p>
 
           <div class="dc-three-col-wrap"><div class="dc-three-col-inner"><div class="dc-three-col">
             <div class="dc-chart-card">
-              <div class="dc-chart-title">Sentiment Distribution</div>
+              <div class="dc-chart-title">Sentiment distribution</div>
               <div class="dc-chart-desc">{{archive.xpScored}} scored posts out of {{archive.xpTotal}} collected</div>
               <div class="dc-legend">
                 <span><span class="dc-ldot" style="background:#6b9e8f"></span>Positive {{archive.xpPositivePercent}}%</span>
@@ -347,13 +347,13 @@
               <div class="dc-chart-canvas" style="height:180px"><canvas id="xp-sent-donut"></canvas></div>
             </div>
             <div class="dc-chart-card">
-              <div class="dc-chart-title">Avg. Likes by Sentiment</div>
-              <div class="dc-chart-desc">Average among scored posts with recorded likes</div>
+              <div class="dc-chart-title">Average likes by sentiment</div>
+              <div class="dc-chart-desc">Based on {{archive.xpLikes}} posts with like counts</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="xp-eng-bar"></canvas></div>
             </div>
             <div class="dc-chart-card">
-              <div class="dc-chart-title">Sentiment by Year</div>
-              <div class="dc-chart-desc">Scored posts grouped by publication year</div>
+              <div class="dc-chart-title">Sentiment by year</div>
+              <div class="dc-chart-desc">{{archive.xpScored}} posts, including {{archive.xpTranslated}} translations</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="xp-year-bar"></canvas></div>
             </div>
           </div></div><div class="dc-drag-hint"><div class="dc-drag-hint-track"><div class="dc-drag-hint-thumb"></div></div><span>drag to explore</span></div></div>
@@ -361,7 +361,7 @@
 
         <div class="dc-section dc-rv" id="dc-sec-xpost-language" data-label="Language">
           <h2 class="dc-h2">How posts describe the move</h2>
-          <p class="dc-p">Compare words in posts about the church, the town and the mine. The rankings count every occurrence, so one post can contribute the same word more than once.</p>
+          <p class="dc-p">“Kiruna” and “relocation” were the two most frequent words in both positive and negative posts.</p>
 
           <div class="dc-kw-wrap">
             <div class="dc-kw-tabs" id="xp-kw-tabs"></div>
@@ -382,8 +382,8 @@
           </div>
 
           <div class="dc-pill-wrap dc-rv" id="xp-top-bars-wrap">
-            <div class="dc-pill-card-title">Top 25 global keywords</div>
-            <div class="dc-pill-card-desc">Frequency across {{archive.xpScored}} scored X posts</div>
+            <div class="dc-pill-card-title">Most frequent words</div>
+            <div class="dc-pill-card-desc">Word counts across {{archive.xpScored}} scored X posts</div>
             <div id="xp-top-bars" class="dc-bar-grid"></div>
           </div>
         </div>
@@ -396,8 +396,8 @@
       <div class="dc-platform-panel" id="dc-panel-xreply">
 
         <div class="dc-section dc-rv" id="dc-sec-xreply-overview" data-label="Overview">
-          <h2 class="dc-h2">{{archive.xrTotal}} replies on X</h2>
-          <p class="dc-p">The cleaned sheet contains {{archive.xrTotal}} of the {{archive.xrSource}} reply rows in the X file. The workbook marks {{archive.xrHigh}} as high value and recommends removing {{archive.xrFlagged}}. Both labels remain visible in the record counts.</p>
+          <h2 class="dc-h2">Replies on X</h2>
+          <p class="dc-p">Of the {{archive.xrScored}} scored replies, {{archive.xrTranslated}} were translated into English.</p>
           <div class="dc-cards">
             <div class="dc-card-stat"><span class="dc-card-n">{{archive.xrTotal}}</span><span class="dc-card-l">Replies collected</span></div>
             <div class="dc-card-stat"><span class="dc-card-n orange">{{archive.xrHigh}}</span><span class="dc-card-l">Marked high value</span></div>
@@ -406,12 +406,12 @@
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-xreply-sentiment" data-label="Sentiment Analysis">
-          <h2 class="dc-h2">Sentiment in the replies</h2>
-          <p class="dc-p">VADER scored {{archive.xrScored}} replies, including {{archive.xrTranslated}} translations. Of these, {{archive.xrPositivePercent}}% were positive, {{archive.xrNeutralPercent}}% neutral and {{archive.xrNegativePercent}}% negative. The other {{archive.xrUnscored}} replies are outside these percentages.</p>
+          <h2 class="dc-h2">Sentiment and likes</h2>
+          <p class="dc-p">Positive replies were the most common. Neutral replies averaged the most likes.</p>
 
           <div class="dc-three-col-wrap"><div class="dc-three-col-inner"><div class="dc-three-col">
             <div class="dc-chart-card">
-              <div class="dc-chart-title">Sentiment Distribution</div>
+              <div class="dc-chart-title">Sentiment distribution</div>
               <div class="dc-chart-desc">{{archive.xrScored}} scored replies out of {{archive.xrTotal}} collected</div>
               <div class="dc-legend">
                 <span><span class="dc-ldot" style="background:#6b9e8f"></span>Positive {{archive.xrPositivePercent}}%</span>
@@ -421,26 +421,26 @@
               <div class="dc-chart-canvas" style="height:180px"><canvas id="xr-sent-donut"></canvas></div>
             </div>
             <div class="dc-chart-card">
-              <div class="dc-chart-title">Avg. Likes by Sentiment</div>
+              <div class="dc-chart-title">Average likes by sentiment</div>
               <div class="dc-chart-desc">Average among scored replies with recorded likes</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="xr-likes-bar"></canvas></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Scored replies by year</div>
-              <div class="dc-chart-desc">Scored replies grouped by year, with incomplete dates shown separately</div>
+              <div class="dc-chart-desc">Undated replies appear separately</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="xr-year-line"></canvas></div>
             </div>
           </div></div><div class="dc-drag-hint"><div class="dc-drag-hint-track"><div class="dc-drag-hint-thumb"></div></div><span>drag to explore</span></div></div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-xreply-topics" data-label="Topic Analysis">
-          <h2 class="dc-h2">What readers ask about</h2>
-          <p class="dc-p">The workbook assigns tags for questions, religion, mining and other subjects. It also labels short reactions and entries with little text. A reply can have several tags, so the counts overlap.</p>
+          <h2 class="dc-h2">Questions and comparisons</h2>
+          <p class="dc-p">Among scored replies, most questions were neutral and most comparisons were positive.</p>
 
           <div class="dc-two-col-chart-table">
             <div class="dc-chart-card">
               <div class="dc-chart-title">Replies per topic tag (top 12)</div>
-              <div class="dc-chart-desc">All reply rows, including those with multiple tags</div>
+              <div class="dc-chart-desc">A reply can carry several tags</div>
               <div class="dc-chart-canvas" style="min-height:280px"><canvas id="xr-tag-bar"></canvas></div>
             </div>
             <div class="dc-chart-card">
@@ -457,14 +457,14 @@
 
           <div class="dc-chart-card dc-rv" style="border:none;padding:20px 0;box-shadow:none;background:transparent;cursor:default!important" data-no-zoom="1">
             <div class="dc-chart-title">Avg. views by topic tag</div>
-            <div class="dc-chart-desc">Average across replies with a recorded view count for each tag</div>
+            <div class="dc-chart-desc">Replies with recorded views</div>
             <div id="xr-view-tag" class="dc-bar-grid"></div>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-xreply-language" data-label="Language">
           <h2 class="dc-h2">Words in X replies</h2>
-          <p class="dc-p">The rankings count words in the {{archive.xrScored}} scored replies. Choose a tag to see which words recur in that group.</p>
+          <p class="dc-p">“Church” was the most frequent word in replies, ahead of “Kiruna”.</p>
 
           <div class="dc-kw-wrap">
             <div class="dc-kw-tabs" id="xr-kw-tabs"></div>
@@ -485,8 +485,8 @@
           </div>
 
           <div class="dc-pill-wrap dc-rv" id="xr-top-bars-wrap">
-            <div class="dc-pill-card-title">Top 25 global keywords</div>
-            <div class="dc-pill-card-desc">Frequency across {{archive.xrScored}} scored X replies</div>
+            <div class="dc-pill-card-title">Most frequent words</div>
+            <div class="dc-pill-card-desc">Word counts across {{archive.xrScored}} scored X replies</div>
             <div id="xr-top-bars" class="dc-bar-grid"></div>
           </div>
         </div>
@@ -500,22 +500,22 @@
       <div class="dc-platform-panel" id="dc-panel-rpost">
 
         <div class="dc-section dc-rv" id="dc-sec-rpost-overview" data-label="Overview">
-          <h2 class="dc-h2">{{archive.rpTotal}} titles across {{archive.rpCommunities}} subreddits</h2>
-          <p class="dc-p">The cleaned sheet contains {{archive.rpTotal}} of the {{archive.rpSource}} titles in the Reddit file. Repeated links count once per row. Only {{archive.rpReplies}} rows have a recorded reply count, which is the basis for the average below.</p>
+          <h2 class="dc-h2">Reddit titles across {{archive.rpCommunities}} subreddits</h2>
+          <p class="dc-p">Just over half of the titles referred directly to Kiruna’s relocation.</p>
           <div class="dc-cards">
             <div class="dc-card-stat"><span class="dc-card-n">{{archive.rpTotal}}</span><span class="dc-card-l">Titles collected</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n orange">{{archive.rpAvgReplies}}</span><span class="dc-card-l">Avg. recorded replies</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n orange">{{archive.rpAvgReplies}}</span><span class="dc-card-l">Avg. replies ({{archive.rpReplies}} posts)</span></div>
             <div class="dc-card-stat"><span class="dc-card-n">{{archive.rpCommunities}}</span><span class="dc-card-l">Unique subreddits</span></div>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rpost-sentiment" data-label="Sentiment Analysis">
-          <h2 class="dc-h2">The tone of Reddit titles</h2>
-          <p class="dc-p">VADER scored {{archive.rpScored}} titles, including {{archive.rpTranslated}} translations. Of these, {{archive.rpNeutralPercent}}% were neutral. Another {{archive.rpUnscored}} titles have no score. The reply counts below come from the posts themselves and can exceed the number of comments collected.</p>
+          <h2 class="dc-h2">Sentiment and reply counts</h2>
+          <p class="dc-p">Posts with positive titles averaged more than twice as many replies as those with neutral titles.</p>
 
           <div class="dc-three-col-wrap"><div class="dc-three-col-inner"><div class="dc-three-col">
             <div class="dc-chart-card">
-              <div class="dc-chart-title">Sentiment Distribution</div>
+              <div class="dc-chart-title">Sentiment distribution</div>
               <div class="dc-chart-desc">{{archive.rpScored}} scored titles out of {{archive.rpTotal}} collected</div>
               <div class="dc-legend">
                 <span><span class="dc-ldot" style="background:#6b9e8f"></span>Positive {{archive.rpPositivePercent}}%</span>
@@ -526,25 +526,25 @@
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Avg. replies by sentiment</div>
-              <div class="dc-chart-desc">Average among scored titles with a recorded reply count</div>
+              <div class="dc-chart-desc">Scored titles with recorded reply counts</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="rp-replies-bar"></canvas></div>
             </div>
             <div class="dc-chart-card">
               <div class="dc-chart-title">Sentiment by category</div>
-              <div class="dc-chart-desc">Scored titles grouped by relevance to Kiruna</div>
+              <div class="dc-chart-desc">Direct, indirect and unrelated titles</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="rp-cat-sent-bar"></canvas></div>
             </div>
           </div></div><div class="dc-drag-hint"><div class="dc-drag-hint-track"><div class="dc-drag-hint-thumb"></div></div><span>drag to explore</span></div></div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rpost-communities" data-label="Communities">
-          <h2 class="dc-h2">Which communities discuss Kiruna?</h2>
-          <p class="dc-p">The workbook distinguishes titles about relocation from those indirectly related to Kiruna and those marked unrelated. The community ranking uses the subreddit in each post link.</p>
+          <h2 class="dc-h2">Kiruna across subreddits</h2>
+          <p class="dc-p">More posts came from r/europe than from any other subreddit.</p>
 
           <div class="dc-two-col-chart-table">
             <div class="dc-chart-card">
               <div class="dc-chart-title">Post category breakdown</div>
-              <div class="dc-chart-desc">All {{archive.rpTotal}} titles, including those without a sentiment score</div>
+              <div class="dc-chart-desc">All {{archive.rpTotal}} titles, including those without scores</div>
               <div class="dc-chart-canvas" style="height:260px"><canvas id="rp-cat-donut"></canvas></div>
             </div>
             <div class="dc-chart-card">
@@ -559,7 +559,7 @@
 
         <div class="dc-section dc-rv" id="dc-sec-rpost-language" data-label="Language">
           <h2 class="dc-h2">Words in Reddit titles</h2>
-          <p class="dc-p">Compare the vocabulary of directly and indirectly related titles. The rankings count each use of a word in the {{archive.rpScored}} scored titles.</p>
+          <p class="dc-p">“Kiruna”, “Sweden” and “church” were the most frequent words in titles.</p>
 
           <div class="dc-kw-wrap">
             <div class="dc-kw-tabs" id="rp-kw-tabs"></div>
@@ -580,8 +580,8 @@
           </div>
 
           <div class="dc-pill-wrap dc-rv" id="rp-top-bars-wrap">
-            <div class="dc-pill-card-title">Top 25 global keywords</div>
-            <div class="dc-pill-card-desc">Frequency across {{archive.rpScored}} scored Reddit titles</div>
+            <div class="dc-pill-card-title">Most frequent words</div>
+            <div class="dc-pill-card-desc">Word counts across {{archive.rpScored}} scored Reddit titles</div>
             <div id="rp-top-bars" class="dc-bar-grid"></div>
           </div>
         </div>
@@ -595,17 +595,17 @@
 
         <div class="dc-section dc-rv" id="dc-sec-rreply-overview" data-label="Overview">
           <h2 class="dc-h2">Reddit replies in the thesis</h2>
-          <p class="dc-p">Chapter 5, Figure 44 examines how readers discussed Kiruna across eight topics. Relocation drew the most replies and had the lowest mean compound score.</p>
+          <p class="dc-p">Relocation drew the most replies, followed by place names and mining.</p>
           <div class="dc-cards">
             <div class="dc-card-stat"><span class="dc-card-n">{{archive.thesisReplies}}</span><span class="dc-card-l">Replies analysed</span></div>
             <div class="dc-card-stat"><span class="dc-card-n">{{archive.thesisRelocationTotal}}</span><span class="dc-card-l">Relocation replies</span></div>
-            <div class="dc-card-stat"><span class="dc-card-n" style="color:#963e2b">{{archive.thesisRelocationScore}}</span><span class="dc-card-l">Relocation mean compound</span></div>
+            <div class="dc-card-stat"><span class="dc-card-n" style="color:#963e2b">{{archive.thesisRelocationScore}}</span><span class="dc-card-l">Relocation mean compound score</span></div>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rreply-topics" data-label="Thesis topics">
           <h2 class="dc-h2">Sentiment by topic</h2>
-          <p class="dc-p">The {{archive.thesisRelocationTotal}} Reddit replies about <strong>Relocation</strong> had a mean compound score of <strong>{{archive.thesisRelocationScore}}</strong>. Negative language was more common in this group than in any other topic.</p>
+          <p class="dc-p">Relocation ranked lowest with a mean compound score of <strong>{{archive.thesisRelocationScore}}</strong>. Mining was the only other topic below zero.</p>
 
           <div class="dc-two-col">
             <div class="dc-chart-card">
@@ -621,7 +621,7 @@
           </div>
           <div class="dc-chart-card">
             <div class="dc-chart-title">Sentiment counts by topic</div>
-            <div class="dc-chart-desc">Figure 44 reports different totals for each sentiment in the topic table and the overall chart.</div>
+            <div class="dc-chart-desc">Sentiment totals differ between the topic table and the overall chart in Figure 44.</div>
             <div class="dc-tbl-wrap">
               <table class="dc-tbl" id="rr-sent-table">
                 <thead><tr><th>Topic</th><th>Replies</th><th>Positive</th><th>Neutral</th><th>Negative</th><th>Mean compound</th></tr></thead>
@@ -632,13 +632,13 @@
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rreply-sentiment" data-label="Sentiment Analysis">
-          <h2 class="dc-h2">Overall sentiment in Reddit replies</h2>
-          <p class="dc-p">Of the {{archive.thesisReplies}} replies in Figure 44, {{archive.thesisPositivePercent}}% were positive, {{archive.thesisNeutralPercent}}% neutral and {{archive.thesisNegativePercent}}% negative.</p>
+          <h2 class="dc-h2">Sentiment and likes</h2>
+          <p class="dc-p">Negative replies were the least common but averaged the most likes.</p>
 
           <div class="dc-two-col">
             <div class="dc-chart-card">
-              <div class="dc-chart-title">Sentiment Distribution</div>
-              <div class="dc-chart-desc">Overall distribution for {{archive.thesisReplies}} replies</div>
+              <div class="dc-chart-title">Sentiment distribution</div>
+              <div class="dc-chart-desc">{{archive.thesisReplies}} replies in Figure 44 (Chapter 5)</div>
               <div class="dc-legend">
                 <span><span class="dc-ldot" style="background:#6b9e8f"></span>Positive {{archive.thesisPositivePercent}}%</span>
                 <span><span class="dc-ldot" style="background:#9eaab4"></span>Neutral {{archive.thesisNeutralPercent}}%</span>
@@ -647,21 +647,21 @@
               <div class="dc-chart-canvas" style="height:180px"><canvas id="rr-sent-donut"></canvas></div>
             </div>
             <div class="dc-chart-card">
-              <div class="dc-chart-title">Avg. likes by sentiment</div>
+              <div class="dc-chart-title">Average likes by sentiment</div>
               <div class="dc-chart-desc">Average recorded likes for each sentiment</div>
               <div class="dc-chart-canvas" style="height:200px"><canvas id="rr-likes-bar"></canvas></div>
             </div>
           </div>
 
           <div class="dc-bq dc-rv">
-            <p>A score describes the tone of a comment. A reader can criticise the loss of a familiar place while supporting the decision to move.</p>
+            <p>A reader can support the move and still mourn the loss of a familiar place.</p>
             <cite>Reading the sentiment scores</cite>
           </div>
         </div>
 
         <div class="dc-section dc-rv" id="dc-sec-rreply-language" data-label="Language">
           <h2 class="dc-h2">Words in Reddit replies</h2>
-          <p class="dc-p">Compare words across all {{archive.thesisReplies}} replies, then select a topic or sentiment to narrow the list. Repeated words count each time they appear.</p>
+          <p class="dc-p">“Move”, “moving” and “moved” were the three most frequent words in negative replies.</p>
 
           <div class="dc-kw-wrap">
             <div class="dc-kw-tabs" id="rr-kw-tabs"></div>
@@ -687,8 +687,8 @@
           </div></div><div class="dc-drag-hint"><div class="dc-drag-hint-track"><div class="dc-drag-hint-thumb"></div></div><span>drag to explore</span></div></div>
 
           <div class="dc-pill-wrap dc-rv" id="rr-top-bars-wrap">
-            <div class="dc-pill-card-title">Top 25 global keywords</div>
-            <div class="dc-pill-card-desc">Frequency across {{archive.thesisReplies}} Reddit replies</div>
+            <div class="dc-pill-card-title">Most frequent words</div>
+            <div class="dc-pill-card-desc">Word counts across {{archive.thesisReplies}} Reddit replies</div>
             <div id="rr-top-bars" class="dc-bar-grid"></div>
           </div>
         </div>

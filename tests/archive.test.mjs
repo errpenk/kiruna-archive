@@ -351,7 +351,7 @@ test("static chat indexes every shared record and retrieves page statistics and 
     }
   }
   const prose = entries.find(entry => entry.sectionId === 'dc-sec-rreply-sentiment' && entry.text.includes('907 replies in Figure 44'));
-  assert.match(prose.text, /and 23\.8% negative/);
+  assert.match(prose.text, /Positive 24\.5% Neutral 51\.7% Negative 23\.8%/);
   assert.deepEqual(extractQuestionYears('2023年和2024年的事件'), [2023, 2024]);
   const yearHits = searchArchiveIndex('2023年发生了什么？', index);
   assert.equal(yearHits[0].eventId, 11);

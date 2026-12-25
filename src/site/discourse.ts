@@ -2,9 +2,17 @@ import { requiredElement } from './core/dom';
 
 // #region 01-navigation
 
-function initDiscourse(){
+function initDiscourse(initialPanel?: string){
   /* ── Platform tab switching ── */
   const page=requiredElement('page-discourse');
+  // Restore directly so the animated tab click cannot scroll back to Overview.
+  if(initialPanel){
+    page.querySelectorAll<HTMLElement>('.dc-ptab').forEach(tab=>{
+      const active=tab.dataset.panel===initialPanel;
+      tab.classList.toggle('on',active);
+      document.getElementById('dc-panel-'+tab.dataset.panel)?.classList.toggle('on',active);
+    });
+  }
   const heroSample=[...page.querySelectorAll<HTMLElement>('.dc-hs')].map(stat=>
     stat.querySelector<HTMLElement>('.dc-hs-n')?.textContent+' '+stat.querySelector<HTMLElement>('.dc-hs-l')?.textContent
   ).join(' · ');
@@ -81,12 +89,12 @@ function initDiscourse(){
     let readings,metadata,scope,index;
     if(isHero){
       readings=[
-        {title:'What counts as a record?',copy:'Each row with a post title or reply text counts once, including repeated text.'},
-        {title:'Reading sentiment',copy:'We excluded flagged records and deletion notices. Translations counted only when detected as English. Translation can change the tone of a comment.'},
-        {title:'Compare the platforms',copy:'X/Twitter and Reddit are separated into posts and replies so their tones can be read independently.'}
+        {title:'What counts as a record?',copy:'Each row counts once, even when the text repeats.'},
+        {title:'Reading sentiment',copy:'Translation can change the tone of a comment.'},
+        {title:'Word frequency',copy:'Each use of a word counts, including repeats in the same post.'}
       ];
       metadata=[
-        {title:'Coverage',copy:'Four cleaned sheets · one record per text row'},
+        {title:'Coverage',copy:'One record per text row'},
         {title:'Source platforms',copy:'X/Twitter and Reddit · original posts and replies'},
         {title:'Sample',copy:heroSample}
       ];
@@ -173,9 +181,20 @@ function initDiscourse(){
   }
   alignDcNavToNavTabs();
 
-  /* Keep wheel input from scrolling the tab bar. */
-  if(dcNavInner){
-    dcNavInner.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+  /* Block vertical drags on the sticky bar, including iOS rubber-banding.
+     Narrow screens still need horizontal swipes, taps and pinch zoom. */
+  if(dcNav){
+    dcNav.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+    let startX=0,startY=0;
+    dcNav.addEventListener('touchstart',e=>{
+      startX=e.touches[0].clientX;
+      startY=e.touches[0].clientY;
+    },{passive:true});
+    dcNav.addEventListener('touchmove',e=>{
+      if(!e.cancelable || e.touches.length!==1) return;
+      const {clientX,clientY}=e.touches[0];
+      if(Math.abs(clientY-startY)>Math.abs(clientX-startX)) e.preventDefault();
+    },{passive:false});
   }
 
   /* Track panel order for directional animation */
@@ -496,7 +515,7 @@ function initDiscourse(){
     const activePanel=page.querySelector<HTMLElement>('.dc-platform-panel.on');
     if(activePanel){
       observeDcPanel(activePanel);
-      buildDcToc('xpost');
+      buildDcToc(activePanel.id.replace('dc-panel-',''));
     }
 
   /* Expose re-observe for external page-switch triggers */
