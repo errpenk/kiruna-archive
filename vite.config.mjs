@@ -4,7 +4,10 @@ import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const absolute = path => fileURLToPath(new URL(path, import.meta.url));
-const input = {workspace: absolute("./src/workspace/main.ts")};
+const input = {
+  workspace: absolute("./src/workspace/main.ts"),
+  "brand-navigation": absolute("./src/brand-navigation.ts")
+};
 for (const directory of ["./src/site/", "./src/site/support/"]) {
   for (const file of readdirSync(absolute(directory))) {
     if (!file.endsWith(".ts") || file.endsWith(".d.ts")) continue;

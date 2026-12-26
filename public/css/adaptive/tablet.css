@@ -10,18 +10,6 @@ html.tablet-app{
   --app-radius-sm:22px;
   --tablet-phone-ruler-h:64px;
 }
-html.tablet-app #kiruna-intro-video,
-html.tablet-app #mobile-intro-logo-frame,
-html.tablet-app #mobile-intro-progress{
-  width:40vw;
-}
-html.tablet-app #mobile-intro-logo-frame{
-  max-width:40vw;
-  max-height:40vh;
-}
-html.tablet-app #kiruna-title{
-  font-size:3.7vw;
-}
 html.tablet-app body{
   background:linear-gradient(180deg,#fbfbfd 0%,#f2f2f7 56%,#edf1f6 100%)!important;
 }

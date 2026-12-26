@@ -1,4 +1,5 @@
 import './core/session';
+import { followBrandLink } from '../brand-navigation';
 import { readPosition, savePosition } from '../visit-position';
 import { calendarEntries, type CalendarEntry } from '../../lib/import-data.mjs';
 import { categoryColors as CC, categoryLabels as CL, calendarStartYear, calendarRows, calendarCategory, ensureCalendarGrid } from './core/calendar';
@@ -1460,6 +1461,7 @@ const navToolsEl=document.querySelector<HTMLElement>('#nav .nav-r');
 const navSearchWrapEl=document.querySelector<HTMLElement>('#nav .nav-search-wrap');
 const navSecondaryBadges=document.querySelectorAll<HTMLElement>('#nav .nav-r .nbadge:not(.filled)');
 const workspaceLink=navToolsEl?.querySelector<HTMLAnchorElement>('.workspace-link');
+workspaceLink?.addEventListener('click', event => followBrandLink(event));
 function setSearchDropdownOpen(open: boolean){
   searchDrop.classList.toggle('open',!!open);
 }

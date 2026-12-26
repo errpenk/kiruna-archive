@@ -23,22 +23,14 @@ button:disabled { opacity: .48; cursor: default }
 label { font-size:var(--text-nav); font-weight:500; min-width: 0 }
 .wrap { width: min(1110px,91%); margin: auto }
 .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
-header { background: white }
-@media(min-width:601px){
-  html { scroll-padding-top:64px }
-  header { position:sticky; top:0; z-index:2 }
-}
-header .line { height:52px }
-header img,header picture { display:block }
-@media(max-width:600px){ header img { width:28px } }
-.back,.count,.pager,.status,.note,.empty p,article p { color: var(--quiet); font-size:var(--text-small) }
+html { scroll-padding-top:calc(var(--brand-height) + 12px) }
+.workplace-header { position:sticky; top:0; z-index:2; background:white }
+.count,.pager,.status,.note,.empty p,article p { color: var(--quiet); font-size:var(--text-small) }
 [role=alert] { color: var(--accent) }
-.back,.method { display:inline-flex; align-items:center; gap:6px; transition:color .2s ease }
-.method { margin-top:16px; font-size:var(--text-nav); color:var(--quiet); text-decoration:underline; text-underline-offset:4px; text-decoration-color:#c5c5ca; transition:color .2s ease,text-decoration-color .2s ease }
-.back svg,.method svg,.entry>svg { transition:transform .2s ease,color .2s ease }
-.back:is(:hover,:focus-visible),.method:is(:hover,:focus-visible) { color:var(--accent); text-decoration-color:currentColor }
+.method { display:inline-flex; align-items:center; gap:6px; margin-top:16px; font-size:var(--text-nav); color:var(--quiet); text-decoration:underline; text-underline-offset:4px; text-decoration-color:#c5c5ca; transition:color .2s ease,text-decoration-color .2s ease }
+.method svg,.entry>svg { transition:transform .2s ease,color .2s ease }
+.method:is(:hover,:focus-visible) { color:var(--accent); text-decoration-color:currentColor }
 .method:is(:hover,:focus-visible) svg,.entry:is(:hover,:focus-visible)>svg { transform:translate(2px,-2px) }
-.back:is(:hover,:focus-visible) svg { transform:translateX(-2px) }
 h2,.year { font:400 var(--text-section)/1.1 var(--serif); letter-spacing:-.02em }
 .workspace-nav { display:flex; align-items:center; justify-content:space-between; margin-top:18px }
 .status::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; background:var(--accent) }
@@ -141,7 +133,6 @@ th { position:sticky; top:0; background:#f2f2f2; font-weight:500 }
   .note { font-size:14px }
   nav { gap:clamp(12px,4vw,20px) }
   nav button { font-size:var(--text-small) }
-  .back { font-size:var(--text-small) }
   .filters { grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) auto; gap:10px 8px }
   .filters > :first-child { grid-column:1/3 }
   .catalogue-popup { width:91vw }
@@ -162,8 +153,8 @@ th { position:sticky; top:0; background:#f2f2f2; font-weight:500 }
   .status::before { margin:0 }
 }
 @media(prefers-reduced-motion:reduce){
-  .back,.method,.back svg,.method svg,.entry :is(.year,small,h2,p,img,svg),nav button { transition:none }
-  .back:is(:hover,:focus-visible) svg,.method:is(:hover,:focus-visible) svg,.entry:is(:hover,:focus-visible)>svg { transform:none }
+  .method,.method svg,.entry :is(.year,small,h2,p,img,svg),nav button { transition:none }
+  .method:is(:hover,:focus-visible) svg,.entry:is(:hover,:focus-visible)>svg { transform:none }
 }
 
 .storage-note {

@@ -1078,7 +1078,7 @@ interface ChatAnchor {
   let welcomePage='';
   function maybeShowWelcome(){
     if(state.welcomeDismissed) return;
-    const introVisible=['kiruna-intro-pending','kiruna-intro-active','kiruna-intro-exiting','kiruna-intro-revealing']
+    const introVisible=['kiruna-intro-pending','kiruna-intro-revealing']
       .some(name=>document.body.classList.contains(name));
     if(introVisible) return;
     if(els.welcome.hidden){

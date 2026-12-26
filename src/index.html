@@ -4,7 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kiruna Archive</title>
+<!-- Install the per-letter transition before a returning page is revealed. -->
+<link rel="expect" href="#nav" blocking="render">
 <base href="/">
+<script type="module" blocking="render" src="./js/generated/brand-navigation.js"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,300&display=swap" rel="stylesheet">
@@ -40,38 +43,22 @@
 <link rel="stylesheet" href="./css/gallery/base.css">
 <link rel="stylesheet" href="./css/responsive/polish.css">
 <link rel="stylesheet" href="./css/responsive/device.css">
+<link rel="stylesheet" href="./css/brand-nav.css">
 </head>
 <body>
 <div id="mobile-intro" aria-hidden="true">
-  <video id="kiruna-intro-video" muted playsinline preload="auto" data-src="./videos/kiruna-mobile-intro.mov"></video>
-  <div id="mobile-intro-inner">
-    <div id="mobile-intro-logo-frame" aria-hidden="true">
-      <div id="kiruna-intro-logo" aria-label="Kiruna Archive">
-        <svg class="kiruna-intro-mark" viewBox="0 0 280 151" width="280" height="151" aria-hidden="true">
-          <path
-            id="kiruna-mark-path"
-            d="M27 132 L109 15 L150 15 L69 132 Z M158 43 L180 16 L259 132 L217 132 Z M116 132 L145 90 L174 132 Z"
-            fill="#000"
-            fill-opacity="0"
-            stroke="#000"
-            stroke-width="8"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-        </svg>
-        <div id="kiruna-title">Kiruna Archive</div>
-      </div>
-    </div>
-    <div id="mobile-intro-progress" aria-hidden="true"><span id="mobile-intro-progress-fill"></span></div>
-  </div>
+  <svg id="kiruna-intro-logo" viewBox="-840 -450 1680 900"></svg>
 </div>
 <script src="./js/generated/loading.js"></script>
 <script src="./js/generated/adaptive-ui.js"></script>
 <div id="shell">
   <div id="nav">
     <div class="logo" id="logo-btn" aria-label="Kiruna Archive">
-      <img class="logo-mark" src="images/brand/kiruna-mark.svg" alt="" aria-hidden="true">
-      <img class="logo-img" src="images/brand/kiruna-archive-logo.png" alt="" aria-hidden="true">
+      <!-- Landing box for the opening animation. The SVG below includes the mark. -->
+      <span class="logo-mark" aria-hidden="true"></span>
+      <span class="brand-name" aria-hidden="true">
+        <img class="logo-img" src="images/brand/kiruna-archive.svg" alt="">
+      </span>
       <span class="logo-text">Kiruna Archive</span>
     </div>
     <div class="nav-tabs"></div>
@@ -921,6 +908,5 @@
 </div>
 <script type="module" src="./js/generated/chat.js"></script>
 <script type="module" src="./js/generated/gallery.js"></script>
-<script defer src="./js/generated/startup.js"></script>
 </body>
 </html>

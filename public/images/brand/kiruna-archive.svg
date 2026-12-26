@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="27 15 1279.000 117" role="img" aria-label="Kiruna Archive" fill="#0a0a0a" fill-rule="evenodd">
+  <path d="M27 132L109 15H150L69 132ZM158 43L180 16L259 132H217Z"/>
+  <path d="M116 132L145 90L174 132Z"/>
+  <g transform="translate(322.000 32.500) scale(0.82)">
+    <path transform="translate(0)" d="M0 0H19V45L57 0H80L44 42L84 100H61L31 56.5L19 70V100H0Z"/>
+    <path transform="translate(94)" d="M0 0H19V100H0Z"/>
+    <path transform="translate(135)" d="M0 0H42C63 0 76 12 76 32C76 46.5 68 57 56 61L82.8 100H60L35.8 64H19V100H0ZM19 16.8V47.6H40.6C51 47.6 56.6 42.2 56.6 32.2C56.6 22 51 16.8 40.6 16.8Z"/>
+    <path transform="translate(227)" d="M0 0H19V61C19 76 26.4 84 41 84S63 76 63 61V0H82V62C82 87 66.8 101.6 41 101.6S0 87 0 62Z"/>
+    <path transform="translate(330)" d="M0 0H18.6L66 68V0H84.5V100H66L18.5 32V100H0Z"/>
+    <path transform="translate(426)" d="M0 100L36.5 0H59L95.5 100H75.4L68.2 79H26.6L19.4 100ZM32.2 62.5H62.6L47.4 18.4Z"/>
+  </g>
+  <g transform="translate(797.190 32.500) scale(0.82)">
+    <path transform="translate(0)" d="M0 100L36.5 0H59L95.5 100H75.4L68.2 79H26.6L19.4 100ZM32.2 62.5H62.6L47.4 18.4Z"/>
+    <path transform="translate(107)" d="M0 0H42C63 0 76 12 76 32C76 46.5 68 57 56 61L82.8 100H60L35.8 64H19V100H0ZM19 16.8V47.6H40.6C51 47.6 56.6 42.2 56.6 32.2C56.6 22 51 16.8 40.6 16.8Z"/>
+    <path transform="translate(197)" d="M93.5 35H73.4C70.5 22.8 61.6 15.9 48.8 15.9C30.4 15.9 19.8 30.2 19.8 50S30.4 84.1 48.8 84.1C61.6 84.1 70.7 77 73.8 64.4H93.8C90.1 87.6 73.2 101.6 48.4 101.6C19.2 101.6 0 80.4 0 50S19.2 -1.6 48.4 -1.6C72.9 -1.6 90.1 12.8 93.5 35Z"/>
+    <path transform="translate(308)" d="M0 0H19V40.4H64V0H83V100H64V57.8H19V100H0Z"/>
+    <path transform="translate(413)" d="M0 0H19V100H0Z"/>
+    <path transform="translate(444)" d="M0 0H20.7L47 77L73.5 0H93.7L57.6 100H36.1Z"/>
+    <path transform="translate(549)" d="M0 0H70.5V17H19V40.7H65.5V57.4H19V83H71.5V100H0Z"/>
+  </g>
+</svg>

@@ -99,15 +99,14 @@ html.compact-nav #shell #nav {
   grid-template-columns:auto minmax(0,1fr)!important;
   align-items:center!important;
   height:auto;
-  padding-top:max(8px,env(safe-area-inset-top))!important;
-  padding-bottom:4px!important;
+  grid-template-rows:var(--brand-row);
   gap:4px 8px!important;
 }
 html.compact-nav #nav .logo {
   grid-area:1/1;
   display:flex!important;
   margin:0!important;
-  width:106px!important;
+  width:var(--brand-width)!important;
   height:21px;
 }
 html.compact-nav #nav .nav-r {
@@ -119,9 +118,9 @@ html.compact-nav #nav .nav-r {
   margin:0;
 }
 html.compact-nav #nav .nav-search-wrap { display:none!important }
-html.compact-nav #nav .nbadge {
+html.compact-nav #nav .nbadge:not(.filled) {
   display:inline-flex!important;
-  padding:7px 12px;
+  padding:var(--link-block) var(--link-padding);
   font-size:var(--text-small);
   border-radius:999px;
 }
@@ -136,40 +135,9 @@ html.compact-nav #nav .nav-tabs {
 }
 html.compact-nav:not(.phone-app):not(.tablet-app) .ntab { height:42px }
 
-/* Phones keep the logo, tabs and workspace arrow in one row. */
-html.phone-nav #nav:has(.nav-tabs:empty) { visibility:hidden }
-#nav .workspace-link svg { display:none }
-html.phone-nav #shell #nav {
-  --mark-width:28px;
-  grid-template-columns:auto minmax(0,1fr) auto!important;
-  gap:clamp(5px,2vw,12px)!important;
-  padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))!important;
-}
-html.phone-nav #nav #logo-btn { width:var(--mark-width)!important }
-html.phone-nav #nav .logo-mark { display:block; width:100% }
-html.phone-nav #nav .logo-img,
-html.phone-nav #nav .nav-r .nbadge:not(.filled),
-html.phone-nav #nav .workspace-link span { display:none!important }
-html.phone-nav #nav .nav-r { grid-area:1/3 }
-html.phone-nav #nav .workspace-link {
-  position:relative;
-  background:var(--b);
-  width:var(--mark-width);
-  aspect-ratio:232/117; /* kiruna-mark.svg */
-  padding:0;
-  border:0;
-  border-radius:4px!important;
-}
-html.phone-nav #nav .workspace-link svg { display:block }
-/* Keep a 44px touch target around the small visible mark. */
-html.phone-nav #nav .workspace-link::before {
-  content:"";
-  position:absolute;
-  width:44px;
-  height:44px;
-}
+/* Keep both names legible while the section tabs use the second row. */
+html.phone-nav #nav .nav-r .nbadge:not(.filled) { display:none!important }
 html.phone-nav #nav .nav-tabs {
-  grid-area:1/2;
   display:flex!important;
   justify-content:space-evenly!important;
   gap:0!important;

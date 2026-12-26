@@ -8,7 +8,10 @@
 !src/
 !public/
 !public/vendor/
-public/images/
+public/images/*
+!public/images/brand/
+public/images/brand/*
+!public/images/brand/*.svg
 public/videos/
 public/_redirects
 public/index.html

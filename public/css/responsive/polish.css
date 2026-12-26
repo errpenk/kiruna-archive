@@ -28,7 +28,7 @@
 /* ── Tablet (768–1024px): targeted fixes ── */
 @media(min-width:640px) and (max-width:1024px){
   /* Nav: tighter but still full-featured */
-  #nav{ padding:0 clamp(10px,2vw,20px); column-gap:clamp(8px,1.2vw,16px); }
+  #nav{ column-gap:clamp(8px,1.2vw,16px); }
   .ntab{ padding:0 clamp(6px,1vw,14px); font-size:clamp(11px,1.3vw,13px); }
 
   /* Home hero: single column on narrow tablets */

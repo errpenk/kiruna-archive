@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 15 1026.850 117" role="img" aria-label="Workplace" fill="#0a0a0a" fill-rule="evenodd">
+  <path fill="#ed4824" d="M35.214 132L116 15L196.786 132Z"/>
+  <g transform="translate(295 32.5) scale(0.82)">
+    <path d="M0 0H20.4L38.4 73.1L56.8 0H75.4L94 73.1L111.7 0H132L105 100H84.6L66 30L47.6 100H27Z"/>
+    <path transform="translate(139)" d="M48.5 -1.6C77.7 -1.6 97 19.6 97 50S77.7 101.6 48.5 101.6S0 80.4 0 50S19.3 -1.6 48.5 -1.6ZM48.5 15.9C30.4 15.9 19.8 30.2 19.8 50S30.4 84.1 48.5 84.1S77.2 69.8 77.2 50S66.6 15.9 48.5 15.9Z"/>
+    <path transform="translate(252)" d="M0 0H42C63 0 76 12 76 32C76 46.5 68 57 56 61L82.8 100H60L35.8 64H19V100H0ZM19 16.8V47.6H40.6C51 47.6 56.6 42.2 56.6 32.2C56.6 22 51 16.8 40.6 16.8Z"/>
+    <path transform="translate(348)" d="M0 0H19V45L57 0H80L44 42L84 100H61L31 56.5L19 70V100H0Z"/>
+    <path transform="translate(444)" d="M0 0H42C63 0 76 12 76 32S63 64 42 64H19V100H0ZM19 16.8V47.6H40.6C51 47.6 56.6 42.2 56.6 32.2C56.6 22 51 16.8 40.6 16.8Z"/>
+    <path transform="translate(537)" d="M0 0H19V83H67V100H0Z"/>
+    <path transform="translate(612)" d="M0 100L36.5 0H59L95.5 100H75.4L68.2 79H26.6L19.4 100ZM32.2 62.5H62.6L47.4 18.4Z"/>
+    <path transform="translate(710)" d="M93.5 35H73.4C70.5 22.8 61.6 15.9 48.8 15.9C30.4 15.9 19.8 30.2 19.8 50S30.4 84.1 48.8 84.1C61.6 84.1 70.7 77 73.8 64.4H93.8C90.1 87.6 73.2 101.6 48.4 101.6C19.2 101.6 0 80.4 0 50S19.2 -1.6 48.4 -1.6C72.9 -1.6 90.1 12.8 93.5 35Z"/>
+    <path transform="translate(821)" d="M0 0H70.5V17H19V40.7H65.5V57.4H19V83H71.5V100H0Z"/>
+  </g>
+</svg>

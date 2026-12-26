@@ -14,12 +14,27 @@
     return;
   }
 
-  // Set the source only on an initial visit so the browser cannot preload it on a return.
-  document.body.classList.add('kiruna-intro-pending');
-  const video = document.querySelector<HTMLVideoElement>('#kiruna-intro-video');
-  if (video?.dataset.src) video.src = video.dataset.src;
+  if (!overlay) return;
+  const classes = document.body.classList;
+  classes.add('kiruna-intro-pending');
+
+  // Never leave the archive covered if the module fails to load or run.
+  function uncover() {
+    classes.remove('kiruna-intro-pending', 'kiruna-intro-revealing');
+    overlay?.remove();
+  }
+  const timeout = setTimeout(uncover, 4500);
+  overlay.addEventListener('intro-ended', () => {
+    clearTimeout(timeout);
+    uncover();
+  }, {once:true});
+
   const script = document.createElement('script');
   script.type = 'module';
   script.src = './js/generated/intro.js';
+  script.onerror = () => {
+    clearTimeout(timeout);
+    uncover();
+  };
   document.body.append(script);
 })();

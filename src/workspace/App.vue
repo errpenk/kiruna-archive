@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
+import { followBrandLink } from "../brand-navigation";
 import { readPosition, savePosition } from "../visit-position";
-import { ArrowLeft } from "@lucide/vue";
 import Catalogue from "./Catalogue.vue";
 import Analysis from "./Analysis.vue";
 import { request } from "./api";
@@ -21,15 +21,13 @@ function restoreScroll(section: string) {
 }
 
 function returnToArchive(event: MouseEvent) {
-  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   // Reuse live views (including Chat) only when the previous entry is the exact archive URL.
   const nav = (window as Window & {navigation?: {
     currentEntry: {index:number}; entries(): {url:string}[];
   }}).navigation;
-  if (nav && nav.entries()[nav.currentEntry.index - 1]?.url === new URL(archivePath.value, location.origin).href) {
-    event.preventDefault();
-    history.back();
-  }
+  // Embedded views share their parent's history. Follow the link in that frame.
+  const goBack = window === window.top && nav?.entries()[nav.currentEntry.index - 1]?.url === new URL(archivePath.value, location.origin).href;
+  followBrandLink(event, goBack);
 }
 const online = ref<boolean>();
 const status = computed(() => online.value === undefined ? "Checking service" : online.value ? "Analysis online" : "Analysis offline");
@@ -45,15 +43,19 @@ check().then(() => { if (tab.value === 1) restoreScroll("analysis"); });
 </script>
 
 <template>
-  <header><div class="wrap line">
-    <a :href="archivePath" class="brand" @click="returnToArchive">
-      <picture>
-        <source media="(max-width: 600px)" srcset="/images/brand/kiruna-mark.svg">
-        <img src="/images/brand/kiruna-archive-logo.png" alt="Kiruna Archive" width="119">
-      </picture>
+  <header class="workplace-header">
+    <span class="workplace-identity">
+      <span class="brand-name">
+        <img class="workplace-brand" src="/images/brand/workplace.svg" alt="Workplace">
+      </span>
+    </span>
+    <a :href="archivePath" class="back" aria-label="Back to archive" @click="returnToArchive">
+      <span class="brand-action">
+        <span class="brand-destination">Back to archive</span>
+        <img class="archive-symbol" src="/images/brand/kiruna-mark.svg" alt="">
+      </span>
     </a>
-    <a :href="archivePath" class="back" @click="returnToArchive"><ArrowLeft :size="16" aria-hidden="true"/>Back to archive</a>
-  </div></header>
+  </header>
   <main class="wrap" aria-label="Workplace">
     <div class="workspace-nav">
       <nav aria-label="Workplace">

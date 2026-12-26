@@ -7,6 +7,7 @@ COPY lib/ lib/
 COPY server/ server/
 COPY src/ src/
 COPY public/vendor/ public/vendor/
+COPY public/images/brand/*.svg public/images/brand/
 RUN npm run build:code && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:24-bookworm-slim

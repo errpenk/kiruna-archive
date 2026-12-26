@@ -1,0 +1,156 @@
+/* Shared first row. Both SVGs use the same 232 × 117 icon slot and 82-unit cap height. */
+:root {
+  --brand-width:154px;
+  --symbol-width:calc(var(--brand-width) * 232 / 1279);
+  --symbol-height:calc(var(--brand-width) * 117 / 1279);
+  --brand-inset:28px;
+  --brand-top:max(5px,env(safe-area-inset-top));
+  --brand-row:42px;
+  --roll-height:20px;
+  --destination-width:76px;
+  --brand-height:calc(var(--brand-top) + var(--brand-row) + 5px);
+  --mark-width:28px;
+  --mark-height:calc(var(--mark-width) * 117 / 232);
+  --link-padding:16px;
+  --link-block:6px;
+}
+@media (max-width:1100px) {
+  :root { --brand-inset:18px; --link-padding:10px }
+}
+@media (max-width:1024px) {
+  :root { --brand-inset:clamp(12px,2vw,20px) }
+}
+@media (max-width:980px) {
+  :root { --brand-width:144px; --link-padding:8px }
+}
+@media (max-width:900px) {
+  :root { --brand-width:134px }
+}
+@media (max-width:760px) {
+  :root { --link-padding:12px; --link-block:7px }
+}
+#shell #nav, .workplace-header {
+  padding-block:var(--brand-top) 5px!important;
+  padding-inline:max(var(--brand-inset),env(safe-area-inset-left)) max(var(--brand-inset),env(safe-area-inset-right))!important;
+}
+.workplace-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  height:var(--brand-height);
+}
+/* Each face holds a complete lockup. The black button stays in place. */
+.workplace-identity { position:relative; display:flex; align-items:center }
+.logo-mark {
+  position:absolute;
+  left:0;
+  width:var(--symbol-width);
+  height:var(--symbol-height);
+}
+#nav #logo-btn, .brand-name, .brand-action {
+  height:var(--roll-height);
+}
+.brand-name, .brand-action {
+  display:flex;
+  align-items:center;
+  flex:none;
+}
+.brand-name { width:var(--brand-width) }
+.brand-name img { flex:none; height:var(--symbol-height); width:auto }
+.brand-action { gap:6px }
+.brand-destination {
+  width:var(--destination-width);
+  text-align:center;
+  white-space:nowrap;
+}
+.brand-action :is(img,svg) {
+  display:block;
+  width:20px;
+  height:10px;
+  object-fit:contain;
+}
+.brand-action .archive-symbol { filter:brightness(0) invert(1) }
+#nav .nav-r .workspace-link, .workplace-header .back {
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  height:calc(1.2em + 2 * var(--link-block) + 2px);
+  padding:0 var(--link-padding);
+  font:500 var(--text-small)/1.2 var(--font-text);
+  letter-spacing:-.01em;
+  white-space:nowrap;
+  border:1px solid transparent;
+  border-radius:999px!important;
+  background:#0a0a0a;
+  color:#fff;
+  transition:none;
+}
+#nav .workspace-link:focus-visible, .workplace-header .back:focus-visible {
+  outline:2px solid #555;
+  outline-offset:3px;
+}
+@media (max-width:600px), (max-height:540px) and (hover:none) and (pointer:coarse) {
+  :root { --roll-height:24px; --brand-width:154px; --brand-inset:10px; --symbol-width:var(--mark-width); --symbol-height:var(--mark-height) }
+  #nav .nav-r .workspace-link, .workplace-header .back { height:38px; padding-inline:12px }
+  .brand-action .brand-destination { display:none }
+  .brand-action :is(img,svg) { width:var(--mark-width); height:var(--mark-height) }
+}
+@media (pointer:coarse), (max-width:600px) {
+  #nav .workspace-link::before, .workplace-header .back::before {
+    content:"";
+    position:absolute;
+    inset-inline:0;
+    height:44px;
+  }
+}
+/* Only the glyphs move. The original, accessible controls reserve the space. */
+@view-transition { navigation:auto }
+::view-transition-old(root) { display:none }
+::view-transition-group(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal }
+.brand-rolling :is(.brand-name,.brand-action):not(.rolling-face) { opacity:0 }
+.rolling-face {
+  position:absolute;
+  pointer-events:none;
+}
+.brand-name.rolling-face {
+  display:grid;
+  justify-items:start;
+  align-items:center;
+}
+.brand-name.rolling-face > span {
+  grid-area:1/1;
+}
+.brand-name.rolling-face svg {
+  display:block;
+  height:var(--symbol-height);
+  width:auto;
+}
+.brand-rolling :is(#logo-btn,.workplace-identity) { overflow:visible }
+:where(.rolling-face) .brand-destination {
+  display:flex;
+  justify-content:center;
+  white-space:pre;
+}
+.rolling-letter, .rolling-symbol { flex:none }
+.brand-flip {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  transform-style:preserve-3d;
+  will-change:transform;
+}
+.brand-flip > span {
+  position:absolute;
+  inset-block:0;
+  display:flex;
+  align-items:center;
+  white-space:pre;
+  -webkit-backface-visibility:hidden;
+  backface-visibility:hidden;
+}
+/* Letters roll around a horizontal axis behind the ink. The two sides
+   pass above and below the baseline, while the icons turn in place. */
+.brand-flip > .rolling-letter { --roll-radius:4px; transform:translateZ(var(--roll-radius)) }
+.brand-flip > .flip-back { transform:rotateX(180deg) translateZ(var(--roll-radius,0px)) }
