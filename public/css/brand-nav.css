@@ -92,7 +92,7 @@
 }
 @media (max-width:600px), (max-height:540px) and (hover:none) and (pointer:coarse) {
   :root { --roll-height:24px; --brand-width:154px; --brand-inset:10px; --symbol-width:var(--mark-width); --symbol-height:var(--mark-height) }
-  #nav .nav-r .workspace-link, .workplace-header .back { height:38px; padding-inline:12px }
+  #nav .nav-r .workspace-link, .workplace-header .back { height:28px; padding-inline:12px }
   .brand-action .brand-destination { display:none }
   .brand-action :is(img,svg) { width:var(--mark-width); height:var(--mark-height) }
 }

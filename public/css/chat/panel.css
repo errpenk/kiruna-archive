@@ -4,8 +4,7 @@
 #chat-panel{
   --chat-panel-border:#7b7b85;
   position:fixed;left:16px;top:16px;
-  width:min(400px,calc(100vw - 32px));
-  height:min(600px,calc(100vh - 48px));
+  /* positionPanel sets the size and position against the visible viewport. */
   display:flex;flex-direction:column;
   border-radius:20px;
   background:#fff;
@@ -43,7 +42,7 @@ html.phone-app.phone-app.phone-app #page-chat .chat-page-hero{
 
 /* Panel header */
 .chat-panel-head{
-  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:14px 14px 12px;
   border-bottom:.5px solid rgba(29,29,31,.07);
   flex-shrink:0;
@@ -56,21 +55,21 @@ html.phone-app.phone-app.phone-app #page-chat .chat-page-hero{
   color:var(--g3);line-height:1.3;
 }
 .chat-panel-title{
-  font-family:var(--chat-display);font-size:clamp(1.2rem,1.6vw,1.45rem);font-weight:700;letter-spacing:-.02em;color:var(--b);line-height:1.02;
+  font-family:var(--chat-display);font-size:clamp(1.4rem,2vw,1.65rem);font-weight:700;letter-spacing:-.02em;color:var(--b);line-height:1.02;
 }
 .chat-panel-actions{
   display:flex;align-items:center;gap:6px;flex-shrink:0;
 }
 .chat-link-btn{
-  height:28px;padding:0 11px;border-radius:999px;
+  height:34px;padding:0 14px;border-radius:999px;
   background:transparent;border:.5px solid var(--g4);
-  font-size:var(--text-small);font-weight:500;color:var(--b);letter-spacing:-.01em;
+  font-size:14px;font-weight:500;color:var(--b);letter-spacing:-.01em;
   transition:border-color .15s,background .15s;
 }
 .chat-link-btn:hover{border-color:var(--b);background:var(--g6)}
 /* Close button — prominent enough to read as the panel exit */
 .chat-close-btn{
-  width:32px;height:32px;border-radius:50%;
+  width:36px;height:36px;border-radius:50%;
   background:var(--g6);border:1px solid var(--g4);
   font-size:21px;line-height:30px;color:var(--g2);font-weight:500;
   display:flex;align-items:center;justify-content:center;
@@ -118,16 +117,12 @@ html.phone-app.phone-app.phone-app #page-chat .chat-page-hero{
   .chat-turn.assistant .chat-bubble{border:1px solid #dfe2e5}
   .chat-page-compose{padding:12px 14px 14px}
   .chat-compose{grid-template-columns:minmax(0,1fr) auto;gap:8px}
-  .chat-input{min-height:42px;padding-left:16px}
-  .chat-send{width:38px}
-  #chat-fab{width:28px;height:28px}
-  #chat-panel{width:calc(100vw - 20px);height:min(560px,calc(100dvh - 24px));max-height:calc(100dvh - 24px)}
+  .chat-input{padding-left:16px}
   .chat-panel-head{padding:12px 12px 10px}
   .chat-panel-eyebrow{font-size:var(--text-small)}
-  .chat-panel-title{font-size:1.15rem}
   .chat-widget-scroll-shell{padding:12px 12px 8px;column-gap:12px}
   .chat-widget-thread{padding:0 8px 12px 0}
-  .chat-widget-thread .chat-turn{max-width:min(88%,calc(100% - 12px))}
+  .chat-widget-thread .chat-turn{max-width:94%}
   .chat-widget-compose{margin:0 12px 12px;padding:7px 7px 7px 15px}
 }
 @media(max-width:480px){
@@ -144,7 +139,7 @@ html.phone-app.phone-app.phone-app #page-chat .chat-page-hero{
   .chat-compose{padding:6px 6px 6px 0}
   .chat-compose.chat-page-compose{padding:10px 12px 12px}
   .chat-widget-compose{padding:6px 6px 6px 13px}
-  .chat-input{font-size:13.5px;max-height:116px}
+  .chat-input{max-height:116px}
 }
 @media(max-width:560px){
   .chat-page-scroll-shell{gap:6px}

@@ -10,7 +10,15 @@
   color:var(--b);
 }
 .chat-page-copy{min-height:116px}
-.board-expanded .chat-page-guide{visibility:hidden}
+html.compact-nav .board-expanded .chat-page-guide{visibility:hidden}
+.chat-page-sidebar .chat-page-guide{
+  position:static;width:100%;min-height:116px;flex:none;
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;
+}
+/* Size the guide to its tallest step so the archive links do not move. */
+.chat-page-sidebar .guide-step{grid-area:2/1}
+.chat-page-sidebar .guide-step[hidden]{display:block;visibility:hidden}
+.chat-page-sidebar .guide-step[hidden],.chat-page-sidebar .guide-step[hidden] *{animation:none}
 .guide-header,.guide-controls{display:flex;align-items:center}
 .guide-header{height:14px;gap:4px;color:var(--guide-ink)}
 .guide-toggle{width:26px;height:26px;display:grid;place-items:center}
@@ -85,7 +93,7 @@
 .chat-page-guide.is-paused .guide-controls button[aria-current]::after,
 .chat-page-guide.is-paused .guide-step,.chat-page-guide.is-paused .guide-step *{animation:none}
 #page-chat.off .chat-page-guide *,#page-chat.off .chat-page-guide *::after,
-.board-expanded .chat-page-guide *,.board-expanded .chat-page-guide *::after{animation-play-state:paused}
+html.compact-nav .board-expanded .chat-page-guide *,html.compact-nav .board-expanded .chat-page-guide *::after{animation-play-state:paused}
 
 @media(max-width:800px){
   .chat-page-guide{position:static;justify-self:start;width:min(100%,360px);min-height:116px}
@@ -98,7 +106,7 @@
   .guide-example{font-size:16px}
 }
 @media(max-height:480px){
-  .chat-page-guide{display:none}
+  .chat-page-hero .chat-page-guide{display:none}
   .chat-page-copy{min-height:0}
   .chat-page-title{font-size:26px;margin:0}
   .chat-page-hero{gap:0;padding-bottom:0}

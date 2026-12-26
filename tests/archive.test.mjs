@@ -787,23 +787,28 @@ test("the previous question remains reachable above the active marker during lon
   assert.deepEqual(visible.map(item=>item.center),[40,170]);
 });
 
-test('floating chat opens above the lower-left button and follows the phone keyboard',async()=>{
+test('floating chat fits below desktop navigation, fills phone width and follows the keyboard',async()=>{
   const layout=await section('chat','07-widget-layout');
-  for(const [width,height,phone] of [[1440,900,false],[390,844,true],[844,390,true]]) {
+  for(const [width,height,phone] of [[1440,900,false],[1280,800,false],[390,844,true],[844,390,true],[375,800,false]]) {
+    const phoneNav=phone||width<=600;
+    const classes=new Set([phone&&'phone-app',phoneNav&&'phone-nav']);
     const viewport={width,height,offsetTop:0,offsetLeft:0};
-    const fab={offsetTop:height-16-(phone?28:32)};
+    const nav={offsetHeight:phoneNav?96:52};
+    const fab={offsetTop:height-16-44};
     const panel={style:{}};
     const context={
       window:{innerHeight:height,innerWidth:width,visualViewport:viewport},
-      document:{documentElement:{classList:{contains:key=>phone&&key==='phone-app'}}},
-      state:{fabPos:null}, els:{fab,panel}, MutationObserver:class{}, requestAnimationFrame(){}
+      document:{documentElement:{classList:{contains:key=>classes.has(key)}}},
+      state:{fabPos:null}, els:{nav,fab,panel}, MutationObserver:class{}, requestAnimationFrame(){}
     };
     vm.runInNewContext(layout,context);
     context.positionPanel();
     const bottom=()=>parseFloat(panel.style.top)+parseFloat(panel.style.height);
-    assert.equal(parseFloat(panel.style.left),phone?10:16);
+    assert.equal(parseFloat(panel.style.left),phoneNav?10:16);
+    assert.equal(parseFloat(panel.style.width),phoneNav?width-20:480);
     assert.equal(bottom(),fab.offsetTop-12);
-    assert.ok(parseFloat(panel.style.top)>=10);
+    assert.ok(parseFloat(panel.style.top)>=(phoneNav?10:nav.offsetHeight+16));
+    if(height===900) assert.equal(parseFloat(panel.style.height),700);
     if(phone) {
       viewport.height=height/2;
       context.positionPanel();

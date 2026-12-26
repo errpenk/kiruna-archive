@@ -1,7 +1,7 @@
 import { hasLiveChatApi, requestAssistantPayload, hasAiAnswerPayload } from './chat/api';
 import { initGuide } from './chat/guide';
 import { loadArchiveIndex } from './chat/load-index';
-import { requiredControl, requiredElement } from './core/dom';
+import { requiredChild, requiredControl, requiredElement } from './core/dom';
 import { h, render, shallowReactive } from 'vue';
 import ChatThread from './components/ChatThread.vue';
 import type { ChatTurn, ChatSource } from './components/types';
@@ -48,6 +48,7 @@ interface ChatAnchor {
   let chatFabStatusTimer: ReturnType<typeof setTimeout> | null = null;
 
   const els={
+    nav:requiredElement('nav'),
     fab:requiredControl('chat-fab', HTMLButtonElement),
     welcome:requiredElement('chat-welcome'),
     panel:requiredElement('chat-panel'),
@@ -55,7 +56,7 @@ interface ChatAnchor {
     panelOpenPage:requiredControl('chat-open-page-btn', HTMLButtonElement),
     widgetRail:requiredElement('chat-widget-rail'),
     pageRail:requiredElement('chat-page-rail'),
-    pageSourceRail:document.getElementById('chat-page-source-rail'),
+    pageSourceRail:requiredElement('chat-page-source-rail'),
     widgetThread:requiredElement('chat-widget-thread'),
     pageThread:requiredElement('chat-page-thread'),
     widgetForm:requiredControl('chat-widget-form', HTMLFormElement),
@@ -1099,13 +1100,15 @@ interface ChatAnchor {
 
   function positionPanel(){
     const viewport=getVisualViewportMetrics();
-    const phone=document.documentElement.classList.contains('phone-app');
-    const inset=isAdaptiveTouchChatLayout()?10:16;
+    const phone=document.documentElement.classList.contains('phone-nav');
+    const inset=phone||isAdaptiveTouchChatLayout() ? 10 : 16;
     // Leave room for the default launcher. A soft keyboard can move the visible edge higher.
     const bottom=state.fabPos ? viewport.bottom-inset : Math.min(viewport.bottom-inset,els.fab.offsetTop-12);
-    const available=Math.max(0,bottom-viewport.top-inset);
-    const width=phone ? viewport.width*.85 : Math.min(420,viewport.width-2*inset);
-    const height=Math.min(available,phone ? viewport.height*.85 : 620);
+    const top=phone ? viewport.top : Math.max(viewport.top,els.nav.offsetHeight);
+    const available=Math.max(0,bottom-top-inset);
+    const availableWidth=viewport.width-2*inset;
+    const width=phone ? availableWidth : Math.min(480,availableWidth);
+    const height=Math.min(available,phone ? viewport.height*.85 : 700);
     els.panel.style.width=width+'px';
     els.panel.style.height=height+'px';
     els.panel.style.left=(viewport.left+inset)+'px';
@@ -1262,7 +1265,6 @@ interface ChatAnchor {
 
   function renderPageSourceRail(){
     const rail=els.pageSourceRail;
-    if(!rail) return;
     const links=state.turns.flatMap(turn=>
       turn.role==='assistant'&&!turn.pending&&Array.isArray(turn.sources)
         ? turn.sources.slice(0,MAX_SOURCE_CARDS).flatMap((source,index)=>
@@ -1744,7 +1746,7 @@ interface ChatAnchor {
 
   bindComposer(els.widgetForm,els.widgetInput);
   bindComposer(els.pageForm,els.pageInput);
-  els.pageSourceRail?.addEventListener('click',event=>{
+  els.pageSourceRail.addEventListener('click',event=>{
     const link=(event.target as HTMLElement).closest<HTMLElement>('.chat-source-rail-link');
     if(link?.dataset.turnId && link.dataset.sourceIndex!=null) window.handleChatArchiveSourceJump(link.dataset.turnId,link.dataset.sourceIndex);
   });
@@ -1762,12 +1764,39 @@ interface ChatAnchor {
   };
   window.clearChatSourceReturnAnchor=clearChatSourceReturnAnchor;
 
-  // ── Chat board expand / collapse toggle ──
+  // Keep the guide controls and the scrolling panes alive across layout changes.
   (function(){
-    const btn=document.querySelector<HTMLButtonElement>('#chat-board-toggle');
-    const shell=document.querySelector<HTMLElement>('#page-chat .chat-page-shell');
-    if(!btn||!shell) return;
+    const btn=requiredControl('chat-board-toggle',HTMLButtonElement);
+    const shell=requiredChild(requiredElement('page-chat'),'.chat-page-shell');
+    const hero=requiredChild(shell,'.chat-page-hero');
+    const copy=requiredChild(hero,'.chat-page-copy');
+    const guide=requiredChild(hero,'.chat-page-guide');
+    const sources=els.pageSourceRail;
+    const sidebar=document.createElement('div');
+    const column=document.createElement('div');
+    sidebar.className='chat-page-sidebar';
+    column.className='chat-page-conversation';
+
+    function syncColumns(){
+      const desktop=!document.documentElement.classList.contains('compact-nav');
+      if(desktop===sidebar.isConnected) return;
+      if(desktop){
+        sources.before(sidebar);
+        els.pageThread.before(column);
+        sidebar.append(guide,sources);
+        column.append(copy,els.pageThread);
+      }else{
+        hero.append(copy,guide);
+        sidebar.replaceWith(sources);
+        column.replaceWith(els.pageThread);
+      }
+      requestAnimationFrame(()=>refreshRailLayout(els.pageThread,els.pageRail));
+    }
+    syncColumns();
+    new MutationObserver(syncColumns).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+
     btn.addEventListener('click',()=>{
+      if(sidebar.isConnected) return;
       const expanded=shell.classList.toggle('board-expanded');
       btn.setAttribute('aria-label', expanded ? 'Collapse chat' : 'Expand chat');
       btn.setAttribute('title',      expanded ? 'Collapse chat' : 'Expand chat');
